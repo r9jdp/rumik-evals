@@ -1,0 +1,28 @@
+# OpenAI Dots through chatgpt.com (ChatGPT Plus account). Field reference: the Profile model in drivers/browser.py.
+# Every TODO-calibrate value makes the driver refuse to run until it is filled from a read-only calibrate report:
+#   python -m pa_evals.live.drivers.browser calibrate --profile chatgpt --user-data-dir <dir> --wait-enter
+# If Dots lives behind its own URL (a GPT, project or mode), set new_chat_url to that page.
+name: chatgpt
+route: "web:chatgpt.com"
+new_chat_url: "https://chatgpt.com/"
+send_with: enter
+headless: false
+caps:
+  new_chat_per_case: true
+  parallel_chats: 1
+  proactive: false
+selectors:
+  input: TODO-calibrate               # the prompt editor (contenteditable)
+  send_button: null
+  assistant_messages: TODO-calibrate  # one element per assistant turn (check data-message-author-role in the report)
+  generating: TODO-calibrate          # the stop button shown while streaming
+  new_chat: null                      # new_chat_url already opens a fresh chat
+  logged_in: TODO-calibrate
+  logged_out: TODO-calibrate          # the "Log in" / "Sign up" buttons of the signed-out page
+  agent_error: null                   # e.g. the "Something went wrong" bubble, if calibration finds a stable selector
+after_load: []
+pre_send: []
+extract:
+  selector: null                      # e.g. the markdown body inside the turn, to skip action buttons
+timing:
+  stable_s: 3
