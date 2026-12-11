@@ -134,6 +134,9 @@ class Extract(_M):
     placeholder: list[str] = []  # regexes; a message whose whole text matches is still loading
     message_id_attr: str | None = None  # track messages by this attribute instead of position (virtual lists)
     order: Literal["oldest_first", "newest_first"] = "oldest_first"  # DOM order of the message list
+    # without message_id_attr, a message is known by its position, or by its text (for lists that re-order or
+    # virtualise rows, where positions shift; only for products that post whole messages, never streamed ones)
+    key: Literal["position", "text"] = "position"
 
 
 class Challenge(_M):
@@ -630,7 +633,18 @@ class BrowserChatDriver:
         msgs = list(snap["msgs"])
         if self.profile.extract.order == "newest_first":
             msgs.reverse()
-        return [(f"id:{m['id']}" if m.get("id") else f"#{i}", self._clean(m["text"])) for i, m in enumerate(msgs)]
+        out, seen = [], {}
+        for i, m in enumerate(msgs):
+            text = self._clean(m["text"])
+            if m.get("id"):
+                k = f"id:{m['id']}"
+            elif self.profile.extract.key == "text":
+                n = seen[text] = seen.get(text, 0) + 1
+                k = f"t:{n}:{text}"
+            else:
+                k = f"#{i}"
+            out.append((k, text))
+        return out
 
     def _challenge(self, snap: dict[str, Any], use_body: bool) -> str | None:
         if snap["challengeSel"]:

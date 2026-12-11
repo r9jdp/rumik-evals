@@ -25,7 +25,8 @@ selectors:
 after_load: []                        # popup dismissals only (click / press / wait_s); never consent banners
 pre_send: []
 extract:
-  order: oldest_first                 # confirm: newest_first if the list is an inverted FlatList
+  order: oldest_first
+  key: text                           # the thread re-orders and virtualises rows (seen 12 Dec); Ira posts whole bubbles
   strip: []
   exclude: ['[data-testid="bubble-meta-spacer"]', '[data-testid="chat-bubble-meta"]']   # the time inside/under each bubble
 timing:
