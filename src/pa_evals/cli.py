@@ -201,6 +201,14 @@ live = typer.Typer(add_completion=False, no_args_is_help=True,
 app.add_typer(live, name="live")
 
 
+@live.callback()
+def _live_env() -> None:
+    """Secrets (API keys, Google key path) come from ~/.config/pa-evals/.env, never from the repo."""
+    from pa_evals.live.secrets import load
+
+    load()
+
+
 def _lazy(module: str, name: str):
     """Import a function from a live module another part of the harness owns; exit cleanly if it is absent."""
     import importlib
