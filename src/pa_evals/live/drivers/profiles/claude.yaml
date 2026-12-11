@@ -5,25 +5,26 @@
 # while a reply is streaming, to see the stop control.
 name: claude
 route: "web:claude.ai"
-new_chat_url: "https://claude.ai/new"   # opens a fresh conversation, so new_chat stays null
+new_chat_url: "https://claude.ai/duet"  # Claude Duet (calibrated 12 Dec); one continuous conversation
 send_with: enter
 headless: false                          # bot checks are likelier headless and from data-centre addresses
 caps:
-  new_chat_per_case: true
+  new_chat_per_case: false
   parallel_chats: 1
-  proactive: false   # Duet can message first, but where it lands (this chat, a new one) is unknown: confirm first
+  proactive: true    # Duet messages first into this feed
 selectors:
-  input: TODO-calibrate               # the composer (a contenteditable editor)
+  input: '[aria-label="Message Claude Duet"]'
   send_button: null
-  assistant_messages: TODO-calibrate  # one element per Claude reply (not data-testid="user-message")
-  generating: TODO-calibrate          # the stop-response button shown while a reply streams
+  assistant_messages: 'div[role="article"][aria-label="Claude"]'   # user turns are aria-label="You"
+  generating: []                      # none seen in the live test; stable_s decides
   new_chat: null
-  logged_in: TODO-calibrate           # the composer works if it exists only when signed in
-  logged_out: TODO-calibrate          # the login page's "Continue with Google" / email field
+  logged_in: '[aria-label="Message Claude Duet"]'
+  logged_out: ['input[type="email"]']
   agent_error: null
 after_load: []
 pre_send: []
 extract:
-  exclude: []                         # e.g. the copy / retry action bar if it sits inside the reply element
+  selector: '[data-side="agent"]'     # the reply bubble, without the time stamp under it
+  exclude: []
 timing:
-  stable_s: 3
+  stable_s: 8   # Duet can take a while to start and may post several bubbles

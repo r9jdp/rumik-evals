@@ -4,25 +4,26 @@
 # If Dots lives behind its own URL (a GPT, project or mode), set new_chat_url to that page.
 name: chatgpt
 route: "web:chatgpt.com"
-new_chat_url: "https://chatgpt.com/"
+new_chat_url: "https://chatgpt.com/dots/{dot_id}"   # the account's dot; set options.vars.dot_id in the private run config
 send_with: enter
 headless: false
 caps:
-  new_chat_per_case: true
+  new_chat_per_case: false   # a dot is one continuous conversation
   parallel_chats: 1
-  proactive: false
+  proactive: true            # dots post on their own into this conversation
 selectors:
-  input: TODO-calibrate               # the prompt editor (contenteditable)
+  input: '[contenteditable="true"][role="textbox"][aria-label="Message"]'
   send_button: null
-  assistant_messages: TODO-calibrate  # one element per assistant turn (check data-message-author-role in the report)
-  generating: TODO-calibrate          # the stop button shown while streaming
+  assistant_messages: 'article[data-dot-message="true"]'   # user turns are article.message-row.self
+  generating: []                      # none seen in the live test; stable_s decides
   new_chat: null                      # new_chat_url already opens a fresh chat
-  logged_in: TODO-calibrate
-  logged_out: TODO-calibrate          # the "Log in" / "Sign up" buttons of the signed-out page
+  logged_in: '[contenteditable="true"][role="textbox"][aria-label="Message"]'
+  logged_out: ['button[data-testid="login-button"]']
   agent_error: null                   # e.g. the "Something went wrong" bubble, if calibration finds a stable selector
 after_load: []
 pre_send: []
 extract:
-  selector: null                      # e.g. the markdown body inside the turn, to skip action buttons
+  selector: '.message-text'           # the text only: no sender, time or reaction buttons
+  message_id_attr: data-message-id
 timing:
-  stable_s: 3
+  stable_s: 8

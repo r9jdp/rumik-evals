@@ -6,26 +6,27 @@
 # (css-*, r-*), which change between builds.
 name: ira
 route: "web:app.ira.so"
-new_chat_url: "https://app.ira.so/"
-send_with: enter              # confirm at calibration: enter, or button (some RN Web TextInputs only send by button)
+new_chat_url: "https://app.ira.so/Ira"
+send_with: enter              # calibrated 12 Dec: Enter sends
 headless: false               # headed on the VM display (DISPLAY=:1)
 caps:
-  new_chat_per_case: true     # confirm: false if Ira keeps one continuous thread (then new_chat: null)
+  new_chat_per_case: false    # calibrated 12 Dec: one continuous thread, like WhatsApp
   parallel_chats: 1
-  proactive: false            # confirm: true if Ira messages first into the open chat (proactive cases need it)
+  proactive: true             # its history shows unprompted messages in the same thread
 selectors:
-  input: TODO-calibrate               # the composer (textarea or contenteditable)
+  input: '[aria-label="message ira"]'                       # the composer
   send_button: null                   # required if send_with is button
-  assistant_messages: TODO-calibrate  # one element per Ira message, never the user's
-  generating: TODO-calibrate          # typing dots / stop control; [] if the app shows none
-  new_chat: TODO-calibrate            # the "new chat" control; null if there is none
-  logged_in: TODO-calibrate           # visible only when signed in (the composer itself often works)
-  logged_out: TODO-calibrate          # e.g. the "Continue with Google" button
+  assistant_messages: '[data-testid="assistant-text-message-pressable"]'  # user bubbles are user-text-message-pressable
+  generating: []                      # none seen in the live test; stable_s decides
+  new_chat: null                      # one thread
+  logged_in: '[aria-label="message ira"]'
+  logged_out: []   # CSS only; the composer (logged_in) is absent when signed out
   agent_error: null                   # the app's own error bubble, if it has one
 after_load: []                        # popup dismissals only (click / press / wait_s); never consent banners
 pre_send: []
 extract:
   order: oldest_first                 # confirm: newest_first if the list is an inverted FlatList
-  strip: []                           # e.g. a time line under each bubble
+  strip: []
+  exclude: ['[data-testid="bubble-meta-spacer"]', '[data-testid="chat-bubble-meta"]']   # the time inside/under each bubble
 timing:
-  stable_s: 3
+  stable_s: 6   # Ira sends several short bubbles in a row
