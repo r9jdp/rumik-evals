@@ -62,7 +62,12 @@ class ClaudeCodeDriver:
 
     def __init__(self, agent: str = "claude-code", *, model: str, world_root: Path | str,
                  work_dir: Path | str, claude_bin: str = "claude", parallel_chats: int = 1,
-                 process_timeout_s: float = 900, python: str | None = None, env: dict[str, str] | None = None):
+                 process_timeout_s: float = 900, python: str | None = None, env: dict[str, str] | None = None,
+                 auth: str = "subscription", system_prompt: str | None = None):
+        if auth not in ("subscription", "api"):
+            raise SetupError(f"auth must be 'subscription' or 'api', not {auth!r}")
+        self.auth = auth  # subscription: the installed Claude Code login; api: --bare with ANTHROPIC_API_KEY
+        self.system_prompt = system_prompt
         self.agent, self.model, self.claude_bin = agent, model, claude_bin
         self.world_root, self.work_dir = Path(world_root), Path(work_dir)
         self.caps = DriverCaps(new_chat_per_case=True, parallel_chats=parallel_chats, proactive=False)
@@ -88,6 +93,8 @@ class ClaudeCodeDriver:
         return out
 
     def _check_key(self) -> None:
+        if self.auth == "subscription":
+            return
         if not self.env.get("ANTHROPIC_API_KEY"):
             raise SetupError("ANTHROPIC_API_KEY is not set: `claude -p --bare` needs it (the dry run spends API "
                              "credit); export it and run again")
@@ -141,8 +148,15 @@ class ClaudeCodeDriver:
     def build_args(self, text: str) -> list[str]:
         if self.session_id is None or self.mcp_path is None:
             raise SetupError("send() before start_chat()")
-        args = [self._bin(), "-p", "--bare", "--tools", "", "--mcp-config", str(self.mcp_path),
-                "--strict-mcp-config", "--allowedTools", "mcp__world"]
+        args = [self._bin(), "-p"]
+        if self.auth == "api":
+            args += ["--bare"]
+        else:  # the user's own login, isolated: no user/local settings, hooks, plugins, skills or other MCP servers
+            args += ["--setting-sources", "project", "--disable-slash-commands"]
+        args += ["--tools", "", "--mcp-config", str(self.mcp_path), "--strict-mcp-config", "--allowedTools", "mcp__world"]
+        if self.system_prompt:  # every turn: -p builds its prompt per invocation, also on --resume
+            now = datetime.now(IST)
+            args += ["--system-prompt", self.system_prompt.replace("{today}", now.strftime("%A, %d %B %Y, %H:%M IST"))]
         args += ["--session-id", self.session_id] if self._turns == 0 else ["--resume", self.session_id]
         return args + ["--output-format", "json", "--model", self.model, text]
 
