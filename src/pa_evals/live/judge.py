@@ -478,7 +478,7 @@ def quote_found(quote: str, inp: dict) -> bool:
     frags = [f for f in (_norm(x) for x in re.split(r"\.\.\.|…", quote or "")) if f]
     if not frags:
         return False
-    hay = _norm("\n".join([x["text"] for x in inp["selected"]]
+    hay = _norm("\n".join([x["text"] for x in inp["selected"] if x.get("role") != "user"]
                           + [x["text"] for x in inp["conversation"] if x["role"] == "assistant"] + inp["facts"]))
     pos = 0
     for f in frags:

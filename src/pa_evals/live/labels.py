@@ -34,12 +34,13 @@ def judge_items(run_dirs: list[Path]) -> list[dict]:
     items: dict[str, dict] = {}
     for rd in run_dirs:
         for d in case_variant_dirs(Path(rd)):
-            cache_path = d / CACHE_FILE
-            if not cache_path.exists():
+            cache_path, grade_path = d / CACHE_FILE, d / "grade.json"
+            if not cache_path.exists() or not grade_path.exists():
                 continue
             meta = json.loads((d / "meta.json").read_text())
+            current = {c.get("input_sha256") for c in json.loads(grade_path.read_text()).get("checks", [])}
             for sha, e in sorted(json.loads(cache_path.read_text()).items()):
-                if sha in items or not e.get("input"):
+                if sha in items or sha not in current or not e.get("input"):  # superseded inputs are not sampled
                     continue
                 v = meta.get("variant", "")
                 items[sha] = {"item_id": sha[:16], "case_id": meta.get("case_id", ""), "check_id": e.get("check_id", ""),

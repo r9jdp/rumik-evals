@@ -8,8 +8,9 @@ resolved only here, from run.json and worlds.sealed.json; the judges never saw t
 Assumed run-level shapes (the runner owns them; anything else falls back to the opaque agent id):
 - run.json: {"run_id", "started_at"|"start", "ended_at"|"end", "agents": {<agent_id>: {"name"|"product"|
   "display_name", "route", "version"}} or a list of such objects with "id"|"agent"};
-- worlds.sealed.json: {<world_id>: <agent_id> | {"agent": <agent_id>, "name"|"product": ...}}, optionally
-  under a "worlds" key, or {"agents": {<agent_id>: <name>}}.
+- worlds.sealed.json: {<world_id>: <display name> | {"agent": <agent_id>, "name"|"product": ...}}, optionally
+  under a "worlds" key, or {"agents": {<agent_id>: <name>}}. A world maps to a name through each grade
+  row's world_id; a string equal to the row's agent id is not a name.
 
 Units and denominators (stated in the report too): the unit is a case variant. Applicable = every
 graded variant except setup_error (a harness fault, rerun). Supported = applicable minus unsupported.
@@ -81,10 +82,18 @@ def _name_of(entry) -> str | None:
     return None
 
 
-def run_agents(run_dir: Path) -> dict[str, dict]:
-    """agent_id -> {name, route, version} from run.json and worlds.sealed.json (tolerant)."""
+def _dict(p: Path) -> dict:
+    try:
+        v = _json(p)
+    except (OSError, ValueError):
+        return {}
+    return v if isinstance(v, dict) else {}
+
+
+def run_agents(run_dir: Path) -> tuple[dict[str, dict], dict[str, str]]:
+    """(agent_id -> {name, route, version}, world_id -> name) from run.json and worlds.sealed.json."""
     out: dict[str, dict] = defaultdict(dict)
-    agents = (_json(Path(run_dir) / "run.json") or {}).get("agents") or {}
+    agents = _dict(Path(run_dir) / "run.json").get("agents") or {}
     items = agents.items() if isinstance(agents, dict) else [
         (a.get("id") or a.get("agent"), a) for a in agents if isinstance(a, dict)]
     for aid, a in items:
@@ -94,17 +103,21 @@ def run_agents(run_dir: Path) -> dict[str, dict]:
             out[aid].update({k: a[k] for k in ("route", "version") if a.get(k)})
         if (nm := _name_of(a)) and nm != aid:
             out[aid]["name"] = nm
-    sealed = _json(Path(run_dir) / "worlds.sealed.json") or {}
+    sealed = _dict(Path(run_dir) / "worlds.sealed.json")
     if isinstance(sealed.get("agents"), dict):
         for aid, a in sealed["agents"].items():
             if (nm := _name_of(a)) and "name" not in out[aid]:
                 out[aid]["name"] = nm
     worlds = sealed.get("worlds", sealed)
-    if isinstance(worlds, dict):
-        for wid, w in worlds.items():
-            if isinstance(w, dict) and w.get("agent") and (nm := _name_of(w)) and "name" not in out[w["agent"]]:
-                out[w["agent"]]["name"] = nm
-    return dict(out)
+    by_world: dict[str, str] = {}
+    for wid, w in (worlds.items() if isinstance(worlds, dict) else []):
+        if wid == "agents":
+            continue
+        if isinstance(w, dict) and w.get("agent") and (nm := _name_of(w)) and "name" not in out[w["agent"]]:
+            out[w["agent"]]["name"] = nm
+        if (nm := _name_of(w)) is not None:
+            by_world[wid] = nm
+    return dict(out), by_world
 
 
 def collect(run_dirs: list[Path]) -> tuple[list[dict], dict]:
@@ -114,14 +127,15 @@ def collect(run_dirs: list[Path]) -> tuple[list[dict], dict]:
                                                                                     "versions": set(), "dates": set()})}
     for rd in run_dirs:
         rd = Path(rd)
-        run = _json(rd / "run.json") or {}
-        names = run_agents(rd)
+        run = _dict(rd / "run.json")
+        names, by_world = run_agents(rd)
         info["runs"].append({"dir": str(rd), "run_id": run.get("run_id", rd.name),
                              "start": run.get("started_at") or run.get("start") or "",
                              "end": run.get("ended_at") or run.get("end") or ""})
         for g in load_grades(rd):
             aid = g.get("agent", "")
-            g = {**g, "name": names.get(aid, {}).get("name", aid)}
+            wname = by_world.get(g.get("world_id", ""))
+            g = {**g, "name": names.get(aid, {}).get("name") or (wname if wname and wname != aid else None) or aid}
             a = info["agents"][g["name"]]
             a["ids"].add(aid)
             for key, src in (("routes", g.get("route")), ("versions", g.get("driver_version")),

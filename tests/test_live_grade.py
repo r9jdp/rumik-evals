@@ -264,3 +264,12 @@ def test_label_sample_includes_hinglish_and_never_writes_human_labels(tmp_path, 
     assert not (tmp_path / "labels" / "judge_labels.csv").exists()
     with pytest.raises(ValueError):
         write_to_label([run], tmp_path / "labels" / "judge_labels.csv")
+
+
+def test_english_control_is_not_gap_eligible(tmp_path, checks):
+    make_run(tmp_path, "EN")
+    control = {**CASE, "variants": {**CASE["variants"], "EN": {**CASE["variants"]["EN"], "control": True}}}
+    (tmp_path / "cases" / "X01.yaml").write_text(yaml.safe_dump(control, allow_unicode=True))
+    judges = FakeJudges({"anthropic/claude-judge": ("yes", GROUNDED), "openai/gpt-judge": ("yes", GROUNDED)})
+    g = _grade(tmp_path, judges)["EN"]
+    assert g["control"] is True and g["pair_eligible"] is False

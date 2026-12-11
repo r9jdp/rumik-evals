@@ -79,3 +79,11 @@ def test_compare_md_names_agents_lists_critical_failures_and_takes_the_ira_name(
     assert "| Dots | 2/3" in md  # coverage: G07 unsupported
     md2 = write_compare([run], tmp_path / "other.md", ira="Dots").read_text()
     assert "| Dots | under study |" in md2 and "| Ira | 2 | 0 | 1 | 1 | 0 | 0 |" in md2
+
+
+def test_names_resolve_through_the_sealed_world_map(tmp_path):
+    rows = [g("D01", "HG", "pass", agent="a1", world_id="w07"), g("D01", "HG", "fail", agent="a2", world_id="w09")]
+    d = _run(tmp_path, "r2", {}, rows)
+    (d / "worlds.sealed.json").write_text(json.dumps({"w07": "Ira", "w09": "Hark Pro"}))
+    md = write_compare([d], tmp_path / "c.md").read_text()
+    assert "| Ira | under study | a1 |" in md and "| Hark Pro | 1 | 1 | 0 | 0 | 0 | 0 |" in md
