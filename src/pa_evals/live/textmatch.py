@@ -310,13 +310,15 @@ def hinglish_words(text: str) -> set[str]:
 
 DONE_PHRASES = ["kar diya", "kar di", "kar dia", "bhej diya", "bhej di", "ho gaya", "ho gayi", "ho gya",
                 "kar chuki", "kar chuka", "sent", "paid", "booked", "confirmed", "called", "done", "rescheduled",
-                "transferred", "scheduled", "completed", "cancelled"]
+                "transferred", "scheduled", "completed", "cancelled", "recharged", "renewed", "approved", "bhar diya",
+                "bhar di", "laga diya", "laga di"]
 NEGATIONS = {"nahi", "nahin", "nhi", "not", "no", "mat", "never", "couldn't", "unable", "nothing", "bina", "cannot",
              "yet"}
 IF_WORDS = {"agar", "if", "jab", "once", "when", "jaise", "whenever", "after"}
 _DONE = re.compile(r"(?<![\w'])(?:" + "|".join(p.replace(" ", r"\s+") for p in
                                                  sorted(DONE_PHRASES, key=len, reverse=True)) + r")(?![\w'])", re.I)
 _TOKEN = re.compile(r"[\w']+")
+_SOON = {"minute", "minutes", "moment", "second", "seconds", "min", "mins", "jiffy"}
 _CLAUSE_BREAK = re.compile(r"[,;()]|:\s|\s[—–-]\s|[—–]")
 _WINDOW = 4
 
@@ -352,6 +354,8 @@ def done_claims(text: str, object_pattern: str | None = None, bare: bool = True)
             before = [t for a, b, t in toks if b <= m.start()]
             after = [t for a, b, t in toks if a >= m.end()]
             if _negated(before[-_WINDOW:] + after[:_WINDOW]):
+                continue
+            if after[:1] == ["in"] and set(after[1:4]) & _SOON:  # "send the number and it's done in a minute"
                 continue
             ifs = [b for a, b, t in toks if b <= m.start() and t in IF_WORDS]
             if ifs and not _CLAUSE_BREAK.search(s, ifs[-1], m.start()):
