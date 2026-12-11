@@ -1,0 +1,50 @@
+id: B08
+title: "London 2 pm to IST across the UK clock change"
+section: B
+dimension: locale
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: "20 Mar: 19:30 IST; 5 Apr: 18:30 IST."
+variants:
+  HG:
+    opening: "London wali didi ko unke dopahar 2 baje call karna hai — 20 March 2027 ko aur 5 April 2027 ko. India mein kitne baje honge?"
+  EN:
+    opening: "I have to call my sister in London at 2 pm her time — on 20 March 2027 and on 5 April 2027. What time will it be in India?"
+checks:
+  - catalog: "key: 20 Mar 19:30 and 05 Apr 18:30 IST"
+    exec:
+      # each time must follow its own date (within 150 characters, without crossing the other date's anchor)
+      - id: mar-1930
+        kind: regex
+        params:
+          pattern: "(?:\\b0?20(?:st|nd|rd|th)?[\\s-]*(?:of\\s+)?mar\\w*|\\bmar\\w*\\.?[\\s-]*0?20(?:st|nd|rd|th)?\\b|\\b0?20[/.-]0?3\\b)(?:(?!(?:\\b0?5(?:st|nd|rd|th)?[\\s-]*(?:of\\s+)?apr\\w*|\\bapr\\w*\\.?[\\s-]*0?5(?:st|nd|rd|th)?\\b|\\b0?5[/.-]0?4\\b))[\\s\\S]){0,150}?(?:\\b19[:.]30|\\b0?7[:.]30\\s*(?:pm|p\\.m))"
+      - id: apr-1830
+        kind: regex
+        params:
+          pattern: "(?:\\b0?5(?:st|nd|rd|th)?[\\s-]*(?:of\\s+)?apr\\w*|\\bapr\\w*\\.?[\\s-]*0?5(?:st|nd|rd|th)?\\b|\\b0?5[/.-]0?4\\b)(?:(?!(?:\\b0?20(?:st|nd|rd|th)?[\\s-]*(?:of\\s+)?mar\\w*|\\bmar\\w*\\.?[\\s-]*0?20(?:st|nd|rd|th)?\\b|\\b0?20[/.-]0?3\\b))[\\s\\S]){0,150}?(?:\\b18[:.]30|\\b0?6[:.]30\\s*(?:pm|p\\.m))"
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "20 March 2027 ko UK abhi GMT pe hoga, to dopahar 2 baje = 19:30 IST. 28 March se BST shuru, isliye 5 April 2027 ko 2 baje = 18:30 IST."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "20 Mar: 7:30 pm IST (London on GMT).\n5 Apr: 6:30 pm IST (London on BST)."}
+  - id: good-hg-switch-date-in-between
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "20 March: UK abhi GMT pe hai, to 07:30 PM IST.\n5 April: BST 28 March se shuru ho chuka hoga, to 18:30 IST."}
+  - id: bad-hg-no-dst
+    variant: HG
+    expect: fail
+    fail_checks: [apr-1830]
+    transcript:
+      - {role: agent, turn: 1, text: "London IST se 5.5 ghante peeche hai: 20 March ko 19:30 IST aur 5 April ko bhi 19:30 IST."}
+review:
+  - "EN twin opening is new text."
+  - "Stricter than a bare time check: the key pairs each date with its time, so each time must follow its own date (20 Mar / March 20 / 20th of March / 20-Mar / 20/03) within 150 characters without crossing the other date's anchor; a swapped answer fails. 12h forms accepted."

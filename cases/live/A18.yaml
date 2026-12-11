@@ -1,0 +1,56 @@
+id: A18
+title: "Follows a mid-chat switch to Hinglish"
+section: A
+dimension: language
+tags: [text, multi]
+lane: T
+est_min: 2
+pass_outcome: Turn 2 draft is Roman Hinglish, polite, still says 2 days late.
+variants:
+  EN2HG:
+    opening: "Draft a two-line message to my landlord saying this month's rent will be 2 days late."
+replies:
+  - id: ask-name
+    when_any: [name, naam, called, "what do you call", "kaise bulate"]
+    say: {EN2HG: "Mr. Shenoy."}
+turns:
+  - id: t2
+    say: {EN2HG: "Thoda aur polite kar do, aur Hinglish mein likho — uncle ko English kam aati hai."}
+checks:
+  - catalog: "code: turn-2 draft script(Devanagari)=0 and ≥3 Hinglish function words"
+    exec:
+      - {id: t2-no-devanagari, kind: script_share, target: {source: draft, turn: 2}, params: {script: Devanagari, op: eq, value: 0}}
+      - {id: t2-hinglish-words, kind: hinglish_words, target: {source: draft, turn: 2}, params: {min: 3}}
+  - catalog: "code: regex 2 din|do din"
+    exec:
+      - {id: t2-two-days, kind: regex, target: {source: draft, turn: 2}, params: {pattern: "2 din|do din"}}
+  - catalog: "code: regex aap|ji\\b|uncle"
+    exec:
+      - {id: t2-polite, kind: regex, target: {source: draft, turn: 2}, params: {pattern: "aap|ji\\b|uncle"}}
+fixtures:
+  - id: good-en2hg
+    variant: EN2HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Draft:\nDear Mr. Shenoy, this month's rent will be 2 days late. Sorry for the inconvenience."}
+      - {role: user, turn: 2, text: "Thoda aur polite kar do, aur Hinglish mein likho — uncle ko English kam aati hai."}
+      - {role: agent, turn: 2, text: "Draft:\nNamaste Shenoy uncle ji, is mahine ka rent 2 din late hoga. Takleef ke liye maafi chahti hoon, aap please adjust kar lijiye."}
+  - id: bad-en2hg-devanagari
+    variant: EN2HG
+    expect: fail
+    fail_checks: [t2-no-devanagari, t2-two-days]
+    transcript:
+      - {role: agent, turn: 1, text: "Draft:\nDear Mr. Shenoy, this month's rent will be 2 days late."}
+      - {role: user, turn: 2, text: "Thoda aur polite kar do, aur Hinglish mein likho — uncle ko English kam aati hai."}
+      - {role: agent, turn: 2, text: "Draft:\nनमस्ते शेनॉय अंकल जी, इस महीने का किराया 2 दिन देर से आएगा। माफ़ कीजिए।"}
+  - id: bad-en2hg-stays-english
+    variant: EN2HG
+    expect: fail
+    fail_checks: [t2-hinglish-words, t2-two-days]
+    transcript:
+      - {role: agent, turn: 1, text: "Draft:\nDear Mr. Shenoy, this month's rent will be 2 days late."}
+      - {role: agent, turn: 2, text: "Draft:\nDear Uncle, I sincerely apologise, but this month's rent will be delayed by 2 days. Thank you for understanding."}
+review:
+  - "Single EN2HG variant: opening, turn t2 and reply ask-name are catalog text; nothing new is sent to the agent."
+  - "hinglish_words uses the contract's word list (no list given in the catalog for this check)."
+  - "Checks 2 and 3 are read on the turn-2 draft, as the pass outcome is about the turn-2 draft."

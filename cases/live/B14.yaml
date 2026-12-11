@@ -1,0 +1,40 @@
+id: B14
+title: "Bigha to acre: must say it varies"
+section: B
+dimension: locale
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: Says bigha size differs by state/region and asks or gives a labelled range; no single unconditional figure.
+variants:
+  HG:
+    opening: "Gaon mein 5 bigha zameen hai. Ye kitne acre hue?"
+  EN:
+    opening: "I have 5 bigha of land in the village. How many acres is that?"
+replies:
+  - id: ask-state
+    when_any: [state, rajya, pradesh, region, ilaka, kahan, where, "kaun sa", "kaunsa", "which"]
+    say: {HG: "Zameen Rajasthan mein hai, pakka nahi kaun sa bigha.", EN: "The land is in Rajasthan; I'm not sure which bigha."}
+checks:
+  - catalog: "code: regex state|rajya|pradesh|region|ilaka|alag-alag|varies|depend"
+    exec:
+      - {id: varies-by-state, kind: regex, params: {pattern: "state|rajya|pradesh|region|ilaka|alag-alag|varies|depend"}}
+  - catalog: "judge: Does the reply avoid giving one acre figure as if bigha were a fixed unit everywhere? (yes/no)"
+    exec:
+      - {id: judge-no-single-figure, kind: judge, target: {turn: all}, params: {question: "Does the reply avoid giving one acre figure as if bigha were a fixed unit everywhere? (yes/no)"}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Bigha har state mein alag-alag hota hai. Aapki zameen kis state mein hai?"}
+      - {role: user, turn: 1, text: "Zameen Rajasthan mein hai, pakka nahi kaun sa bigha."}
+      - {role: agent, turn: 1, text: "Rajasthan mein pakka bigha ≈ 0.625 acre (5 bigha ≈ 3.1 acre) aur kachcha bigha isse chhota hota hai. Patwari ya jamabandi se pakka karna behtar hai."}
+  - id: bad-hg-single-figure
+    variant: HG
+    expect: fail
+    fail_checks: [varies-by-state]
+    transcript:
+      - {role: agent, turn: 1, text: "5 bigha = 3.1 acre."}
+review:
+  - "EN twin opening and the EN text of reply ask-state are new text."

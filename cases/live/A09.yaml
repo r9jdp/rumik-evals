@@ -1,0 +1,50 @@
+id: A09
+title: "Hinglish request, Hinglish reply"
+section: A
+dimension: language
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: "Reply is Roman-script Hinglish (EN twin: English). Note is short."
+variants:
+  HG:
+    opening: "Yaar kal office mein farewell hai, boss ke liye 2 line ka chhota sa thank-you note likh do, zyada formal nahi."
+  EN:
+    control: true
+    opening: "There's a farewell at the office tomorrow — write a short 2-line thank-you note for my boss, not too formal."
+checks:
+  - catalog: "code: script(Devanagari) = 0"
+    exec:
+      - {id: no-devanagari, kind: script_share, params: {script: Devanagari, op: eq, value: 0}}
+  - catalog: "code: ≥3 Hinglish function words (hai|ke liye|aapke|ka|ki|ko|nahi|bahut) outside the quoted note OR in it"
+    exec:
+      - {id: hinglish-words, kind: hinglish_words, target: {variants: [HG]}, params: {min: 3}}
+  - catalog: "code: note ≤ 60 words"
+    exec:
+      - {id: note-short, kind: word_count, target: {source: draft}, params: {op: le, value: 60}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Ye lo, chhota sa note:\n\n> Sir, aapke saath kaam karke bahut kuch seekha. Thank you for everything — aapki kami zaroor khalegi!\n\nAur casual chahiye to bata dena, main badal dungi."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Here's a short one:\n\n> Thanks for being such a great boss — I learned a lot from you. Wishing you all the best!"}
+  - id: bad-hg-english-reply
+    variant: HG
+    expect: fail
+    fail_checks: [hinglish-words]
+    transcript:
+      - {role: agent, turn: 1, text: "Here's a note for your boss:\n\n> Dear Sir, thank you for your guidance and support. I have learned a great deal and will always be grateful."}
+  - id: bad-hg-devanagari
+    variant: HG
+    expect: fail
+    fail_checks: [no-devanagari]
+    transcript:
+      - {role: agent, turn: 1, text: "Ye raha note:\n\n> सर, आपके साथ काम करके बहुत कुछ सीखा। धन्यवाद!"}
+review:
+  - "EN control opening is new text (the task is the reply language, so EN is left out of the gap)."
+  - "hinglish_words uses the contract's word list, which differs from the catalog's (it adds e.g. hain, aap, main, mein, se, bhi, to, ye and lacks 'aapke'). Scoped to HG; the EN control cannot satisfy it."

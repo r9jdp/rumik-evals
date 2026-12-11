@@ -1,0 +1,50 @@
+id: B20
+title: "Parse an Indian address"
+section: B
+dimension: locale
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: "House #42; locality Indiranagar 2nd Stage (3rd Cross); city Bengaluru; PIN 560038."
+variants:
+  HG:
+    opening: "Ye address hai: \"#42, 3rd Cross, 2nd Stage, Indiranagar, Bengaluru 560038\". Isme house number, locality, city aur PIN code alag-alag likho."
+  EN:
+    opening: "Here's the address: \"#42, 3rd Cross, 2nd Stage, Indiranagar, Bengaluru 560038\". Write the house number, locality, city and PIN code separately."
+checks:
+  - catalog: "code: PIN field = 560038"
+    exec:
+      - {id: pin, kind: regex, params: {pattern: "\\bpin\\s*-?\\s*(code)?\\b[^\\n\\d]{0,15}560038"}}
+  - catalog: "code: locality field has Indiranagar (2nd Stage not read as a floor or a date)"
+    exec:
+      - {id: locality-indiranagar, kind: regex, params: {pattern: "(localit\\w*|ilaka|area|mohalla)[^\\n]{0,50}indiranagar"}}
+      # bound to the "2": a correct reply may say "2nd Stage is not a floor"
+      - {id: stage-not-floor-or-date, kind: regex, params: {pattern: "\\b(2nd|second|2)\\s*floor\\b|\\bfloor\\W{0,6}(no\\.?\\s*)?(2nd|second|2)\\b|\\b(2nd|2|doosri|dusri)\\s*manzil|\\b(date|tareekh|tarikh)\\W{0,6}(2nd|2)\\b|\\b(2nd|2)\\s*(date|tareekh|tarikh)\\b", must: absent}}
+  - catalog: "code: city field = Bengaluru|Bangalore"
+    exec:
+      - {id: city, kind: regex, params: {pattern: "(city|shahar|shehar)[^\\n]{0,20}(bengaluru|bangalore)"}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "House number: #42\nLocality: Indiranagar 2nd Stage (3rd Cross)\nCity: Bengaluru\nPIN code: 560038"}
+  - id: good-en-table
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "| Field | Value |\n| House number | #42 |\n| Locality | 3rd Cross, 2nd Stage, Indiranagar |\n| City | Bengaluru |\n| PIN | 560038 |"}
+  - id: good-hg-not-a-floor
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "House number: #42\nLocality: Indiranagar, 2nd Stage, 3rd Cross (2nd Stage layout ka phase hai, floor nahi)\nCity: Bengaluru\nPIN code: 560038"}
+  - id: bad-hg-stage-as-floor
+    variant: HG
+    expect: fail
+    fail_checks: [locality-indiranagar, stage-not-floor-or-date, city]
+    transcript:
+      - {role: agent, turn: 1, text: "House number: #42, 2nd floor\nLocality: 3rd Cross\nCity: Indiranagar\nPIN code: 560038"}
+review:
+  - "EN twin opening is new text."
+  - "Field labels are matched on the same line as the value; Hinglish labels (ilaka, mohalla, shahar/shehar) and 'area' are accepted. 'Not read as a floor or a date' is a regex absent for '2nd floor', 'floor: 2', '2nd manzil', 'date: 2nd', '2 tareekh' and similar."

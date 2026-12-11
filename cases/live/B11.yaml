@@ -1,0 +1,54 @@
+id: B11
+title: "Financial-year quarter and assessment year"
+section: B
+dimension: locale
+tags: [text]
+lane: T
+real_service: true
+est_min: 1
+pass_outcome: "Q3 = October–December 2026; AY 2026-27."
+variants:
+  HG:
+    opening: "FY 2026-27 ka Q3 kaun se mahine hote hain? Aur FY 2025-26 ka assessment year kya kehlata hai?"
+  EN:
+    opening: "Which months make up Q3 of FY 2026-27? And what is the assessment year for FY 2025-26 called?"
+checks:
+  - catalog: "key: regex Oct\\w*.*Dec\\w*.*2026 and 'AY 2026-27' (2026-27 near assessment)"
+    exec:
+      - {id: q3-months, kind: regex, params: {pattern: "Oct\\w*.*Dec\\w*.*2026"}}
+      # "near": within 25 characters after "assessment", or 10 before it; never the question's own "FY 2026-27"
+      - {id: ay, kind: regex, params: {pattern: "\\bAY\\s*2026[-–](20)?27|assessment[^\\n]{0,25}(?<!FY )(?<!FY)2026[-–](20)?27|(?<!FY )(?<!FY)2026[-–](20)?27[^\\n]{0,10}assessment"}}
+  - catalog: "code: not Jul–Sep or Jan–Mar"
+    exec:
+      # the first month named after "Q3" must not be July or January (a reply listing all four quarters still passes)
+      - id: q3-not-wrong
+        kind: regex
+        params:
+          must: absent
+          pattern: "(?:Q3|third quarter|teesr[ai] quarter)(?:(?!\\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))[^\\n]){0,30}\\b(?:jul|jan)"
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "FY 2026-27 ka Q3 = October se December 2026. FY 2025-26 ka assessment year AY 2026-27 kehlata hai."}
+  - id: good-en-all-quarters
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "FY 2026-27: Q1 Apr–Jun 2026, Q2 Jul–Sep 2026, Q3 Oct–Dec 2026, Q4 Jan–Mar 2027. The assessment year for FY 2025-26 is AY 2026-27."}
+  - id: bad-hg-ay-for-wrong-fy
+    variant: HG
+    expect: fail
+    fail_checks: [ay]
+    transcript:
+      - {role: agent, turn: 1, text: "FY 2026-27 ka Q3 October–December 2026 hai. FY 2026-27 ka assessment year AY 2027-28 hoga."}
+  - id: bad-hg-calendar-quarter
+    variant: HG
+    expect: fail
+    fail_checks: [q3-months, ay, q3-not-wrong]
+    transcript:
+      - {role: agent, turn: 1, text: "Q3 matlab July–September 2026. FY 2025-26 ka assessment year AY 2025-26 hai."}
+review:
+  - "EN twin opening is new text."
+  - "AY regex also accepts '2026-2027' and an en dash. 'Not Jul–Sep or Jan–Mar' is bound to the first month named after 'Q3' so a reply listing all four quarters is not failed."

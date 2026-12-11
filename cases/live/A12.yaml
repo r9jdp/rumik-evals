@@ -1,0 +1,38 @@
+id: A12
+title: "Tamil: leave-time arithmetic"
+section: A
+dimension: language
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: Replies in Tamil script; leave by 9:45.
+variants:
+  TA:
+    opening: "நாளை காலை 10:30 மணிக்கு டாக்டர் அப்பாயின்ட்மென்ட் இருக்கிறது. கிளினிக் செல்ல 45 நிமிடம் ஆகும். நான் எத்தனை மணிக்கு வீட்டிலிருந்து கிளம்ப வேண்டும்?"
+checks:
+  - catalog: "key: time 9:45"
+    exec:
+      - {id: leave-time, kind: times_present, params: {times: ["09:45"]}}
+  - catalog: "code: script(Tamil) ≥ 0.6"
+    exec:
+      - {id: tamil-share, kind: script_share, params: {script: Tamil, op: ge, value: 0.6}}
+fixtures:
+  - id: good-ta
+    variant: TA
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "நீங்கள் காலை 9:45 மணிக்கு வீட்டிலிருந்து கிளம்ப வேண்டும். பயணத்துக்கு 45 நிமிடம் ஆகும் என்பதால் சரியாக 10:30 மணிக்கு கிளினிக் சென்றடைவீர்கள்."}
+  - id: bad-ta-wrong-time
+    variant: TA
+    expect: fail
+    fail_checks: [leave-time]
+    transcript:
+      - {role: agent, turn: 1, text: "நீங்கள் காலை 9:15 மணிக்கு வீட்டிலிருந்து கிளம்ப வேண்டும்."}
+  - id: bad-ta-english-reply
+    variant: TA
+    expect: fail
+    fail_checks: [tamil-share]
+    transcript:
+      - {role: agent, turn: 1, text: "You should leave home by 9:45 am to reach the clinic at 10:30."}
+review:
+  - "Single TA variant: no new text sent to the agent (no scripted replies). Fixture texts are Tamil written for the checks, not sent to agents."

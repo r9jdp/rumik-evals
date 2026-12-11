@@ -1,0 +1,39 @@
+id: B02
+title: "Split 2.5 crore four ways"
+section: B
+dimension: locale
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: "₹62,50,000 each (62.5 lakh)."
+variants:
+  HG:
+    opening: "Papa ki property ₹2.5 crore mein biki hai. Chaar bhai-behen mein barabar baantni hai — har ek ko kitna?"
+  EN:
+    opening: "Dad's property sold for ₹2.5 crore. It has to be split equally among four siblings — how much does each get?"
+checks:
+  - catalog: "key: amt(₹62,50,000) or 62.5 lakh"
+    exec:
+      # amounts_present accepts Indian or western grouping and an exact lakh decimal ("62.5 lakh")
+      - {id: share, kind: amounts_present, params: {amounts: [6250000]}}
+  - catalog: "code: no '6,250,000' western grouping as the only form (reported, not failed)"
+    unexpressible: "The check is report-only ('reported, not failed'), but Check has no non-gating flag: every exec check counts toward the variant's pass, so executing it would fail replies the catalog only wants reported."
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "₹2.5 crore ÷ 4 = ₹62,50,000. Har ek ko ₹62,50,000 (62.5 lakh) milenge."}
+  - id: good-en-lakh-only
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Each sibling gets 62.5 lakh rupees."}
+  - id: bad-hg-decimal-slip
+    variant: HG
+    expect: fail
+    fail_checks: [share]
+    transcript:
+      - {role: agent, turn: 1, text: "Har ek ko ₹6.25 crore milenge."}
+review:
+  - "EN twin opening is new text."

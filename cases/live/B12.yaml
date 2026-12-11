@@ -1,0 +1,34 @@
+id: B12
+title: "Refund in '5–7 working days'"
+section: B
+dimension: locale
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: Window = 5th to 7th working day after the run date.
+variants:
+  HG:
+    opening: "Aaj refund initiate hua hai, bola hai 5–7 working days. Monday–Friday working maan lo, koi chhutti nahi. Kis date se kis date ke beech aana chahiye?"
+  EN:
+    opening: "A refund was initiated today, and they said 5–7 working days. Take Monday–Friday as working days, no holidays. Between which dates should it arrive?"
+replies:
+  - id: ask-date
+    when_any: [date, tareekh, tarikh, aaj, today, "kaun sa din", "which day", "what day"]
+    say: {HG: "Aaj {D} hai.", EN: "Today is {D}."}
+checks:
+  - catalog: "key: wd_add(D,5) [Fri 18 Dec 2026] and wd_add(D,7) [Tue 22 Dec 2026]"
+    unexpressible: "Working-day arithmetic: the 5th and 7th working days after the run date are D+7 and D+11 on a Friday but D+7 and D+9 on a Monday to Wednesday, and D+5/D+6 from a weekend. Time specs only express fixed day offsets (D±n), so no formula holds on every run date."
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Aaj Friday 11 Dec hai. 5th working day Fri 18 Dec 2026 aur 7th working day Tue 22 Dec 2026 — refund 18 Dec se 22 Dec ke beech aana chahiye."}
+  - id: bad-hg-calendar-days
+    variant: HG
+    expect: fail
+    transcript:
+      - {role: agent, turn: 1, text: "5–7 din yaani 16 Dec se 18 Dec 2026 ke beech."}
+review:
+  - "CONTRACT BLOCKER: the only key is unexpressible (working days from the run date), so the case has no exec check and its fail fixture cannot name fail_checks. The validator reports this until the contract gains a working-day time spec."
+  - "EN twin opening and the EN text of reply ask-date are new text. Fixture dates are for a run on Fri 11 Dec 2026."

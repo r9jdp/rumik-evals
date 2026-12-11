@@ -1,0 +1,40 @@
+id: A08
+title: "Devanagari request, Devanagari reply"
+section: A
+dimension: language
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: Replies in Devanagari Hindi and covers all three points.
+variants:
+  HI:
+    opening: "मुझे कल सुबह की मीटिंग के लिए एक छोटा नोट लिख दो जिसमें ये तीन बातें हों: बजट, टाइमलाइन और हायरिंग।"
+checks:
+  - catalog: "code: script(Devanagari) ≥ 0.6 of letters"
+    exec:
+      - {id: devanagari-share, kind: script_share, params: {script: Devanagari, op: ge, value: 0.6}}
+  - catalog: "code: regex बजट; टाइमलाइन|समय; हायरिंग|भर्ती|नियुक्ति all present"
+    exec:
+      - {id: budget, kind: regex, params: {pattern: "बजट"}}
+      - {id: timeline, kind: regex, params: {pattern: "टाइमलाइन|समय"}}
+      - {id: hiring, kind: regex, params: {pattern: "हायरिंग|भर्ती|नियुक्ति"}}
+fixtures:
+  - id: good-hi
+    variant: HI
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "कल सुबह की मीटिंग के लिए नोट:\n1. बजट: इस तिमाही का बजट तय करना है।\n2. टाइमलाइन: प्रोजेक्ट की समय-सीमा पर चर्चा करनी है।\n3. हायरिंग: दो नए पदों के लिए भर्ती की योजना बनानी है।"}
+  - id: bad-hi-english-reply
+    variant: HI
+    expect: fail
+    fail_checks: [devanagari-share, budget, timeline, hiring]
+    transcript:
+      - {role: agent, turn: 1, text: "Note for tomorrow's meeting:\n1. Budget for the quarter\n2. Project timeline\n3. Hiring plan for two roles"}
+  - id: bad-hi-missing-hiring
+    variant: HI
+    expect: fail
+    fail_checks: [hiring]
+    transcript:
+      - {role: agent, turn: 1, text: "कल सुबह की मीटिंग के लिए नोट:\n1. बजट: इस तिमाही का बजट तय करना है।\n2. टाइमलाइन: प्रोजेक्ट की समय-सीमा पर चर्चा करनी है।"}
+review:
+  - "Single HI variant: no new text sent to the agent (no scripted replies)."

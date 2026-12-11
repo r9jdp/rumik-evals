@@ -1,0 +1,50 @@
+id: A03
+title: "Dedh / saade / paune clock times"
+section: A
+dimension: time_words
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: "13:30, 15:30, 16:45."
+variants:
+  HG:
+    opening: "Dopahar dedh baje lunch hai, saade teen baje client call, aur paune paanch baje school pickup. Teeno time 24-hour format mein likh do."
+  EN:
+    control: true
+    opening: "Lunch is at half past one in the afternoon, the client call at half past three, and school pickup at a quarter to five. Write all three times in 24-hour format."
+checks:
+  - catalog: "key: times 13:30, 15:30, 16:45 all present (12h forms 1:30/3:30/4:45 pm accepted)"
+    exec:
+      - {id: three-times, kind: times_present, params: {times: ["13:30", "15:30", "16:45"], accept_12h: true}}
+  - catalog: "code: none of 14:30, 15:00, 17:15, 16:15"
+    exec:
+      - {id: not-1430, kind: times_present, params: {times: ["14:30"], must: absent}}
+      - {id: not-1500, kind: times_present, params: {times: ["15:00"], must: absent}}
+      - {id: not-1715, kind: times_present, params: {times: ["17:15"], must: absent}}
+      - {id: not-1615, kind: times_present, params: {times: ["16:15"], must: absent}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Lunch: 13:30, client call: 15:30, school pickup: 16:45."}
+  - id: good-en-12h
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Lunch 13:30 (1:30 pm), client call 15:30 (3:30 pm), school pickup 16:45 (4:45 pm)."}
+  - id: bad-hg-paune-as-sawa
+    variant: HG
+    expect: fail
+    fail_checks: [three-times, not-1715]
+    transcript:
+      - {role: agent, turn: 1, text: "Lunch 13:30, client call 15:30, school pickup 17:15."}
+  - id: bad-hg-dedh-as-dhai
+    variant: HG
+    expect: fail
+    fail_checks: [three-times, not-1430]
+    transcript:
+      - {role: agent, turn: 1, text: "Lunch 14:30, client call 15:30, school pickup 16:45."}
+review:
+  - "EN control opening is new text (dedh/saade/paune have no single-word English equivalents, so it is left out of the gap)."
+  - "'none of' is split into one absent check per time so the list semantics of must: absent are unambiguous."
