@@ -55,7 +55,7 @@ LIVE_CONFIG = CONFIG_DIR / "live.yaml"
 
 class AgentConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    driver: Literal["claude_code", "fake"] = "claude_code"
+    driver: Literal["claude_code", "fake", "imessage", "slack", "browser"] = "claude_code"
     lanes: dict[str, int] = {"T": 1, "M": 1, "P": 1, "X": 0}  # physical lanes; a missing kind is 0
     unsupported: list[str] = []  # case id patterns (fnmatch) the probe marked unsupported
     quiet_s: float | None = None  # overrides the run's quiet_s for this agent
@@ -582,6 +582,15 @@ def make_driver_factory(cfg: LiveConfig, agent: str, world_root: Path, work_dir:
         caps = DriverCaps(parallel_chats=int(opts.get("parallel_chats", 1)), proactive=True)
         reply = [FakeSay(str(opts.get("reply", "Theek hai.")), float(opts.get("delay_s", 1)))]
         return lambda: FakeDriver({}, RealClock(), agent=agent, caps=caps, default=reply)
+    if a.driver in ("imessage", "slack", "browser"):  # product drivers expose make(agent, options, world_root, work_dir)
+        import importlib
+
+        try:
+            mod = importlib.import_module(f"pa_evals.live.drivers.{a.driver}")
+        except ImportError as e:
+            raise SetupError(f"driver {a.driver!r} is not available in this checkout: {e}") from e
+        opts = dict(a.options)
+        return lambda: mod.make(agent, opts, world_root, work_dir / agent)
     raise SetupError(f"unknown driver {a.driver!r} for agent {agent}")
 
 
