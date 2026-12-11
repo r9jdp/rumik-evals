@@ -54,7 +54,7 @@ Then export the key named in `api_key_env`. Only that one variable is passed to 
 | `evals validate-cases` | Loads and validates every case file | Yes |
 | `evals run --case T1 --assistant scripted --script good_T1` | Runs a case with a fixture script, no model | Yes |
 | `evals run --case T1` | Runs a case against Hermes (default assistant) | No |
-| `evals run --all --repeat-config --out recorded/baseline` | Every case once, plus the repeat set from config | No |
+| `evals run --all --repeat-config --out recorded` | One run per case in `recorded/baseline/`, five per repeated case in `recorded/repeats/` | No |
 | `evals run --case C1 --assistant direct` | DirectLoop fallback (litellm tool loop) | No |
 | `evals grade <run_dir> [--rejudge]` | Re-grades one run | Yes, without `--rejudge` |
 | `evals replay <folder>` | Re-grades every run in a folder | Yes |
@@ -94,4 +94,4 @@ runs/                   scratch runs, git-ignored
 docs/hermes-notes.md    Hermes day-1 checks
 ```
 
-Each run folder holds `meta.json`, `world_initial.json`, `world_final.json`, `calls.jsonl`, `turns.jsonl`, `events.jsonl`, `transcript.json`, `grade.json`, `judge.json` and, for Hermes, `stdout.log` / `stderr.log`. The `hermes_home/` folder inside a run is git-ignored.
+Each run folder holds `meta.json`, `world_initial.json`, `world_final.json`, `calls.jsonl`, `turns.jsonl`, `events.jsonl`, `transcript.json`, `grade.json`, `judge.json` and, for Hermes, `stdout.log`, `stderr.log` and `hermes_config.yaml`. Hermes itself runs in one reused home (`runs/.hermes_home`, git-ignored) whose state is wiped before every run.

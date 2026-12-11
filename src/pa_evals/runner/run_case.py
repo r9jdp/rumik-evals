@@ -48,6 +48,7 @@ def run_case(case_id: str, assistant: str = "scripted", script: str | None = Non
              run_id: str | None = None, grade: bool = True) -> Path:
     cfg = cfg or load_config()
     case = load_case(case_id)
+    asst = make_assistant(assistant, cfg, script)  # config errors surface before any folder exists
     case_sha = hashlib.sha256((CASES_DIR / f"{case_id}.yaml").read_bytes()).hexdigest()
     stamp = datetime.now().strftime("%Y%m%dT%H%M%S")
     run_id = run_id or f"{case.id}-{assistant}-{stamp}-r{repeat}"
@@ -63,7 +64,6 @@ def run_case(case_id: str, assistant: str = "scripted", script: str | None = Non
                 repeat=repeat, started_at=_stamp())
     rd.write_json("meta.json", meta.model_dump())
 
-    asst = make_assistant(assistant, cfg, script)
     url, stop = None, (lambda: None)
     start_error = None
     info = AssistantInfo(name=assistant)

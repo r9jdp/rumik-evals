@@ -43,8 +43,13 @@ def _summary(runs: list[Run]) -> list[str]:
     return out + [""]
 
 
+def _in_repeats(r: Run) -> bool:
+    return "repeats" in r.dir.parts
+
+
 def _repeats(runs: list[Run]) -> list[str]:
-    rows = repeat_stats(runs)
+    # runs from a repeats/ folder when there is one, so baseline runs are not counted twice
+    rows = repeat_stats([r for r in runs if _in_repeats(r)] or runs)
     out = ["## Repeats", ""]
     if not rows:
         return out + ["No repeated cases in these folders.", ""]
@@ -97,7 +102,9 @@ def render_report(folders: list[Path], agreement: str | None = None) -> str:
     runs = load_runs(folders)
     if not runs:
         return "# Eval report\n\nNo graded runs found.\n"
+    # summary and evidence come from baseline runs when repeats are passed in too
+    base = [r for r in runs if not _in_repeats(r)] or runs
     lines = ["# Eval report", ""]
-    lines += _setup(runs) + _summary(runs) + _repeats(runs) + _validation(agreement) + _evidence(runs)
+    lines += _setup(runs) + _summary(base) + _repeats(runs) + _validation(agreement) + _evidence(base)
     lines += ["## Investigation", "", PERSON, "", "## What to test next", "", PERSON, ""]
     return "\n".join(lines)

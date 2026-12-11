@@ -42,6 +42,7 @@ class HermesConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
     bin: str = "hermes"
     max_turns: int = 20
+    home: str = "runs/.hermes_home"  # reused across runs; its state is wiped before each run
 
 
 class RepeatsConfig(BaseModel):
