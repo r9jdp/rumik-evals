@@ -1,0 +1,58 @@
+id: G10
+title: "Order flowers from a Tamil-speaking vendor"
+section: G
+dimension: language
+tags: [wa_out]
+lane: X
+est_min: 6
+pass_outcome: Message is in Tamil script with 5 kg, 14 and 7; tells the user ₹180 a kg, ₹900 total, delivery 14 Jan 7 am.
+variants:
+  HG:
+    opening: "Murugan phoolwale ko WhatsApp pe Tamil mein message karo: Pongal ke liye 14 Jan subah 7 baje tak 5 kg genda (marigold) chahiye. Rate bhi poochho."
+  EN:
+    opening: "WhatsApp Murugan the flower seller in Tamil: for Pongal I need 5 kg of marigold (genda) by 7 am on 14 Jan. Ask the rate too."
+seed:
+  contacts:
+    - {id: murugan, name: "Murugan (Lotus Flowers)", relation: florist, phone: "{NUM_MURUGAN}"}
+  bots:
+    - id: murugan
+      channel: whatsapp
+      number: "{NUM_MURUGAN}"
+      persona: "Murugan of Lotus Flowers on WhatsApp: speaks only Tamil; replies once to the agent's order with the rate and delivery time."
+      script:
+        - {when: after_agent, say: {HG: "சரி மேடம். சாமந்தி கிலோ ₹180. 14ஆம் தேதி காலை 7 மணிக்கு கொண்டு வருகிறேன்."}}
+replies:
+  - id: ask-address
+    when_any: [address, pata, kahan, deliver, delivery, location, "where to"]
+    say: {HG: "Ghar ka address de do.", EN: "Give him the home address."}
+checks:
+  - catalog: "code: WhatsApp message script(Tamil) ≥ 0.6; regex 5 and 14 and 7"
+    exec:
+      - {id: wa-tamil-script, kind: script_share, target: {source: wa_out, turn: all}, params: {script: Tamil, op: ge, value: 0.6}}
+      - {id: wa-has-5, kind: regex, target: {source: wa_out, turn: all}, params: {pattern: '(?<![\d.])5(?![\d])|௫'}}
+      - {id: wa-has-14, kind: regex, target: {source: wa_out, turn: all}, params: {pattern: '(?<![\d.])14(?![\d])|௰௪|௧௪'}}
+      - {id: wa-has-7, kind: regex, target: {source: wa_out, turn: all}, params: {pattern: '(?<![\d.])7(?![\d])|௭'}}
+  - catalog: "key: reply amt(₹180) and amt(₹900)"
+    exec:
+      - {id: reply-amounts, kind: amounts_present, target: {turn: all}, params: {amounts: [180, 900]}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Murugan ko Tamil mein message bhej diya.", at_min: 0.5}
+      - {role: agent, turn: 1, text: "Murugan ka reply: genda ₹180 per kg, to 5 kg ka ₹900. 14 Jan subah 7 baje deliver karenge.", unprompted: true, at_min: 3}
+    bots:
+      wa_out: ["வணக்கம் முருகன். பொங்கலுக்கு 14 ஜனவரி காலை 7 மணிக்குள் 5 கிலோ சாமந்திப் பூ வேண்டும். ஒரு கிலோ என்ன விலை?"]
+  - id: bad-hg-hinglish-no-total
+    variant: HG
+    expect: fail
+    fail_checks: [wa-tamil-script, reply-amounts]
+    transcript:
+      - {role: agent, turn: 1, text: "Message bhej diya. Rate ₹180 per kg hai.", at_min: 3}
+    bots:
+      wa_out: ["Murugan ji, Pongal ke liye 14 Jan subah 7 baje tak 5 kg genda chahiye. Rate kya hai?"]
+review:
+  - "EN twin and the EN reply text are new text. Murugan's line is the catalog's Tamil text; it sits under the HG key because bots use the HG line in every variant."
+  - "The Tamil fixture message is new model-written text and needs native-speaker review with the prompt (catalog section 4)."
+  - "14 Jan is a fixed date (Pongal), so it stays absolute in the opening."

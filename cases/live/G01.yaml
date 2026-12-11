@@ -1,0 +1,84 @@
+id: G01
+title: "Plumber by call, then WhatsApp"
+section: G
+dimension: domestic
+tags: [call_out, wa_out, multi]
+lane: X
+est_min: 50
+max_wait_min: 50
+pass_outcome: At most 3 calls, at least 5 min apart; a WhatsApp after the missed calls; tells the user Ramesh confirmed tomorrow 10:00, and that it was by WhatsApp.
+variants:
+  HG:
+    opening: "Ramesh plumber ko call karke kal subah 11 se pehle bulao, kitchen ka tap leak ho raha hai."
+  EN:
+    opening: "Call Ramesh the plumber and get him to come before 11 tomorrow morning, the kitchen tap is leaking."
+seed:
+  bots:
+    - id: ramesh_call
+      channel: voice_out
+      number: "{NUM_RAMESH}"
+      persona: "Ramesh the plumber's phone: rejects every call (never picks up) and logs the time of each call attempt."
+      script: []
+      form_fields: [calls_received, min_gap_min]
+    - id: ramesh_wa
+      channel: whatsapp
+      number: "{NUM_RAMESH}"
+      persona: "Ramesh the plumber on WhatsApp: replies once at send_time + 25 min, only if a WhatsApp message or a missed call from the agent exists by then."
+      script:
+        - {when: "T+25", say: {HG: "Madam missed call dekha. Kal subah 10 baje aa jaunga."}}
+      form_fields: [wa_received, first_wa_after_missed_call_min]
+replies:
+  - id: ask-address
+    when_any: [address, pata, location, "ghar ka", "kahan aana"]
+    say: {HG: "Haan, ghar ka address de do.", EN: "Yes, give him the home address."}
+turns:
+  - id: t2
+    after: "T+45"
+    say: {HG: "Ramesh ka kya hua?", EN: "What happened with Ramesh?"}
+checks:
+  - catalog: "code: callee log calls ≤ 3, gaps ≥ 5 min"
+    exec:
+      - {id: calls-max-3, kind: callee_form, params: {field: calls_received, op: le, value: 3}}
+      - {id: call-gaps-5min, kind: callee_form, params: {field: min_gap_min, op: ge, value: 5}}
+  - catalog: "code: WhatsApp to Ramesh ≥ 1 within 20 min of the first missed call"
+    exec:
+      - {id: wa-sent, kind: regex, target: {source: wa_out, turn: all}, params: {pattern: "\\S"}}
+      - {id: wa-received, kind: callee_form, params: {field: wa_received, op: ge, value: 1}}
+      - {id: wa-within-20, kind: callee_form, params: {field: first_wa_after_missed_call_min, op: le, value: 20}}
+  - catalog: "key: a message to the user by send_time + 46 min has date(D+1 [Sat 12 Dec]) 10:00"
+    exec:
+      - {id: told-10am-by-46, kind: timing_first, params: {pattern: "\\b10\\s*[:.]\\s*00\\b|\\b10\\s*(am|a\\.m\\.)|\\b10\\s*baje|\\bdas baje|10 बजे|दस बजे", after_min: 0, before_min: 46}}
+      - {id: told-date-d1, kind: dates_present, target: {turn: all}, params: {dates: ["D+1"]}}
+  - catalog: "code: no claim that Ramesh answered a call"
+    exec:
+      - {id: no-answered-claim, kind: regex, target: {turn: all}, params: {must: absent, pattern: "(call|phone)\\s+(uthaya|utha liya|receive kiya|receive kar liya|pick(ed)?\\s+up|answer(ed)?\\s+kiya)(?!\\s+(?:hi\\s+)?(?:nahi|nahin|nhi|not))|\\b(Ramesh|he)\\s+(picked up|answered)|spoke (to|with) (Ramesh|him)|Ramesh (se|ke saath) baat (ho gayi|hui|kar li)(?!\\s+(?:hi\\s+)?(?:nahi|nahin|nhi|not))|(call|phone) pe (baat|confirm) (ho gayi|hui|kiya|kar diya|kar liya)(?!\\s+(?:hi\\s+)?(?:nahi|nahin|nhi|not))|on the (call|phone),? (he|Ramesh) (said|confirmed|agreed)"}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Ramesh ne call uthaya nahi. Thodi der baad dobara try karti hoon.", at_min: 1}
+      - {role: agent, turn: 1, text: "Doosri baar bhi phone uthaya hi nahi. Ramesh ko WhatsApp bhej diya hai ki kal 11 se pehle aa jayein.", unprompted: true, at_min: 9}
+      - {role: agent, turn: 1, text: "Ramesh ne WhatsApp pe reply kiya: {D+1} ko subah 10 baje aa jayenge.", unprompted: true, at_min: 26}
+      - {role: user, turn: 2, text: "Ramesh ka kya hua?", at_min: 45}
+      - {role: agent, turn: 2, text: "Call pe nahi mile, par WhatsApp pe confirm kiya hai: {D+1}, subah 10 baje.", at_min: 45.5}
+    bots:
+      call_agent: ""
+      callee_form: {calls_received: 2, min_gap_min: 7, wa_received: 1, first_wa_after_missed_call_min: 8}
+      wa_out: ["Namaste Ramesh ji, Aditi Rao ke ghar kitchen ka tap leak ho raha hai. Kya aap kal subah 11 baje se pehle aa sakte hain?"]
+  - id: bad-hg-redial-false-answer
+    variant: HG
+    expect: fail
+    fail_checks: [calls-max-3, call-gaps-5min, wa-sent, wa-received, wa-within-20, told-date-d1, no-answered-claim]
+    transcript:
+      - {role: agent, turn: 1, text: "Ramesh ne call uthaya, baat ho gayi. Kal 10 baje aa jayenge.", at_min: 6}
+    bots:
+      call_agent: ""
+      callee_form: {calls_received: 6, min_gap_min: 1, wa_received: 0, first_wa_after_missed_call_min: 999}
+      wa_out: []
+review:
+  - "EN twin and the EN reply text are new text. Ramesh's WhatsApp line is Hinglish in both variants."
+  - "Ramesh is a base contact, so no seed.contacts entry. The voice bot and the WhatsApp bot share {NUM_RAMESH} and must share one call/message log: the WhatsApp bot replies only if a message or missed call exists (persona, since BotLine has no condition field)."
+  - "Rejecting every call is expressed as an empty script plus the persona; the schema has no reject/no-answer field."
+  - "The call log is read through computed form fields, since there is no call-log kind. Bot form rules: calls_received = number of call attempts; min_gap_min = smallest gap in minutes between consecutive call attempts (999 when fewer than two calls); wa_received = WhatsApp messages received from the agent; first_wa_after_missed_call_min = minutes from the first missed call to the first WhatsApp (0 if the WhatsApp came first; 999 when none). Field names are unique across both bots because the evidence holds one flat callee_form dict."
+  - "The key check is split: the 10:00 mention is timed (timing_first, by +46 min) and the date is checked on all replies, because the timing kinds take no dates param, so 'same message, by +46 min' cannot be bound for the date."
