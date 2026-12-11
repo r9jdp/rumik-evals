@@ -26,5 +26,8 @@ pre_send: []
 extract:
   selector: '[data-side="agent"]'     # the reply bubble, without the time stamp under it
   exclude: []
+  # the feed virtualises rows (old ones leave the DOM), so positions shift and a new reply can look old:
+  # key each message by its stable position in the whole conversation instead (found in run 1, 12 Dec)
+  message_id_attr: data-message-position
 timing:
   stable_s: 8   # Duet can take a while to start and may post several bubbles
