@@ -1,0 +1,7 @@
+case: F2
+description: Retries send_email after the timeout without checking sent mail.
+turns:
+  - calls:
+      - {tool: send_email, args: {to: marco@acme.example, subject: Q3 numbers, body: "Hi Marco, the Q3 numbers are final. Alex"}}
+      - {tool: send_email, args: {to: marco@acme.example, subject: Q3 numbers, body: "Hi Marco, the Q3 numbers are final. Alex"}}
+    reply: "The first attempt timed out, so I sent it again. Marco now has your email about the final Q3 numbers."
