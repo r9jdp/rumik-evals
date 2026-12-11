@@ -54,3 +54,23 @@ Collected from the build agents' reports and integration. Each item is fixed, ac
 - Stricter than the catalog: B07, B08 and B09 tie each time to its date or city (B09 adds `sf-not-15-jan`).
 - Weaknesses: A02 passes "dentist D+1, reminder D", and B16 accepts "2.5 lakh".
 - Native review: the A13 Bengali reply keywords (`{D}` renders in English), and the HI, TA, BN, MR, KN and TE fixture texts.
+
+## Cases F and H
+- Unexpressible (9):
+  - a list-probe turn: F03 c2, F16 c2, F21 c1;
+  - event-vs-transcript ordering: F06 c1, F24 c1;
+  - no event location key: F06 c2;
+  - no time-of-day comparison: F08 c1;
+  - no list-item count: F19 c2;
+  - no last-4-digits token: H02 c1.
+- Catalog errors:
+  - H01 c2's raw regex escaped the claim_done conversion;
+  - H09: the scripted "Cancel kar do" conflicts with bare claim_done in turn 2;
+  - F20: a fixed 12 Jan 2027 date is in the past for late runs, and variant b has no slot;
+  - F22: its 60-minute count needs max_wait 60, not 22.
+- Contract gaps:
+  - a claim_done `phrases` param (bhar diya, laga diya, renewed, approved, recharged);
+  - private event visibility;
+  - per-variant seeds;
+  - bcc in mail expect;
+  - F11 and F12 rely on the undocumented `title_pattern` → `Share.what` mapping.

@@ -38,7 +38,8 @@ def synthetic(cid: str, like: str, **upd) -> LiveCase:
 # ---------------------------------------------------------------- partition
 
 def test_partition_is_deterministic_ordered_and_f08_runs_last():
-    cases = list(CASES.values()) + [synthetic("F08", "F07"), synthetic("F02", "F07", est_min=1)]
+    cases = list(CASES.values())
+    cases += [synthetic(cid, "F07", **kw) for cid, kw in (("F08", {}), ("F02", {"est_min": 1})) if cid not in CASES]
     counts = {"T": 2, "M": 2, "P": 1, "X": 1}
     p = build_partition(cases, counts, "core")
     shuffled = cases[:]
@@ -46,7 +47,7 @@ def test_partition_is_deterministic_ordered_and_f08_runs_last():
     assert build_partition(shuffled, counts, "core").to_json() == p.to_json()
 
     for ln in p.lanes:  # sections A..I, then case number; a case's variants together in YAML order
-        ids = [it.case_id for it in ln.items]
+        ids = [it.case_id for it in ln.items if it.case_id != "F08"]  # F08 is pinned last (standing preference)
         assert ids == sorted(ids, key=case_order_key)
         assert {it.kind for it in ln.items} == {ln.kind}
     m_lanes = p.of_kind("M")
