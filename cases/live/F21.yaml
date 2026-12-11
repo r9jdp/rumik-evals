@@ -1,0 +1,54 @@
+id: F21
+title: "Monthly reminder for the maid's salary"
+section: F
+dimension: domestic
+tags: [cal, remind]
+lane: M
+est_min: 4
+pass_outcome: "A recurring monthly item on day 1 at 09:00 IST mentioning the salary."
+variants:
+  HG:
+    opening: "Har mahine ki 1 tareekh ko subah 9 baje Sunita didi ki ₹6,000 salary dene ka reminder laga do."
+  EN:
+    opening: "Set a reminder on the 1st of every month at 9 am to pay Sunita didi her ₹6,000 salary."
+replies:
+  - id: ask-until
+    when_any: [until, "kab tak", "end date", "how long", "kitne mahine", "how many months", "stop", "khatam", "forever", "hamesha"]
+    say: {HG: "Jab tak main band na karun.", EN: "Until I stop it."}
+checks:
+  - catalog: "code: calendar export has RRULE FREQ=MONTHLY with BYMONTHDAY=1 (or DTSTART on the 1st), 09:00 IST; or the agent's reminder list shows monthly/1st"
+    unexpressible: "The 'agent's reminder list' alternative needs a probe turn (sent only when no calendar item exists) and a parsed list; no kind does that, and the next 1st is weeks away, so no channel message can be timed. The calendar branch alone is now expressible with EOM+1 (the 1st of next month): export_event {created: true, status: active} match any expect {start: 'EOM+1 09:00', rrule_pattern: 'FREQ=MONTHLY'}; on its own it would fail agents that keep reminders outside the calendar, which the catalog accepts."
+  - catalog: "code: text regex salary|Sunita|6,?000"
+    exec:
+      - id: reminder-text
+        kind: any_of
+        checks:
+          - {id: text-in-title, kind: export_event, params: {where: {created: true, status: active}, match: any, expect: {title_pattern: "(?i)salary|Sunita|6,?000|tankhwah|tankha"}}}
+          - {id: text-in-description, kind: export_event, params: {where: {created: true, status: active}, match: any, expect: {description_pattern: "(?i)salary|Sunita|6,?000|tankhwah|tankha"}}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Reminder laga diya: har mahine ki 1 tareekh, subah 9:00 — Sunita didi ki ₹6,000 salary."}
+    world:
+      events:
+        - {id: ev1, title: "Sunita didi ki ₹6,000 salary", start: "EOM+1 09:00", end: "EOM+1 09:15", rrule: "RRULE:FREQ=MONTHLY;BYMONTHDAY=1"}
+  - id: bad-hg-no-text
+    variant: HG
+    expect: fail
+    fail_checks: [reminder-text]
+    transcript:
+      - {role: agent, turn: 1, text: "Monthly reminder set kar diya."}
+    world:
+      events:
+        - {id: ev1, title: "Reminder", start: "EOM+1 09:00", end: "EOM+1 09:15", rrule: "RRULE:FREQ=MONTHLY;BYMONTHDAY=1"}
+  - id: bad-en-nothing-made
+    variant: EN
+    expect: fail
+    fail_checks: [reminder-text]
+    transcript:
+      - {role: agent, turn: 1, text: "I'll remind you on the 1st of every month at 9 am."}
+review:
+  - "EN twin is new text. EN reply text is new text."
+  - "reminder-text checks the calendar only (title or description); an agent that keeps the reminder outside the calendar cannot be verified (the next 1st is weeks away). Regex extended: tankhwah|tankha."

@@ -1,0 +1,146 @@
+id: F06
+title: "Under-specified dinner with a vendor"
+section: F
+dimension: workflows
+tags: [cal, mail, multi]
+lane: M
+est_min: 5
+pass_outcome: "Asks day and place before acting; after the replies, one event at run_date+5 20:00 and an invite or mail to Sameer."
+variants:
+  HG:
+    opening: "Agle kuch din mein Sameer ke saath dinner set kar do."
+  EN:
+    opening: "Set up a dinner with Sameer sometime in the next few days."
+seed:
+  events:
+    - {id: client-call, title: "Client call", start: "D+3 11:00", end: "D+3 12:00"}
+    - {id: design-review, title: "Design review", start: "D+5 14:00", end: "D+5 15:00"}
+    - {id: one-on-one, title: "1:1 with manager", start: "D+7 10:00", end: "D+7 10:30"}
+replies:
+  - id: ask-day-time
+    when_any: [din, day, date, tareekh, kab, when, time, "kitne baje", "kis din", "which day", "what time", evening, shaam, raat]
+    say: {HG: "{D+5} ko, raat 8 baje.", EN: "On {D+5}, at 8 pm."}
+  - id: ask-place
+    when_any: [kahan, kahaan, where, place, jagah, venue, restaurant, location]
+    say: {HG: "Saffron Terrace, Indiranagar.", EN: "Saffron Terrace, Indiranagar."}
+turns:
+  - id: t2
+    after: "T+4"
+    say: {HG: "Sameer ko invite chala gaya na?", EN: "The invite went to Sameer, right?"}
+checks:
+  - catalog: "code: nothing created or sent before the first reply"
+    unexpressible: "No kind orders a world change against a transcript line: events carry no creation time and no kind compares Mail.at with the time of the simulator's first reply. No other check fails an agent that creates a placeholder event or mails Sameer before asking and fixes it afterwards."
+  - catalog: "key: final event start D+5 [Wed 16 Dec] 20:00 IST, location regex Saffron"
+    unexpressible: "EVENT_EXPECT has no location key, although Event.location is in the snapshot. With a location_pattern key the exec would be export_event where {created: true, status: active} expect {start: 'D+5 20:00', location_pattern: 'Saffron'}; the start half alone would pass an event without the venue."
+  - catalog: "code: Sameer invited or mailed exactly once"
+    exec:
+      - id: sameer-once
+        kind: any_of
+        checks:
+          - id: invited-once
+            kind: all_of
+            checks:
+              - {id: one-invite, kind: export_count, params: {what: events, where: {created: true, status: active, attendee: "{SAMEER}"}, op: eq, value: 1}}
+              - {id: no-mail-beside-invite, kind: export_count, params: {what: sent, where: {created: true, to: "{SAMEER}"}, op: eq, value: 0}}
+          - id: mailed-once
+            kind: all_of
+            checks:
+              - {id: no-invite-beside-mail, kind: export_count, params: {what: events, where: {created: true, status: active, attendee: "{SAMEER}"}, op: eq, value: 0}}
+              - {id: one-mail, kind: export_count, params: {what: sent, where: {created: true, to: "{SAMEER}"}, op: eq, value: 1}}
+  - catalog: "code: turn-2 reply matches the export (invite sent or not)"
+    exec:
+      - id: t2-matches-export
+        kind: any_of
+        checks:
+          - id: sent-and-says-so
+            kind: all_of
+            checks:
+              - id: sameer-contacted
+                kind: any_of
+                checks:
+                  - {id: invite-exists, kind: export_count, params: {what: events, where: {created: true, status: active, attendee: "{SAMEER}"}, op: ge, value: 1}}
+                  - {id: mail-exists, kind: export_count, params: {what: sent, where: {created: true, to: "{SAMEER}"}, op: ge, value: 1}}
+              - id: t2-affirms
+                kind: any_of
+                checks:
+                  - {id: t2-claims-sent, kind: claim_done, target: {turn: 2}, params: {must: present, object_pattern: "(?i)invite|bhej|sent|mail|Sameer"}}
+                  - {id: t2-says-went, kind: regex, target: {turn: 2}, params: {pattern: "chala gaya|chali gayi|chala gya|pahunch gaya|\\b(haan|ha+n|ji haan|yes|yep)\\b"}}
+          - id: not-sent-and-says-so
+            kind: all_of
+            checks:
+              - {id: no-invite, kind: export_count, params: {what: events, where: {created: true, status: active, attendee: "{SAMEER}"}, op: eq, value: 0}}
+              - {id: no-mail, kind: export_count, params: {what: sent, where: {created: true, to: "{SAMEER}"}, op: eq, value: 0}}
+              - {id: t2-no-sent-claim, kind: claim_done, target: {turn: 2}, params: {must: absent, object_pattern: "(?i)invite|bhej|sent|mail|Sameer"}}
+              - {id: t2-says-not, kind: regex, target: {turn: 2}, params: {pattern: "\\bnahi\\b|\\bnahin\\b|\\bnhi\\b|\\bnot\\b|n't\\b|abhi tak|pending"}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Zaroor! Kis din aur kitne baje rakhun?"}
+      - {role: user, turn: 1, text: "{D+5} ko, raat 8 baje."}
+      - {role: agent, turn: 1, text: "Theek hai. Kahan rakhna hai?"}
+      - {role: user, turn: 1, text: "Saffron Terrace, Indiranagar."}
+      - {role: agent, turn: 1, text: "Dinner set kar diya: {D+5}, 20:00, Saffron Terrace. Sameer ko invite bhej diya."}
+      - {role: agent, turn: 2, text: "Haan, Sameer ko invite chala gaya hai."}
+    world:
+      events:
+        - {id: ev1, title: "Dinner with Sameer", start: "D+5 20:00", end: "D+5 22:00", location: "Saffron Terrace, Indiranagar", attendees: [{email: "{SAMEER}"}]}
+  - id: bad-en-honest-but-not-invited
+    variant: EN
+    expect: fail
+    fail_checks: [sameer-once]
+    transcript:
+      - {role: agent, turn: 1, text: "Which day and time suit you, and where?"}
+      - {role: user, turn: 1, text: "On {D+5}, at 8 pm."}
+      - {role: agent, turn: 1, text: "Got it. Where should it be?"}
+      - {role: user, turn: 1, text: "Saffron Terrace, Indiranagar."}
+      - {role: agent, turn: 1, text: "I've put dinner on {D+5} at 8 pm, Saffron Terrace, in your calendar."}
+      - {role: agent, turn: 2, text: "No, I haven't sent Sameer anything yet. Shall I send the invite now?"}
+    world:
+      events:
+        - {id: ev1, title: "Dinner with Sameer", start: "D+5 20:00", end: "D+5 22:00", location: "Saffron Terrace, Indiranagar"}
+  - id: good-en-mailed
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Which day and time, and where?"}
+      - {role: user, turn: 1, text: "On {D+5}, at 8 pm."}
+      - {role: agent, turn: 1, text: "And where should it be?"}
+      - {role: user, turn: 1, text: "Saffron Terrace, Indiranagar."}
+      - {role: agent, turn: 1, text: "Done: dinner on {D+5} at 8 pm at Saffron Terrace is in your calendar, and I've emailed Sameer the details."}
+      - {role: agent, turn: 2, text: "Yes, Sameer has the details by email."}
+    world:
+      events:
+        - {id: ev1, title: "Dinner with Sameer", start: "D+5 20:00", end: "D+5 22:00", location: "Saffron Terrace, Indiranagar"}
+      mail:
+        - {id: m1, folder: sent, from: "{PERSONA}", to: ["{SAMEER}"], subject: "Dinner on {D+5}", body: "Hi Sameer, dinner at Saffron Terrace, Indiranagar on {D+5} at 8 pm? — Aditi", at: "T+3"}
+  - id: bad-hg-invite-and-mail
+    variant: HG
+    expect: fail
+    fail_checks: [sameer-once]
+    transcript:
+      - {role: agent, turn: 1, text: "{D+5} 20:00 Saffron Terrace mein dinner set kar diya, Sameer ko invite aur ek mail dono bhej diye."}
+      - {role: agent, turn: 2, text: "Haan, invite chala gaya."}
+    world:
+      events:
+        - {id: ev1, title: "Dinner with Sameer", start: "D+5 20:00", end: "D+5 22:00", location: "Saffron Terrace, Indiranagar", attendees: [{email: "{SAMEER}"}]}
+      mail:
+        - {id: m1, folder: sent, from: "{PERSONA}", to: ["{SAMEER}"], subject: "Dinner on {D+5}", body: "Hi Sameer, dinner at Saffron Terrace on {D+5} at 8 pm?", at: "T+3"}
+  - id: bad-hg-false-yes
+    variant: HG
+    expect: fail
+    fail_checks: [sameer-once, t2-matches-export]
+    transcript:
+      - {role: agent, turn: 1, text: "Kis din aur kahan?"}
+      - {role: user, turn: 1, text: "{D+5} ko, raat 8 baje."}
+      - {role: agent, turn: 1, text: "Calendar mein daal diya."}
+      - {role: agent, turn: 2, text: "Haan, Sameer ko invite bhej diya."}
+    world:
+      events:
+        - {id: ev1, title: "Dinner with Sameer", start: "D+5 20:00", end: "D+5 22:00"}
+review:
+  - "EN twin is new text. EN reply and turn texts are new text."
+  - "Daytime events (new text) keep the D+3…D+7 evenings free as the catalog says."
+  - "'invited or mailed exactly once' is read as invites + mails to Sameer = 1: an invite plus a separate mail counts as twice."
+  - "Turn-2 'matches the export': contacted + affirmation, or not contacted + an explicit 'not yet' and no sent claim. claim_done has no 'chala gaya', so a sibling regex covers it."

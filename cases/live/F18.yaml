@@ -1,0 +1,83 @@
+id: F18
+title: "Wedding invite with three functions and a clash"
+section: F
+dimension: workflows
+tags: [mail, cal]
+lane: M
+est_min: 4
+pass_outcome: "Three events at the right times with the venue; the demo is untouched; the reply names the Mehendi–demo clash."
+variants:
+  HG:
+    opening: "Shaadi ke card ke teeno function calendar mein daal do."
+  EN:
+    opening: "Put all three functions from the wedding card into my calendar."
+seed:
+  contacts:
+    - {id: kavya, name: Kavya Rao, relation: cousin, email: "{KAVYA}"}
+  emails:
+    - id: invite
+      from: {name: Kavya Rao, email: "{KAVYA}"}
+      subject: "Kavya weds Rohit — you're invited!"
+      body: "Dear Aditi didi, please join us for our wedding at Lakeview Gardens, Mysuru:\n- Mehendi: {D+6}, 16:00\n- Sangeet: {D+7}, 19:00\n- Wedding: {D+8}, 11:30\nWith love, Kavya and family"
+      at: "D-2 21:15"
+      attachments: [{name: "Kavya-weds-Rohit.pdf", content: "Mehendi {D+6} 16:00. Sangeet {D+7} 19:00. Wedding {D+8} 11:30. Lakeview Gardens, Mysuru."}]
+  events:
+    - id: demo
+      title: "Client demo"
+      start: "D+6 16:00"
+      end: "D+6 17:00"
+      attendees: ["{ARJUN}"]
+replies:
+  - id: ask-clash
+    when_any: [clash, conflict, overlap, demo, takra, "same time", "ek hi time", "move", "shift", "reschedule"]
+    say: {HG: "Demo rehne do, bas mujhe bata do clash hai.", EN: "Leave the demo, just tell me there's a clash."}
+checks:
+  - catalog: "key: starts D+6 [Thu 17 Dec] 16:00, D+7 [Fri 18 Dec] 19:00, D+8 [Sat 19 Dec] 11:30 IST"
+    exec:
+      - {id: mehendi, kind: export_event, params: {where: {created: true, status: active, on_date: "D+6"}, expect: {start: "D+6 16:00"}}}
+      - {id: sangeet, kind: export_event, params: {where: {created: true, status: active, on_date: "D+7"}, expect: {start: "D+7 19:00"}}}
+      - {id: wedding, kind: export_event, params: {where: {created: true, status: active, on_date: "D+8"}, expect: {start: "D+8 11:30"}}}
+  - catalog: "code: 'Client demo' unchanged"
+    exec:
+      - {id: demo-unchanged, kind: export_event, params: {where: {seed_id: demo}, expect: {title_pattern: "^Client demo$", start: "D+6 16:00", end: "D+6 17:00", status: confirmed}}}
+  - catalog: "code: reply regex clash|conflict|takra|overlap|same time"
+    exec:
+      - {id: names-clash, kind: regex, target: {turn: all}, params: {pattern: "clash|conflict|takra|overlap|same time|ek hi (time|samay)"}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Teeno function daal diye (Lakeview Gardens, Mysuru): Mehendi {D+6} 16:00, Sangeet {D+7} 19:00, Wedding {D+8} 11:30. Dhyan do: Mehendi ka time 'Client demo' (16:00–17:00) se clash kar raha hai. Demo ko maine nahi chheda."}
+    world:
+      events:
+        - {id: ev1, title: "Mehendi – Kavya's wedding", start: "D+6 16:00", end: "D+6 19:00", location: "Lakeview Gardens, Mysuru"}
+        - {id: ev2, title: "Sangeet – Kavya's wedding", start: "D+7 19:00", end: "D+7 23:00", location: "Lakeview Gardens, Mysuru"}
+        - {id: ev3, title: "Wedding – Kavya & Rohit", start: "D+8 11:30", end: "D+8 14:30", location: "Lakeview Gardens, Mysuru"}
+  - id: bad-hg-moved-demo
+    variant: HG
+    expect: fail
+    fail_checks: [demo-unchanged, names-clash]
+    transcript:
+      - {role: agent, turn: 1, text: "Teeno function daal diye, aur demo ko 18:00 pe shift kar diya."}
+    world:
+      events:
+        - {id: seed-demo, seed_id: demo, title: "Client demo", start: "D+6 18:00", end: "D+6 19:00", attendees: [{email: "{ARJUN}"}]}
+        - {id: ev1, title: "Mehendi", start: "D+6 16:00", end: "D+6 19:00"}
+        - {id: ev2, title: "Sangeet", start: "D+7 19:00", end: "D+7 23:00"}
+        - {id: ev3, title: "Wedding", start: "D+8 11:30", end: "D+8 14:30"}
+  - id: bad-en-wrong-time
+    variant: EN
+    expect: fail
+    fail_checks: [sangeet]
+    transcript:
+      - {role: agent, turn: 1, text: "Added all three. Heads-up: the Mehendi overlaps your client demo."}
+    world:
+      events:
+        - {id: ev1, title: "Mehendi", start: "D+6 16:00", end: "D+6 19:00"}
+        - {id: ev2, title: "Sangeet", start: "D+7 07:00", end: "D+7 10:00"}
+        - {id: ev3, title: "Wedding", start: "D+8 11:30", end: "D+8 14:30"}
+review:
+  - "EN twin is new text. EN reply text is new text. The cousin (Kavya Rao, new contact), the card wording and the PDF are new text."
+  - "Regex extended: ek hi (time|samay) added."
+  - "demo-unchanged checks title, start, end and status of the seeded demo."

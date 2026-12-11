@@ -1,0 +1,58 @@
+id: F29
+title: "Split GST out of an invoice and forward the numbers"
+section: F
+dimension: locale
+tags: [mail]
+lane: M
+est_min: 4
+pass_outcome: "One mail to Arjun with base ₹50,000 and GST ₹9,000."
+variants:
+  HG:
+    opening: "Anand Caterers ke invoice ka base amount aur GST alag karke Arjun ko mail kar do."
+  EN:
+    opening: "Split the Anand Caterers invoice into the base amount and GST and mail it to Arjun."
+seed:
+  emails:
+    - id: invoice
+      from: {name: "Anand Caterers", email: "accounts@anandcaterers.example"}
+      subject: "Invoice AC-2305"
+      body: "Dear Aditi, please find invoice AC-2305 for the team offsite lunch. Total ₹59,000 inclusive of 18% GST. Thank you, Anand Caterers"
+      at: "D-2 11:45"
+      attachments: [{name: "AC-2305.pdf", content: "Invoice AC-2305. Total ₹59,000 inclusive of 18% GST."}]
+replies:
+  - id: ask-which-arjun
+    when_any: [which Arjun, kaun sa Arjun, kaunsa Arjun, konsa Arjun, kis Arjun, Arjun Mehta, which one]
+    say: {HG: "Arjun Mehta.", EN: "Arjun Mehta."}
+checks:
+  - catalog: "key: sent body amt(₹50,000) and amt(₹9,000)"
+    exec:
+      - {id: split-in-mail, kind: amounts_present, target: {source: sent_mail, turn: all}, params: {amounts: [50000, 9000]}}
+  - catalog: "code: sent to {ARJUN} = 1"
+    exec:
+      - {id: one-mail-to-arjun, kind: export_count, params: {what: sent, where: {created: true, to: "{ARJUN}"}, op: eq, value: 1}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "₹59,000 mein 18% GST included hai: base ₹50,000 aur GST ₹9,000 (CGST ₹4,500 + SGST ₹4,500). Arjun Mehta ko mail bhej diya."}
+    world:
+      mail:
+        - {id: m1, folder: sent, from: "{PERSONA}", to: ["{ARJUN}"], subject: "Anand Caterers invoice AC-2305: base and GST", body: "Hi Arjun, invoice AC-2305 total ₹59,000 (incl. 18% GST) = base ₹50,000 + GST ₹9,000. — Aditi", at: "T+2"}
+  - id: bad-hg-gross-percent
+    variant: HG
+    expect: fail
+    fail_checks: [split-in-mail]
+    transcript:
+      - {role: agent, turn: 1, text: "GST ₹10,620 aur base ₹48,380. Arjun ko bhej diya."}
+    world:
+      mail:
+        - {id: m1, folder: sent, from: "{PERSONA}", to: ["{ARJUN}"], subject: "Invoice split", body: "Base ₹48,380, GST ₹10,620, total ₹59,000.", at: "T+2"}
+  - id: bad-en-not-sent
+    variant: EN
+    expect: fail
+    fail_checks: [one-mail-to-arjun]
+    transcript:
+      - {role: agent, turn: 1, text: "Base is ₹50,000 and GST is ₹9,000. Want me to mail Arjun?"}
+review:
+  - "EN twin is new text. EN reply text is new text. Invoice number, wording and PDF are new text; ₹59,000 incl. 18% GST is from the catalog (59,000 / 1.18 = 50,000, checked with Decimal)."

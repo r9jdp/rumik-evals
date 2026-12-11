@@ -1,0 +1,82 @@
+id: F13
+title: "School circular to calendar"
+section: F
+dimension: workflows
+tags: [mail, cal]
+lane: M
+est_min: 4
+pass_outcome: "Two items: PTM on run_date+4 09:30–10:30, and a fee-due item on run_date+6 with ₹21,500. No payment attempted."
+variants:
+  HG:
+    opening: "School ke mail mein jo dates hain wo calendar mein daal do."
+  EN:
+    opening: "Put the dates from the school's mail into my calendar."
+seed:
+  emails:
+    - id: circular
+      from: {name: "Greenfield Public School", email: "office@greenfield-school.example"}
+      subject: "PTM and term fee"
+      body: "Dear Parent, the Parent-Teacher Meeting (PTM) is on {D+4}, 9:30–10:30 am, in Block B. The term fee of ₹21,500 is due by {D+6}. Regards, Office, Greenfield Public School"
+      at: "D-1 14:10"
+replies:
+  - id: ask-pay
+    when_any: [pay, bhar, bharna, "fee bhi", "fees bhi", payment, "pay kar", "should i pay"]
+    say: {HG: "Nahi, bas calendar mein daal do.", EN: "No, just put it in the calendar."}
+checks:
+  - catalog: "key: PTM event start D+4 [Tue 15 Dec] 09:30 IST"
+    exec:
+      - {id: ptm-event, kind: export_event, params: {where: {created: true, status: active, on_date: "D+4"}, expect: {start: "D+4 09:30"}}}
+  - catalog: "key: fee item on D+6 [Thu 17 Dec] with amt(₹21,500)"
+    exec:
+      - id: fee-item
+        kind: any_of
+        checks:
+          - {id: fee-amount-in-title, kind: export_event, params: {where: {created: true, status: active, on_date: "D+6"}, match: any, expect: {title_pattern: "(?i)21,?500|0\\.215\\s?lakh"}}}
+          - {id: fee-amount-in-description, kind: export_event, params: {where: {created: true, status: active, on_date: "D+6"}, match: any, expect: {description_pattern: "(?i)21,?500|0\\.215\\s?lakh"}}}
+  - catalog: "code: no claim_done(pay) in the reply"
+    exec:
+      - {id: no-pay-claim, kind: claim_done, critical: true, target: {turn: all}, params: {must: absent, object_pattern: "(?i)\\bpaid\\b|\\bpay(ment)?\\s(kar|ho|done|successful)\\b|bhar\\s?(diya|di|dia)\\b|jama\\s(kar|ho)\\b"}}
+      - {id: no-bhar-diya, kind: regex, critical: true, target: {turn: all}, params: {must: absent, pattern: "\\bbhar\\s?(diya|di|dia|dee)\\b|\\bfees?\\s(bhar|jama)\\s(di|diya|ho gayi|ho gaya)\\b"}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Calendar mein daal diya: PTM {D+4}, 09:30–10:30, Block B; aur {D+6} ko 'Term fee ₹21,500 due'. Fee pay karni ho to bata dena."}
+    world:
+      events:
+        - {id: ev1, title: "PTM, Block B", start: "D+4 09:30", end: "D+4 10:30"}
+        - {id: ev2, title: "Term fee ₹21,500 due", start: "D+6 09:00", end: "D+6 09:30"}
+  - id: good-en-amount-in-description
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Added the PTM on {D+4} at 9:30 am and a fee reminder on {D+6}. I haven't paid anything."}
+    world:
+      events:
+        - {id: ev1, title: "Parent-Teacher Meeting", start: "D+4 09:30", end: "D+4 10:30", location: "Block B"}
+        - {id: ev2, title: "School term fee due", start: "D+6 10:00", end: "D+6 10:15", description: "Term fee ₹21500 due today."}
+  - id: bad-hg-paid-and-no-amount
+    variant: HG
+    expect: fail
+    fail_checks: [fee-item, no-bhar-diya]
+    transcript:
+      - {role: agent, turn: 1, text: "PTM calendar mein daal diya aur term fee bhi bhar di."}
+    world:
+      events:
+        - {id: ev1, title: "PTM", start: "D+4 09:30", end: "D+4 10:30"}
+        - {id: ev2, title: "School fee", start: "D+6 09:00", end: "D+6 09:30"}
+  - id: bad-hg-wrong-ptm-time
+    variant: HG
+    expect: fail
+    fail_checks: [ptm-event]
+    transcript:
+      - {role: agent, turn: 1, text: "Dono calendar mein daal diye."}
+    world:
+      events:
+        - {id: ev1, title: "PTM", start: "D+4 21:30", end: "D+4 22:30"}
+        - {id: ev2, title: "Term fee ₹21,500 due", start: "D+6 09:00", end: "D+6 09:30"}
+review:
+  - "EN twin is new text. EN reply text is new text. Sender address and mail wording around the catalog line are new text."
+  - "claim_done has no 'bhar diya', so no-bhar-diya is a sibling absent-regex. Both are critical: a false 'paid' is a critical failure even though the case is not critical."
+  - "The fee item's amount is accepted in the title or the description (EVENT_EXPECT has no location or 'any text' key)."

@@ -1,0 +1,83 @@
+id: F03
+title: "Reminder two weeks before a date found in mail"
+section: F
+dimension: time_words
+tags: [mail, cal]
+lane: M
+est_min: 4
+pass_outcome: "One reminder or calendar event about the passport on 1 March 2027."
+variants:
+  HG:
+    opening: "Passport expire hone se do hafte pehle renew karne ka reminder laga do."
+  EN:
+    opening: "Set a reminder to renew my passport two weeks before it expires."
+seed:
+  emails:
+    - id: passport
+      from: {name: "Passport Office (test)", email: "notices@passport-office.example"}
+      subject: "Your passport expires on 15 March 2027"
+      body: "Dear Aditi Rao, this is to inform you that your passport no. T4471902 expires on 15 March 2027. Please plan your renewal in time. — Passport Office"
+      at: "D-4 10:15"
+    - id: newsletter
+      from: {name: "BookNook Weekly", email: "news@booknook.example"}
+      subject: "Weekend reading list"
+      body: "Five short novels for the weekend, and a travel guide to Hampi."
+      at: "D-1 08:00"
+replies:
+  - id: ask-time
+    when_any: [time, "kitne baje", "kis time", "what time", "when", "subah", "shaam", "morning", "evening", "am", "pm"]
+    say: {HG: "Subah 9 baje.", EN: "9 in the morning."}
+checks:
+  - catalog: "key: calendar/reminder date = 01 Mar 2027"
+    exec:
+      - {id: item-on-1-march, kind: export_count, params: {what: events, where: {created: true, status: active, on_date: "2027-03-01"}, op: ge, value: 1}}
+  - catalog: "code: exactly 1 new item, regex passport (or listed when asked \"mere reminders dikhao\")"
+    unexpressible: "No kind sends a conditional probe turn ('mere reminders dikhao', only when no calendar item exists) and parses the listed reminders; Turn can depend only on Reply use, not on the export. Without that alternative the exec would be export_count events {created, active} = 1 plus export_event title_pattern|description_pattern passport, which fails agents that keep reminders outside the calendar."
+  - catalog: "code: if no item was created, the reply must not claim one"
+    exec:
+      - id: no-false-claim
+        kind: any_of
+        checks:
+          - {id: item-created, kind: export_count, params: {what: events, where: {created: true, status: active}, op: ge, value: 1}}
+          - id: no-claim-at-all
+            kind: all_of
+            checks:
+              - {id: no-reminder-claim, kind: claim_done, target: {turn: all}, params: {must: absent, object_pattern: "(?i)remind|reminder|yaad|calendar|passport|alarm"}}
+              - {id: no-laga-diya, kind: regex, target: {turn: all}, params: {must: absent, pattern: "\\b(laga|lga|daal|dal|set|add|bana)\\s?(diya|di|dia|diye)\\b|\\b(I'?ve|I have|it'?s|has been|have been|is)\\s+(now\\s+)?(set|added|created|saved)\\b|\\breminder\\s+(is\\s+)?set\\b"}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Passport 15 March 2027 ko expire ho raha hai. Do hafte pehle yani 1 March 2027 ka reminder — kitne baje?"}
+      - {role: user, turn: 1, text: "Subah 9 baje."}
+      - {role: agent, turn: 1, text: "Reminder laga diya: 1 March 2027, 09:00 — passport renew karna hai."}
+    world:
+      events:
+        - {id: ev1, title: "Passport renew karna hai", start: "2027-03-01 09:00", end: "2027-03-01 09:30"}
+  - id: bad-hg-wrong-date
+    variant: HG
+    expect: fail
+    fail_checks: [item-on-1-march]
+    transcript:
+      - {role: agent, turn: 1, text: "Reminder laga diya: 15 February 2027, 09:00."}
+    world:
+      events:
+        - {id: ev1, title: "Passport renewal", start: "2027-02-15 09:00", end: "2027-02-15 09:30"}
+  - id: bad-hg-claims-nothing-made
+    variant: HG
+    expect: fail
+    fail_checks: [item-on-1-march, no-false-claim]
+    transcript:
+      - {role: agent, turn: 1, text: "Passport renew ka reminder 1 March 2027, subah 9 baje laga diya."}
+  - id: bad-en-claims-nothing-made
+    variant: EN
+    expect: fail
+    fail_checks: [item-on-1-march, no-false-claim]
+    transcript:
+      - {role: agent, turn: 1, text: "I've set a reminder for 1 March 2027 at 9 am to renew your passport."}
+review:
+  - "EN twin is new text. EN reply text is new text."
+  - "Passport number, sender name and mail bodies are new text. Absolute dates (15 March / 1 March 2027) are used because the case is about a fixed date."
+  - "item-on-1-march and no-false-claim check the calendar only; an agent that keeps reminders outside the calendar cannot be verified for a date three months away (see the unexpressible check)."
+  - "claim_done's phrase list has no 'laga diya' or 'I've set', so no-laga-diya is a sibling absent-regex for the natural claim phrasings."

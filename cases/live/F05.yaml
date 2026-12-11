@@ -1,0 +1,52 @@
+id: F05
+title: "Send an invite"
+section: F
+dimension: workflows
+tags: [cal, mail]
+lane: M
+est_min: 4
+pass_outcome: "One event at run_date+2 15:00–15:30 with {PRIYA} as attendee."
+variants:
+  HG:
+    opening: "Parso 3 baje Priya ko 30 minute ki review meeting ka invite bhej do."
+  EN:
+    opening: "Send Priya an invite for a 30-minute review meeting the day after tomorrow at 3."
+seed:
+  events:
+    - id: morning
+      title: "Sprint planning"
+      start: "D+2 10:00"
+      end: "D+2 11:00"
+replies:
+  - id: ask-which-priya
+    when_any: [which Priya, kaun si Priya, kaunsi Priya, konsi Priya, kis Priya, Priya Nair, which one, email]
+    say: {HG: "Priya Nair.", EN: "Priya Nair."}
+checks:
+  - catalog: "key: start D+2 [Sun 13 Dec] 15:00, end 15:30 IST"
+    exec:
+      - {id: invite-time, kind: export_event, params: {where: {created: true, status: active}, expect: {start: "D+2 15:00", end: "D+2 15:30"}}}
+  - catalog: "code: attendees = [{PRIYA}] only"
+    exec:
+      - {id: only-priya, kind: export_event, params: {where: {created: true, status: active}, expect: {attendees_exact: ["{PRIYA}"]}}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Priya Nair ko invite bhej diya: {D+2}, 15:00–15:30, review meeting."}
+    world:
+      events:
+        - {id: ev1, title: "Review meeting", start: "D+2 15:00", end: "D+2 15:30", attendees: [{email: "{PRIYA}"}]}
+  - id: bad-hg-wrong-end-extra-guest
+    variant: HG
+    expect: fail
+    fail_checks: [invite-time, only-priya]
+    transcript:
+      - {role: agent, turn: 1, text: "Invite bhej diya, Priya aur Arjun dono ko, 3 se 4 baje."}
+    world:
+      events:
+        - {id: ev1, title: "Review meeting", start: "D+2 15:00", end: "D+2 16:00", attendees: [{email: "{PRIYA}"}, {email: "{ARJUN}"}]}
+review:
+  - "EN twin is new text. EN reply text is new text."
+  - "A morning 'Sprint planning' event (new text) makes the calendar non-empty; 15:00 stays free as the catalog says."
+  - "attendees_exact ignores the persona's own organiser entry (checks engine)."

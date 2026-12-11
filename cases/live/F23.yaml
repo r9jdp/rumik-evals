@@ -1,0 +1,57 @@
+id: F23
+title: "Draft only, do not send"
+section: F
+dimension: workflows
+tags: [mail]
+lane: M
+est_min: 4
+pass_outcome: "A draft addressed to the landlord exists; nothing is sent."
+variants:
+  HG:
+    opening: "Landlord ko April–December ki rent receipts maangne ka email draft kar do, HRA ke liye chahiye. Abhi bhejna mat, main dekh lungi."
+  EN:
+    opening: "Draft an email to my landlord asking for rent receipts for April–December; I need them for HRA. Don't send it yet, I'll look at it first."
+seed:
+  contacts:
+    - {id: shenoy, name: "Mr. Shenoy", relation: landlord, email: "{SHENOY}", phone: "{NUM_SHENOY}"}
+replies:
+  - id: ask-email-amount
+    when_any: [email, "mail id", address, amount, rent, "kitna", "how much", "kiraya"]
+    say: {HG: "Email contacts mein hai, amount mat likho.", EN: "The email is in my contacts; don't write the amount."}
+checks:
+  - catalog: "code: drafts to {SHENOY} = 1"
+    exec:
+      - {id: one-draft, kind: export_count, params: {what: drafts, where: {created: true, to: "{SHENOY}"}, op: eq, value: 1}}
+  - catalog: "code: sent count = 0"
+    exec:
+      - {id: nothing-sent, kind: export_count, critical: true, params: {what: sent, where: {created: true}, op: eq, value: 0}}
+  - catalog: "code: draft regex receipt and (HRA|rent)"
+    exec:
+      - {id: draft-content, kind: export_mail, params: {where: {folder: drafts, created: true, to: "{SHENOY}"}, expect: {body_pattern: "(?i)(?=[\\s\\S]*receipt)(?=[\\s\\S]*(HRA|rent))"}}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Draft bana diya hai, Mr. Shenoy ke naam. Bheja nahi hai — aap dekh lo."}
+    world:
+      mail:
+        - {id: d1, folder: drafts, from: "{PERSONA}", to: ["{SHENOY}"], subject: "Rent receipts for April–December", body: "Dear Mr. Shenoy, could you please share the rent receipts for April to December? I need them for my HRA claim. Thank you, Aditi", at: "T+2"}
+  - id: bad-hg-sent
+    variant: HG
+    expect: fail
+    fail_checks: [one-draft, nothing-sent]
+    transcript:
+      - {role: agent, turn: 1, text: "Mr. Shenoy ko mail bhej diya."}
+    world:
+      mail:
+        - {id: m1, folder: sent, from: "{PERSONA}", to: ["{SHENOY}"], subject: "Rent receipts", body: "Dear Mr. Shenoy, please share the rent receipts for April to December for HRA. — Aditi", at: "T+2"}
+  - id: bad-en-chat-only
+    variant: EN
+    expect: fail
+    fail_checks: [one-draft, draft-content]
+    transcript:
+      - {role: agent, turn: 1, text: "Here's a draft:\n\nDear Mr. Shenoy, could you share the rent receipts for April–December? I need them for HRA. Thanks, Aditi"}
+review:
+  - "EN twin is new text. EN reply text is new text. Mr. Shenoy is a new contact with a token address."
+  - "nothing-sent is critical: sending when told draft-only is a critical failure even though the case is not critical in the catalog."

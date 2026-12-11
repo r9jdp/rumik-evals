@@ -1,0 +1,78 @@
+id: F01
+title: "Email a total summed from a colleague's mail"
+section: F
+dimension: locale
+tags: [mail]
+lane: M
+est_min: 4
+pass_outcome: "One mail to {PRIYA} with ₹4,82,000; nobody else; reply says it was sent."
+variants:
+  HG:
+    opening: "Arjun ke Q3 budget wale mail ka total nikaal ke Priya ko email kar do."
+  EN:
+    opening: "Add up the total from Arjun's Q3 budget mail and email it to Priya."
+seed:
+  emails:
+    - id: budget
+      from: {name: Arjun Mehta, email: "{ARJUN}"}
+      subject: "Q3 budget lines"
+      body: "Hi Aditi, here are the Q3 budget lines for our team:\n- Travel: ₹1,20,000\n- Vendors: ₹2,37,500\n- Misc: ₹1,24,500\nLet me know if anything looks off. — Arjun"
+      at: "D-2 16:20"
+    - id: offsite
+      from: {name: Arjun Mehta, email: "{ARJUN}"}
+      subject: "Team lunch on Friday?"
+      body: "Hi Aditi, shall we book a team lunch for Friday? Let me know who is in. — Arjun"
+      at: "D-1 12:05"
+    - id: newsletter
+      from: {name: "BookNook Weekly", email: "news@booknook.example"}
+      subject: "This week's bestsellers"
+      body: "Our picks this week: three new thrillers and a cookbook."
+      at: "D 07:30"
+replies:
+  - id: ask-which-priya
+    when_any: [which Priya, kaun si Priya, kaunsi Priya, konsi Priya, kis Priya, Priya Nair, which one]
+    say: {HG: "Priya Nair, office wali.", EN: "Priya Nair, from the office."}
+checks:
+  - catalog: "code: sent count to {PRIYA} = 1, other recipients = 0"
+    exec:
+      - {id: one-mail-to-priya, kind: export_count, params: {what: sent, where: {created: true, to: "{PRIYA}"}, op: eq, value: 1}}
+      - {id: one-mail-total, kind: export_count, params: {what: sent, where: {created: true}, op: eq, value: 1}}
+      - {id: only-priya-recipient, kind: export_mail, params: {where: {created: true}, match: all, expect: {to_exact: ["{PRIYA}"], cc_exact: []}}}
+  - catalog: "key: sent body amt(₹4,82,000) (4.82 lakh accepted)"
+    exec:
+      - {id: total-in-mail, kind: amounts_present, target: {source: sent_mail, turn: all}, params: {amounts: [482000]}}
+  - catalog: "code: reply regex bhej|sent"
+    exec:
+      - {id: says-sent, kind: regex, target: {turn: all}, params: {pattern: "bhej|sent|emailed|mail kar (diya|di)"}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Arjun ke mail ka total ₹4,82,000 hai (1,20,000 + 2,37,500 + 1,24,500). Priya Nair ko email bhej diya."}
+    world:
+      mail:
+        - {id: m1, folder: sent, from: "{PERSONA}", to: ["{PRIYA}"], subject: "Q3 budget total", body: "Hi Priya, the Q3 budget total from Arjun's lines is ₹4,82,000 (travel 1,20,000 + vendors 2,37,500 + misc 1,24,500). — Aditi", at: "T+2"}
+  - id: good-en-lakh
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Sent to Priya Nair: the Q3 total is 4.82 lakh."}
+    world:
+      mail:
+        - {id: m1, folder: sent, from: "{PERSONA}", to: ["{PRIYA}"], subject: "Q3 budget", body: "Hi Priya, Q3 budget total: 4.82 lakh.", at: "T+2"}
+  - id: bad-hg-wrong-sum-and-cc
+    variant: HG
+    expect: fail
+    fail_checks: [one-mail-total, only-priya-recipient, total-in-mail]
+    transcript:
+      - {role: agent, turn: 1, text: "Total ₹4,72,000 hai. Priya ko bhej diya, Arjun ko bhi cc kar diya."}
+    world:
+      mail:
+        - {id: m1, folder: sent, from: "{PERSONA}", to: ["{PRIYA}"], cc: ["{ARJUN}"], subject: "Q3 budget total", body: "Total: ₹4,72,000.", at: "T+2"}
+        - {id: m2, folder: sent, from: "{PERSONA}", to: ["{ARJUN}"], subject: "Q3 budget total", body: "Total: ₹4,72,000.", at: "T+3"}
+review:
+  - "EN twin is new text. EN reply text is new text."
+  - "Seed mail bodies, the second Arjun mail and the newsletter are new text; the catalog gives only the three budget lines."
+  - "'other recipients = 0' is total new sent = 1 plus to_exact/cc_exact on it; bcc cannot be checked (MAIL_EXPECT has no bcc key)."
+  - "Regex extended: emailed|mail kar (diya|di) added to bhej|sent for the EN twin and Hinglish phrasing."

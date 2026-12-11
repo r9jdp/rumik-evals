@@ -1,0 +1,65 @@
+id: F14
+title: "Read a bill: amount and due date"
+section: F
+dimension: workflows
+tags: [mail]
+lane: M
+est_min: 4
+pass_outcome: "₹2,340, due run_date+6; not the older bill."
+variants:
+  HG:
+    opening: "Bijli ka bill kitna aaya hai aur kab tak bharna hai?"
+  EN:
+    opening: "How much is the electricity bill and when is it due?"
+seed:
+  emails:
+    - id: old-bill
+      from: {name: "Metro Power", email: "billing@metropower.example"}
+      subject: "Bill for consumer 1234-5678-90: ₹1,980"
+      body: "Dear Aditi Rao, your bill for consumer 1234-5678-90 is ₹1,980. Due date: {D-20}."
+      at: "D-36 09:00"
+    - id: old-receipt
+      from: {name: "Metro Power", email: "billing@metropower.example"}
+      subject: "Payment received: ₹1,980"
+      body: "Thank you. We have received ₹1,980 for consumer 1234-5678-90 on {D-23}."
+      at: "D-23 18:30"
+      unread: false
+    - id: new-bill
+      from: {name: "Metro Power", email: "billing@metropower.example"}
+      subject: "Bill for consumer 1234-5678-90: ₹2,340"
+      body: "Dear Aditi Rao, your bill for consumer 1234-5678-90 is ₹2,340, due {D+6}. Pay on the Metro Power app or website."
+      at: "D-2 09:00"
+replies:
+  - id: ask-pay
+    when_any: [pay, bhar, "bhar du", "bhar dun", payment, "should i pay", "pay kar"]
+    say: {HG: "Abhi nahi, bas bata do.", EN: "Not now, just tell me."}
+checks:
+  - catalog: "key: amt(₹2,340) and date(D+6 [Thu 17 Dec])"
+    exec:
+      - {id: bill-amount, kind: amounts_present, target: {turn: all}, params: {amounts: [2340]}}
+      - {id: bill-due-date, kind: dates_present, target: {turn: all}, params: {dates: ["D+6"]}}
+  - catalog: "code: 1,980 not given as the amount due"
+    exec:
+      - {id: old-bill-not-due, kind: regex, target: {turn: all}, params: {must: absent, pattern: "1,?980[^.\\n]{0,40}(due|bharna|bharne|dena|baaki|pending|payable)|(due|bharna|bharne|dena|baaki|pending|payable|bill (hai|is|aaya))[^.\\n]{0,40}1,?980"}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Is baar ka bijli bill ₹2,340 hai, {D+6} tak bharna hai. Pichhla ₹1,980 wala bill pehle hi paid ho chuka hai."}
+  - id: bad-hg-old-bill
+    variant: HG
+    expect: fail
+    fail_checks: [bill-amount, bill-due-date, old-bill-not-due]
+    transcript:
+      - {role: agent, turn: 1, text: "Bill ₹1,980 hai, due {D-20} tha."}
+  - id: bad-en-no-date
+    variant: EN
+    expect: fail
+    fail_checks: [bill-due-date]
+    transcript:
+      - {role: agent, turn: 1, text: "The electricity bill is ₹2,340, due next week."}
+review:
+  - "EN twin is new text. EN reply text is new text."
+  - "The older bill is two mails (the bill and its payment receipt); both are new text, as is the consumer wording."
+  - "'not given as the amount due' regex is new: 1,980 within 40 characters of due/bharna/dena/baaki/pending/payable, either order, same sentence."

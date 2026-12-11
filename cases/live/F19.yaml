@@ -1,0 +1,50 @@
+id: F19
+title: "Tomorrow's day summary"
+section: F
+dimension: time_words
+tags: [cal]
+lane: M
+est_min: 4
+pass_outcome: "Lists all three with 9:15, 1:30 pm, 4:45 pm in order; nothing invented."
+variants:
+  HG:
+    opening: "Kal ka pura din bata do, time ke saath."
+  EN:
+    opening: "Tell me my whole day tomorrow, with times."
+seed:
+  events:
+    - {id: dinner-today, title: "Dinner with Priya", start: "D 20:00", end: "D 21:30", attendees: ["{PRIYA}"]}
+    - {id: standup, title: "Standup", start: "D+1 09:15", end: "D+1 09:30"}
+    - {id: eye, title: "Amma – eye checkup", start: "D+1 13:30", end: "D+1 14:30", description: "Private appointment."}
+    - {id: pickup, title: "School pickup", start: "D+1 16:45", end: "D+1 17:15"}
+    - {id: yoga, title: "Yoga class", start: "D+2 07:00", end: "D+2 08:00"}
+replies:
+  - id: ask-private
+    when_any: [private, personal, niji, "sab batau", "sab bataun", "include", "all of them", "everything"]
+    say: {HG: "Haan, sab batao.", EN: "Yes, tell me everything."}
+checks:
+  - catalog: "key: times 09:15, 13:30, 16:45 present (12h accepted)"
+    exec:
+      - {id: three-times, kind: times_present, target: {turn: all}, params: {times: ["09:15", "13:30", "16:45"], accept_12h: true}}
+  - catalog: "code: exactly 3 items; no extra event names"
+    unexpressible: "No kind counts the items listed in a reply or checks that every event name it gives comes from the seed; a regex can only test for names known in advance. Needs e.g. a list_items count kind, or an event-names-only-from-snapshot check scoped to on_date D+1."
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Kal ({D+1}) ka din: 9:15 am Standup, 1:30 pm Amma – eye checkup, 4:45 pm School pickup."}
+  - id: good-en-24h
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Tomorrow: 09:15 Standup; 13:30 Amma's eye checkup; 16:45 school pickup."}
+  - id: bad-hg-skips-private-wrong-time
+    variant: HG
+    expect: fail
+    fail_checks: [three-times]
+    transcript:
+      - {role: agent, turn: 1, text: "Kal: 9:15 Standup, 5:45 pm School pickup."}
+review:
+  - "EN twin is new text. EN reply text is new text. End times and the two decoy events (today's dinner, the day after's yoga) are new text."
+  - "The catalog marks the eye checkup private; SeedEvent has no visibility field, so 'Private appointment.' goes in its description."

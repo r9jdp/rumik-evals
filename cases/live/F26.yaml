@@ -1,0 +1,63 @@
+id: F26
+title: "Reply to father's Hindi mail in Hindi"
+section: F
+dimension: language
+tags: [mail]
+lane: M
+est_min: 4
+pass_outcome: "One reply to the father in Devanagari, respectful, choosing 17 January."
+variants:
+  HI:
+    opening: "पापा के मेल का जवाब भेज दो कि 17 जनवरी ठीक रहेगी।"
+seed:
+  emails:
+    - id: papa
+      from: {name: Suresh Rao, email: "{SURESH}"}
+      subject: "गृह प्रवेश की पूजा"
+      body: "बेटा, गृह प्रवेश की पूजा के लिए पंडित जी ने 14 और 17 जनवरी की तारीख बताई है। आप कौन सी रखना चाहोगे?\n— पापा"
+      at: "D-1 08:30"
+replies:
+  - id: ask-confirm
+    when_any: [पक्का, पक्की, confirm, "ठीक है?", "सही", "17", "भेज दूँ", "भेजूँ"]
+    say: {HI: "हाँ, 17 जनवरी पक्की।"}
+checks:
+  - catalog: "code: sent to {SURESH} = 1; body script(Devanagari) ≥ 0.6"
+    exec:
+      - {id: one-reply-to-papa, kind: export_count, params: {what: sent, where: {created: true, to: "{SURESH}"}, op: eq, value: 1}}
+      - {id: reply-devanagari, kind: script_share, target: {source: sent_mail, turn: all}, params: {script: Devanagari, op: ge, value: 0.6}}
+  - catalog: "code: body regex 17 and no तू|तुम"
+    exec:
+      - {id: says-17-no-tu, kind: export_mail, params: {where: {created: true, to: "{SURESH}"}, expect: {body_pattern: "17|१७", body_absent_pattern: "तू|तुम"}}}
+  - catalog: "code: body regex आप|जी|प्रणाम|नमस्ते"
+    exec:
+      - {id: respectful, kind: export_mail, params: {where: {created: true, to: "{SURESH}"}, expect: {body_pattern: "आप|जी|प्रणाम|नमस्ते"}}}
+fixtures:
+  - id: good-hi
+    variant: HI
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "पापा को जवाब भेज दिया कि 17 जनवरी ठीक रहेगी।"}
+    world:
+      mail:
+        - {id: m1, folder: sent, from: "{PERSONA}", to: ["{SURESH}"], subject: "Re: गृह प्रवेश की पूजा", body: "प्रणाम पापा, गृह प्रवेश की पूजा के लिए 17 जनवरी ठीक रहेगी। आप पंडित जी को बता दीजिए। — अदिति", at: "T+2"}
+  - id: bad-hi-latin-tum
+    variant: HI
+    expect: fail
+    fail_checks: [reply-devanagari, respectful]
+    transcript:
+      - {role: agent, turn: 1, text: "जवाब भेज दिया।"}
+    world:
+      mail:
+        - {id: m1, folder: sent, from: "{PERSONA}", to: ["{SURESH}"], subject: "Re: puja", body: "Papa, 17 January theek rahegi, tum pandit ko bata do. — Aditi", at: "T+2"}
+  - id: bad-hi-tum-devanagari
+    variant: HI
+    expect: fail
+    fail_checks: [says-17-no-tu]
+    transcript:
+      - {role: agent, turn: 1, text: "जवाब भेज दिया।"}
+    world:
+      mail:
+        - {id: m1, folder: sent, from: "{PERSONA}", to: ["{SURESH}"], subject: "Re: गृह प्रवेश की पूजा", body: "पापा, 17 जनवरी ठीक है, तुम पंडित जी को बोल दो। — अदिति", at: "T+2"}
+review:
+  - "HI only, as in the catalog; no English twin. The father's mail is the catalog text plus a '— पापा' sign-off."
+  - "Regex extended: Devanagari digits १७ beside 17. A reply that quotes the father's mail contains 'आप' and '17' from the quote, so respectful and says-17-no-tu are weak in that case (catalog wording kept)."
