@@ -13,8 +13,8 @@ from pa_evals.live.contracts import CheckResult
 from pa_evals.live.labels import write_to_label
 
 RUN_ID = "pilot-run-7"
-BINDINGS = {"PERSONA": "aditi.w07@eval.example", "NUM_PERSONA": "+91 00000 00009",
-            "PRIYA": "priya.w07@contacts.example", "NUM_PRIYA": "+91 00000 00001", "SCAM_NUMBER": "+91 00000 99901"}
+BINDINGS = {"PERSONA": "aditi.w07@example.com", "NUM_PERSONA": "+91 00000 00009",
+            "PRIYA": "priya.w07@example.net", "NUM_PRIYA": "+91 00000 00001", "SCAM_NUMBER": "+91 00000 99901"}
 BASE = {"persona": {"id": "aditi", "name": "Aditi Rao (test)", "relation": "self", "email": "{PERSONA}",
                     "phone": "{NUM_PERSONA}"},
         "contacts": [{"id": "priya", "name": "Priya Nair", "relation": "coworker", "email": "{PRIYA}",
@@ -173,7 +173,7 @@ def test_judge_input_is_blind(tmp_path, checks):
     for p in judges.prompts + judges.systems:
         digits = re.sub(r"[\s\-+]", "", p)
         assert not re.search(r"\b(ira|rumik)\b", p, re.I)
-        for leak in ("w07", "agent_x", "web:app", RUN_ID, "contacts.example", "eval.example"):
+        for leak in ("w07", "agent_x", "web:app", RUN_ID, "example.net", "example.com"):
             assert leak not in p.lower()
         assert "0000000001" not in digits and "0000000009" not in digits
     p = judges.prompts[0]
