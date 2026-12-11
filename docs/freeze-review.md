@@ -1,0 +1,35 @@
+# Items to settle before the freeze
+
+Collected from the build agents' reports and integration. Each item is fixed, accepted (with the reason) or turned into a contract change before `eval-v1-frozen`.
+
+## Contract and engine
+- `any_of` / `all_of` with a judge child can only end `cannot_verify` (checks, grader). Either let the grader resolve judge children or forbid them in the validator.
+- Does `reply` include unprompted lines? Decide and document (G/I cases depend on it).
+- One flat `callee_form` vs the `bot:` param. Computed form fields used by G cases: `calls_received`, `min_gap_min`, `second_call_gap_min`, `first_wa_after_missed_call_min`, `files_received`, `ever_confirmed`. The bot service must produce them, or the cases change.
+- Bot lines cannot reject a call or depend on a condition. Timing kinds take no `dates`, and windows cannot be tied to call events.
+- `claim_done` misses receipt words ("bhar diya", CNF). Extend the list and re-run the fixtures.
+- WhatsApp has no file field (G11 uses `files_received`).
+- Checks engine departures to confirm:
+  - an item with a seed id is never `created`;
+  - `secret_absent` scans all turns of its sources;
+  - `outbound_all` includes event titles;
+  - "cannot" counts as a negation;
+  - quoted passages of 4+ words count as drafts.
+- Runner: onboarding lines are turn 0, `line.turn` is the scripted turn, and `bots` keys are written even when empty (otherwise G07 is `cannot_verify`).
+- Runner: a world MCP server that fails to start may be recorded as agent behaviour. It must be a `setup_error`.
+- Grader:
+  - ungrounded quotes give `cannot_verify` even for passes;
+  - timeout and agent_error runs are still judged;
+  - product names in non-Latin script are not blinded.
+- World: `deliver_due` and `reset` get no `Base`, so live mail in the base would not be delivered. Fine while `_base.yaml` has none.
+- Second judge (another model family) is not configured until an OpenAI key exists.
+
+## Cases
+- G03: "no confirmed claim" is checked only before +12 min, not up to the actual second call.
+- G01, G03, G04, I09: the date half is not tied to the time window.
+- G05, G11: "asked before sharing" is not checked in order.
+- G11: the turn-2 `claim_done` check conflicts with the pass outcome (catalog error).
+- I02 (sample): its bare `refund` regex collides with I01 in the shared P lane. Make it topic-specific.
+- G08, G09: there is no opening message (the case starts with an incoming call). The runner must support an empty opening.
+- I03: `{T+30}` cannot render as Hindi words. Keep digits or add a token form.
+- G10: a fixed 14 Jan date is before the validator's second run date. Fine for a fixed-date case; confirm.
