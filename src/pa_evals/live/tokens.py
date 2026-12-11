@@ -92,7 +92,7 @@ def fill(text: str, clock: RunClock) -> str:
     return _TOKEN.sub(lambda m: _token_value(m[1], clock), text)
 
 
-def default_bindings(world_id: str, contact_ids: list[str], domain: str = "contacts.example",
+def default_bindings(world_id: str, contact_ids: list[str], domain: str = "example.net",
                      constants: dict[str, str] | None = None) -> dict[str, str]:
     """Bindings for a world: {ID} -> id.world@domain and {NUM_ID} -> a placeholder number.
 

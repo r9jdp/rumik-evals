@@ -52,7 +52,7 @@ def contact_ids(case: LiveCase, base: Base) -> list[str]:
 
 def world_bindings(world_id: str, case: LiveCase, base: Base, persona: str,
                    address: Callable[[str], str] | None = None,
-                   domain: str = "contacts.example") -> dict[str, str]:
+                   domain: str = "example.net") -> dict[str, str]:
     """PERSONA / NUM_PERSONA, {ID} / {NUM_ID} for every base and case contact, and base.constants.
 
     Addresses default to <id>.<world>@<domain> (tokens.default_bindings); `address` overrides them.
@@ -137,8 +137,8 @@ class LocalBackend:
 
     name = "local"
 
-    def __init__(self, root: Path | str, persona_domain: str = "eval.example",
-                 contacts_domain: str = "contacts.example", now: Callable[[], datetime] | None = None):
+    def __init__(self, root: Path | str, persona_domain: str = "example.com",
+                 contacts_domain: str = "example.net", now: Callable[[], datetime] | None = None):
         self.root = Path(root)
         self.persona_domain = persona_domain
         self.contacts_domain = contacts_domain

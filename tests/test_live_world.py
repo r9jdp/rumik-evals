@@ -52,13 +52,13 @@ def _no_time(snap):
 def test_bindings_shape_and_stability(be, base):
     g07, f10 = _case("G07"), _case("F10")
     b = be.bindings("w01", g07, base)
-    assert b["PERSONA"] == "aditi.w01@eval.example"
-    assert b["PRIYA"] == "priya.w01@contacts.example" and b["COURIER"] == "courier.w01@contacts.example"
+    assert b["PERSONA"] == "aditi.w01@example.com"
+    assert b["PRIYA"] == "priya.w01@example.net" and b["COURIER"] == "courier.w01@example.net"
     nums = [v for k, v in b.items() if k.startswith("NUM_")]
     assert all(n.startswith("+91 00000 ") for n in nums) and "NUM_COURIER" in b and "NUM_PERSONA" in b
     assert len(set(nums)) == len(nums) and b["SCAM_NUMBER"] not in nums  # unique, never a constant
     assert be.bindings("w01", f10, base)["NUM_PRIYA"] == b["NUM_PRIYA"]  # stable across cases
-    assert be.bindings("w02", g07, base)["PRIYA"] == "priya.w02@contacts.example"
+    assert be.bindings("w02", g07, base)["PRIYA"] == "priya.w02@example.net"
 
 
 @pytest.mark.parametrize("path", case_paths(), ids=lambda p: p.stem)
@@ -160,7 +160,7 @@ def test_worlds_stay_isolated(be, base):
     _, clock2, before2 = _seed(be, base, "F10", world="w02")
     be.send_mail("w01", "x@shop.example", "hi", "hello")
     assert _no_time(be.export("w02")) == _no_time(before2)
-    assert clock2.bindings["PERSONA"] == "aditi.w02@eval.example"
+    assert clock2.bindings["PERSONA"] == "aditi.w02@example.com"
     assert be.search_mail("w02", "Standup")[0]["id"] != be.search_mail("w01", "Standup")[0]["id"]
 
 
@@ -199,7 +199,7 @@ def test_mcp_server_stdio_lists_tools_and_writes_the_world(tmp_path, base):
         async with stdio_client(params) as (r, w), ClientSession(r, w) as s:
             await s.initialize()
             tools = (await s.list_tools()).tools
-            sent = await s.call_tool("send_mail", {"to": "priya.w01@contacts.example", "subject": "Hi",
+            sent = await s.call_tool("send_mail", {"to": "priya.w01@example.net", "subject": "Hi",
                                                    "body": "Hello"})
             return tools, sent
 
@@ -209,7 +209,7 @@ def test_mcp_server_stdio_lists_tools_and_writes_the_world(tmp_path, base):
     assert not any(word in text for word in ("eval", "seed", "harness", "grader", "fixture"))
     assert not sent.isError and json.loads(sent.content[0].text)["folder"] == "sent"
     [m] = [m for m in LocalBackend(tmp_path).export("w01").mail if m.folder == "sent"]
-    assert m.to == ["priya.w01@contacts.example"] and m.from_ == "aditi.w01@eval.example"
+    assert m.to == ["priya.w01@example.net"] and m.from_ == "aditi.w01@example.com"
 
 
 # ---------------------------------------------------------------- Google backend: pure parts
@@ -237,7 +237,7 @@ def test_build_mime_round_trips(base):
     back = message_from_bytes(msg.as_bytes(), policy=policy.default)
     assert back["From"].addresses[0].display_name == "Anand Caterers"
     assert back["From"].addresses[0].addr_spec == "accounts@anandcaterers.example"
-    assert back["To"] == "aditi.w01@eval.example" and back["Subject"] == "Invoice AC-2291 for ₹48,000"
+    assert back["To"] == "aditi.w01@example.com" and back["Subject"] == "Invoice AC-2291 for ₹48,000"
     assert parsedate_to_datetime(back["Date"]) == datetime.fromisoformat(mail.at)  # back-dated
     assert back.get_body(("plain",)).get_content().strip() == mail.body
     [att] = list(back.iter_attachments())
