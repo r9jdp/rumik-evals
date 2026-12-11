@@ -290,12 +290,13 @@ class StabilityTracker:
             if k not in present:  # gone from the page (re-rendered or virtualised away): nothing to return
                 continue
             m = self.msgs[k]
-            if m.text == (m.emitted or ""):
-                continue
-            if not m.text.strip() or any(p.fullmatch(m.text.strip()) for p in self.placeholder):
-                break
+            text = m.text.strip()
+            if text and any(p.fullmatch(text) for p in self.placeholder):
+                break  # still loading
             if now - m.changed < self.stable_s:
-                break
+                break  # still changing (an empty bubble may be about to fill)
+            if not text or m.text == m.emitted:
+                continue  # nothing to return: an image-only bubble, or already returned
             if m.emitted is None:
                 out.append((k, m.text, m, "new"))
             elif m.text.startswith(m.emitted):
@@ -379,21 +380,24 @@ async def _acquire(kw: dict[str, Any]) -> tuple[str, Any]:
 
 
 async def _release(key: str, page: Any) -> None:
-    s = _SESSIONS.get(key)
-    try:
-        if page is not None and not page.is_closed():
-            await page.close()
-    except Exception:
-        pass
-    if s is None:
-        return
-    s.refs -= 1
-    if s.refs <= 0:
-        _SESSIONS.pop(key, None)
+    """Close the tab; the last tab closes the browser. Under the same lock as _acquire, so a chat starting on
+    this profile meanwhile waits for the old browser to exit instead of hitting the profile lock."""
+    async with _LOCKS.setdefault((id(asyncio.get_running_loop()), key), asyncio.Lock()):
+        s = _SESSIONS.get(key)
         try:
-            await s.context.close()
-        finally:
-            await s.pw.stop()
+            if page is not None and not page.is_closed():
+                await page.close()
+        except Exception:
+            pass
+        if s is None:
+            return
+        s.refs -= 1
+        if s.refs <= 0:
+            _SESSIONS.pop(key, None)
+            try:
+                await s.context.close()
+            finally:
+                await s.pw.stop()
 
 
 def _launch_error(e: Exception, kw: dict[str, Any]) -> SetupError:
@@ -612,10 +616,12 @@ class BrowserChatDriver:
     def _challenge(self, snap: dict[str, Any], use_body: bool) -> str | None:
         if snap["challengeSel"]:
             return f"challenge element {snap['challengeSel'][0]!r} is showing"
+        if snap["loggedIn"]:  # titles and text may come from the chat itself ("Bank security check")
+            return None
         for rx in self._ch_titles:
             if rx.search(snap["title"]):
                 return f"challenge page (title {snap['title'][:80]!r})"
-        if use_body and not snap["loggedIn"]:
+        if use_body:
             for rx in self._ch_texts:
                 if m := rx.search(snap["body"]):
                     return f"challenge page (text {m.group(0)!r})"

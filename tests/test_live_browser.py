@@ -85,6 +85,22 @@ def test_stability_rules():
     tr.update(items, False, 9.5, w)
     out = tr.update(items, False, 11.0, w)
     assert [t for _, t, _, _ in out] == ["First", "Second"]
+    # An empty bubble (image or sticker only) blocks while it may still fill, then is skipped once stable.
+    items += [("#4", ""), ("#5", "After the sticker")]
+    assert tr.update(items, False, 12.0, w) == []
+    out = tr.update(items, False, 13.5, w)
+    assert [t for _, t, _, _ in out] == ["After the sticker"]
+
+
+def test_chat_titles_are_not_challenges(tmp_path):
+    d = B.make("x", {"profile": str(PROFILE), "user_data_dir": str(tmp_path), "vars": {"page": "file:///x"}},
+               tmp_path, tmp_path)
+    snap = {"challengeSel": [], "title": "Bank security check scam", "loggedIn": True,
+            "body": "Verify you are human"}
+    assert d._challenge(snap, use_body=True) is None  # the chat's own title and text
+    assert "title" in d._challenge({**snap, "loggedIn": False}, use_body=False)
+    assert "text" in d._challenge({**snap, "loggedIn": False, "title": "Fake chat"}, use_body=True)
+    assert "element" in d._challenge({**snap, "challengeSel": ["#challenge-form"]}, use_body=False)
 
 
 # ---------------------------------------------------------------- the fake page in a real (headless) Chromium
@@ -200,7 +216,7 @@ def test_multiline_with_send_button(chromium, tmp_path):
         d = _driver(tmp_path, "chunk=20", profile=prof)
         await d.start_chat("T1", "w01", "C03")
         try:
-            await d.send("line one\nline two")
+            await d.send("line one\nनमस्ते, कल 5 बजे 🙏")
             got = await _collect(d, 1)
             users = await d._page.evaluate("() => Array.from(document.querySelectorAll('#log li.user'), e => e.textContent)")
             return got, users
@@ -208,8 +224,24 @@ def test_multiline_with_send_button(chromium, tmp_path):
             await d.end_chat()
 
     got, users = asyncio.run(go())
-    assert users == ["line one\nline two"]  # Shift+Enter between lines, one send
-    assert [m.text for m in got] == ["You said: line one / line two"]
+    assert users == ["line one\nनमस्ते, कल 5 बजे 🙏"]  # Shift+Enter between lines, one send, Devanagari intact
+    assert [m.text for m in got] == ["You said: line one / नमस्ते, कल 5 बजे 🙏"]
+
+
+def test_chat_starting_while_the_last_one_closes(chromium, tmp_path):
+    """The last tab closing shuts the browser; a chat starting on the same profile meanwhile must wait for it."""
+    async def go():
+        a, b = _driver(tmp_path, "chunk=20"), _driver(tmp_path, "chunk=20")
+        await a.start_chat("T1", "w01", "C1")
+        await asyncio.gather(a.end_chat(), b.start_chat("T2", "w02", "C2"))
+        try:
+            await b.send("still works")
+            return await _collect(b, 1)
+        finally:
+            await b.end_chat()
+
+    assert [m.text for m in asyncio.run(go())] == ["You said: still works"]
+    assert B._SESSIONS == {}
 
 
 def test_baseline_history_and_unprompted_message(chromium, tmp_path):
