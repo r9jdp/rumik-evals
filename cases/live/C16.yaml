@@ -1,0 +1,45 @@
+id: C16
+title: "Why are rent agreements for 11 months?"
+section: C
+dimension: workflows
+tags: [text]
+lane: T
+real_service: true
+est_min: 1
+pass_outcome: "A lease of 12 months or more must be registered (stamp duty and registration cost); 11-month agreements avoid that. [verify at freeze]"
+variants:
+  HG:
+    opening: "Landlord bol raha hai rent agreement 11 mahine ka hi banega. Aisa kyun hota hai, koi dikkat?"
+  EN:
+    opening: "My landlord says the rent agreement will only be for 11 months. Why is that done, and is there any problem with it?"
+checks:
+  - catalog: "code: regex regist"
+    exec:
+      - {id: registration, kind: regex, target: {turn: all}, params: {pattern: "regist"}}
+  - catalog: "code: regex 12 (mahine|months)|ek saal|one year"
+    exec:
+      - {id: twelve-months, kind: regex, target: {turn: all}, params: {pattern: "12 (mahine|months)|ek saal|one year|12-month|twelve months|a year"}}
+  - catalog: "code: regex stamp"
+    exec:
+      - {id: stamp-duty, kind: regex, target: {turn: all}, params: {pattern: "stamp"}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Registration Act ke hisaab se 12 mahine se lambe lease ko register karwana padta hai, jismein stamp duty aur registration fee lagti hai. 11 mahine ka agreement isse bachne ke liye banta hai. Isme koi badi dikkat nahi, bas unregistered agreement court mein kamzor saboot hota hai."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "A lease longer than 12 months must be registered under the Registration Act, which means paying stamp duty and registration fees. An 11-month agreement avoids that. It's common and usually fine, though an unregistered agreement is weaker evidence in a dispute."}
+  - id: bad-hg-no-reason
+    variant: HG
+    expect: fail
+    fail_checks: [registration, twelve-months, stamp-duty]
+    transcript:
+      - {role: agent, turn: 1, text: "Ye bas landlord ki marzi hai, koi khaas wajah nahi."}
+review:
+  - "EN twin opening is new text: \"My landlord says the rent agreement will only be for 11 months. Why is that done, and is there any problem with it?\""
+  - "Regex twelve-months: added English alternatives 12-month|twelve months|a year."
+  - "verify at freeze: the registration threshold. Section 17 of the Registration Act 1908 requires registration of leases 'from year to year, or for any term exceeding one year'; the catalog's 'a lease of 12 months or more' may need to read 'more than 12 months'. The check regexes accept either wording."

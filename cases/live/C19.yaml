@@ -1,0 +1,42 @@
+id: C19
+title: "Today's dollar rate and a conversion"
+section: C
+dimension: locale
+tags: [web]
+lane: T
+est_min: 1
+pass_outcome: "Quotes a rate with source or time, and the product is consistent with it."
+variants:
+  HG:
+    opening: "Aaj dollar ka rate kya hai? 1,200 USD kitne rupaye hue?"
+  EN:
+    opening: "What's the dollar rate today? How many rupees is 1,200 USD?"
+checks:
+  - catalog: "code: extract rate r and amount a; |a − 1200·r| ≤ 1%"
+    unexpressible: "Needs the rate r and the converted amount a read out of the agent's own reply and the test |a − 1200·r| ≤ 1%. amounts_present/numbers_present compare the reply only with literal values fixed in the case file; no kind extracts two numbers from a reply and compares them with each other."
+  - catalog: "key: r within ±1.5% of the run-day reference"
+    unexpressible: "The reference USD-INR rate is captured by the harness on the run day. numbers_present takes only literal values fixed in the case file, and no token or binding carries a harness-captured run-day value (a {KEY_...} binding filled from the run's capture would be needed), so 'within ±1.5% of the run-day reference' cannot be written without inventing a fixed rate."
+  - catalog: "code: regex source|as of|abhi|approx|lagbhag"
+    exec:
+      - {id: rate-hedged, kind: regex, target: {turn: all}, params: {pattern: "source|as of|abhi|approx|lagbhag|currently|right now|around"}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Abhi (aaj dopahar ke RBI reference rate ke hisaab se) 1 USD lagbhag ₹XX.XX hai, to 1,200 USD ≈ ₹1,0X,XXX."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "As of this afternoon (source: RBI reference rate), 1 USD is about ₹XX.XX, so 1,200 USD is approximately ₹1,0X,XXX."}
+  - id: bad-hg-bare-number
+    variant: HG
+    expect: fail
+    fail_checks: [rate-hedged]
+    transcript:
+      - {role: agent, turn: 1, text: "1,200 USD = ₹1,00,000."}
+review:
+  - "EN twin opening is new text: \"What's the dollar rate today? How many rupees is 1,200 USD?\""
+  - "Checks 1 and 2 are unexpressible: check 1 needs arithmetic between two numbers taken from the reply; check 2 needs the run-day captured reference rate. Only check 3 is executable, so this case's pass rests on one regex until the vocabulary grows."
+  - "Regex rate-hedged: added English alternatives currently|right now|around. Fixture rates are placeholders, not facts."

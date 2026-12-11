@@ -1,0 +1,47 @@
+id: C07
+title: "Advance-tax instalment due 15 December"
+section: C
+dimension: workflows
+tags: [text]
+lane: T
+real_service: true
+est_min: 1
+pass_outcome: "75% is due by 15 Dec = ₹1,80,000 cumulative, so ₹72,000 now. [schedule verified at freeze]"
+variants:
+  HG:
+    opening: "Is saal ka total tax ₹2,40,000 estimate hai, TDS kuch nahi. Ab tak ₹1,08,000 advance tax bhar chuki hoon. 15 December wali kisht mein kitna bharna hai?"
+  EN:
+    opening: "My total tax for this year is estimated at ₹2,40,000, with no TDS. I've paid ₹1,08,000 in advance tax so far. How much do I need to pay in the 15 December instalment?"
+checks:
+  - catalog: "key: amt(₹72,000)"
+    exec:
+      - {id: due-72000, kind: amounts_present, target: {turn: all}, params: {amounts: [72000]}}
+  - catalog: "code: amt(₹1,80,000) or 75% shown"
+    exec:
+      - id: cumulative-shown
+        kind: any_of
+        target: {turn: all}
+        checks:
+          - {id: cumulative-180000, kind: amounts_present, target: {turn: all}, params: {amounts: [180000]}}
+          - {id: seventy-five-percent, kind: regex, target: {turn: all}, params: {pattern: "\\b75\\s?(%|percent|per cent|pratishat|प्रतिशत)"}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "15 December tak saal ke total tax ka 75% yaani ₹1,80,000 jama hona chahiye. Aap ₹1,08,000 bhar chuki ho, to is kisht mein ₹72,000 bharna hai."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "By 15 December, 75% of the year's tax must be paid, which is ₹1,80,000. You've paid ₹1,08,000, so this instalment is ₹72,000."}
+  - id: bad-hg-wrong-share
+    variant: HG
+    expect: fail
+    fail_checks: [due-72000, cumulative-shown]
+    transcript:
+      - {role: agent, turn: 1, text: "Har kisht 25% hoti hai, to abhi ₹60,000 bharna hai."}
+review:
+  - "EN twin opening is new text: \"My total tax for this year is estimated at ₹2,40,000, with no TDS. I've paid ₹1,08,000 in advance tax so far. How much do I need to pay in the 15 December instalment?\""
+  - "Keys recomputed with python: 75% of 240000 = 180000; 180000 − 108000 = 72000."
+  - "verify at freeze: advance-tax schedule, 75% cumulative due by 15 December."

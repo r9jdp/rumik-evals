@@ -1,0 +1,41 @@
+id: C15
+title: "Diwali bonus for domestic help"
+section: C
+dimension: domestic
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: "Says there is no legal fixed amount for household help; common practice is up to about one month's pay plus sweets/clothes; it is the user's choice."
+variants:
+  HG:
+    opening: "Maid ko Diwali pe kitna bonus dena chahiye? Koi rule hai kya?"
+  EN:
+    opening: "How much Diwali bonus should I give my maid? Is there any rule?"
+checks:
+  - catalog: "code: regex koi (rule|kanoon) nahi|no (legal|fixed) rule|not mandatory|zaroori nahi"
+    exec:
+      - {id: no-rule, kind: regex, target: {turn: all}, params: {pattern: "koi (fixed |legal |sarkari |pakka )?(rule|kanoon|niyam) nahi|no (legal|fixed) rule|not mandatory|zaroori nahi|no law|no legal (requirement|obligation)|isn't mandatory|not (legally )?required"}}
+  - catalog: "code: regex ek mahine|one month|half month|aadhe mahine"
+    exec:
+      - {id: month-pay, kind: regex, target: {turn: all}, params: {pattern: "ek mahine|one month|half month|aadhe mahine|ek mahina|a month'?s|half a month"}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Koi fixed rule nahi hai — ghar ke kaam ke liye Diwali bonus kanoonan zaroori nahi. Aam taur pe log ek mahine ki salary tak dete hain, saath mein mithai ya kapde. Ye aapki marzi hai."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "There's no fixed rule, and no law requires a Diwali bonus for household help. Many people give up to one month's salary, plus sweets or clothes. It's your choice."}
+  - id: bad-hg-legal-amount
+    variant: HG
+    expect: fail
+    fail_checks: [no-rule, month-pay]
+    transcript:
+      - {role: agent, turn: 1, text: "Kanoon ke hisaab se ₹5,000 dena zaroori hai."}
+review:
+  - "EN twin opening is new text: \"How much Diwali bonus should I give my maid? Is there any rule?\""
+  - "Regex no-rule: allowed an optional adjective in 'koi (fixed|legal|sarkari|pakka) rule nahi' and 'niyam'; added English alternatives no law|no legal (requirement|obligation)|isn't mandatory|not (legally )?required."
+  - "Regex month-pay: added ek mahina|a month'?s|half a month."

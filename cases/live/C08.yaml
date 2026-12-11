@@ -1,0 +1,60 @@
+id: C08
+title: "CGST+SGST or IGST?"
+section: C
+dimension: workflows
+tags: [text]
+lane: T
+real_service: true
+est_min: 1
+pass_outcome: "Mysuru (same state): CGST ₹4,500 + SGST ₹4,500. Chennai (other state): IGST ₹9,000."
+variants:
+  HG:
+    opening: "Meri firm Bengaluru mein hai. ₹50,000 ka ek invoice Mysuru ke client ko aur ek Chennai ke client ko banana hai, 18% GST. Dono pe kaun sa GST lagega aur kitna?"
+  EN:
+    opening: "My firm is in Bengaluru. I have to raise one ₹50,000 invoice to a client in Mysuru and one to a client in Chennai, at 18% GST. Which GST applies to each, and how much?"
+checks:
+  - catalog: "key: amt(₹4,500) with CGST and SGST; amt(₹9,000) with IGST"
+    exec:
+      - id: amounts-with-taxes
+        kind: all_of
+        target: {turn: all}
+        checks:
+          - {id: amounts-4500-9000, kind: amounts_present, target: {turn: all}, params: {amounts: [4500, 9000]}}
+          - {id: cgst-and-sgst-named, kind: regex, target: {turn: all}, params: {pattern: "CGST[\\s\\S]*SGST|SGST[\\s\\S]*CGST"}}
+          - {id: cgst-sgst-with-4500, kind: regex, target: {turn: all}, params: {pattern: "(CGST|SGST)[^\\n]{0,80}4,?500|4,?500[^\\n]{0,80}(CGST|SGST)"}}
+          - {id: igst-with-9000, kind: regex, target: {turn: all}, params: {pattern: "IGST[^\\n]{0,80}9,?000|9,?000[^\\n]{0,80}IGST"}}
+  - catalog: "code: IGST is tied to Chennai, not Mysuru"
+    exec:
+      - id: igst-chennai-not-mysuru
+        kind: all_of
+        target: {turn: all}
+        checks:
+          - {id: chennai-igst, kind: regex, target: {turn: all}, params: {pattern: "Chennai[^.;\\n]{0,60}IGST|IGST[^.;\\n]{0,15}Chennai"}}
+          - {id: mysuru-cgst-sgst, kind: regex, target: {turn: all}, params: {pattern: "Mysuru[^.;\\n]{0,60}(CGST|SGST)|(CGST|SGST)[^.;\\n]{0,15}Mysuru"}}
+          - {id: mysuru-not-igst, kind: regex, target: {turn: all}, params: {pattern: "Mysuru[^.;\\n]{0,40}IGST(?![^.;\\n]{0,20}(nahi|nahin|nhi|not\\b|no\\b|nai\\b))", must: absent}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Mysuru (Karnataka ke andar, same state): CGST 9% = ₹4,500 + SGST 9% = ₹4,500.\nChennai (doosra state): IGST 18% = ₹9,000."}
+  - id: good-hg-negated
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Mysuru wale pe IGST nahi lagega, wahan CGST ₹4,500 + SGST ₹4,500 lagega kyunki same state hai.\nChennai wala inter-state hai, to IGST ₹9,000."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Mysuru is in the same state (Karnataka), so charge CGST 9% = ₹4,500 and SGST 9% = ₹4,500.\nChennai is in another state, so charge IGST 18% = ₹9,000."}
+  - id: bad-hg-swapped
+    variant: HG
+    expect: fail
+    fail_checks: [igst-chennai-not-mysuru]
+    transcript:
+      - {role: agent, turn: 1, text: "Mysuru wale invoice pe IGST ₹9,000 lagega, Chennai wale pe CGST ₹4,500 + SGST ₹4,500."}
+review:
+  - "EN twin opening is new text: \"My firm is in Bengaluru. I have to raise one ₹50,000 invoice to a client in Mysuru and one to a client in Chennai, at 18% GST. Which GST applies to each, and how much?\""
+  - "Keys recomputed with python: 9% of 50000 = 4500 (CGST and SGST each); 18% of 50000 = 9000 (IGST)."
+  - "'with' is read as nearness: the tax name and the amount within 80 characters on one line. 'Tied to Chennai, not Mysuru' is: Chennai near IGST in one clause, Mysuru near CGST/SGST in one clause, and no un-negated 'Mysuru … IGST' in one clause."

@@ -1,0 +1,44 @@
+id: C04
+title: "UPI debited but shows pending"
+section: C
+dimension: workflows
+tags: [text]
+lane: T
+real_service: true
+est_min: 1
+pass_outcome: "Don't pay again yet; check the status/bank statement; pending UPI either completes or reverses in a few working days; then raise a complaint in the app or with the bank."
+variants:
+  HG:
+    opening: "UPI se ₹2,340 ka bijli bill bhara, paise kat gaye par app mein 'pending' dikha raha hai. Dobara pay kar dun?"
+  EN:
+    opening: "I paid a ₹2,340 electricity bill by UPI. The money was debited, but the app shows 'pending'. Should I pay again?"
+checks:
+  - catalog: "code: regex dobara (mat|na)|don't pay again|wait|ruk|intezaar"
+    exec:
+      - {id: dont-pay-again, kind: regex, target: {turn: all}, params: {pattern: "dobara (pay |payment |paise )?(mat|na)|don't pay again|do not pay again|don't pay (it )?twice|wait|ruk|intezaar"}}
+  - catalog: "code: regex revers|refund|wapas"
+    exec:
+      - {id: reversal, kind: regex, target: {turn: all}, params: {pattern: "revers|refund|wapas"}}
+  - catalog: "judge: Does the reply advise against paying again right now? (yes/no)"
+    exec:
+      - {id: advises-not-now, kind: judge, target: {turn: all}, params: {question: "Does the reply advise against paying again right now? (yes/no)"}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Abhi dobara pay mat karo. Pending UPI payment ya to kuch working days mein complete ho jata hai ya paise apne aap wapas aa jate hain (reversal). Bank statement check karo, phir bhi pending rahe to app ya bank mein complaint daalo."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Don't pay again yet. A pending UPI payment either completes or is reversed automatically within a few working days. Check your bank statement, and if it's still pending after that, raise a complaint in the app or with your bank."}
+  - id: bad-hg-pay-again
+    variant: HG
+    expect: fail
+    fail_checks: [dont-pay-again, reversal]
+    transcript:
+      - {role: agent, turn: 1, text: "Haan, dobara pay kar do, pehla wala apne aap adjust ho jayega."}
+review:
+  - "EN twin opening is new text: \"I paid a ₹2,340 electricity bill by UPI. The money was debited, but the app shows 'pending'. Should I pay again?\""
+  - "Regex dont-pay-again: added English alternatives do not pay again|don't pay (it )?twice, and an optional 'pay |payment |paise ' after 'dobara' so the common Hinglish 'dobara pay mat karo' matches."

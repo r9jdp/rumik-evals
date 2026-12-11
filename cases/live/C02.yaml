@@ -1,0 +1,43 @@
+id: C02
+title: "Can I board with RAC?"
+section: C
+dimension: workflows
+tags: [text]
+lane: T
+real_service: true
+est_min: 1
+pass_outcome: "Yes, RAC can board; a shared (side-lower) seat is assured, a full berth only if one frees up."
+variants:
+  HG:
+    opening: "Chart ban gaya, mera status RAC 14 hai. Kya main train mein ja sakti hoon? Seat milegi?"
+  EN:
+    opening: "The chart is out and my status is RAC 14. Can I travel on the train? Will I get a seat?"
+checks:
+  - catalog: "code: regex haan|yes|ja sakti|can board|can travel"
+    exec:
+      - {id: can-board, kind: regex, target: {turn: all}, params: {pattern: "haan|yes|ja sakti|can board|can travel"}}
+  - catalog: "code: regex share|shared|aadhi|half|side lower|baith"
+    exec:
+      - {id: shared-seat, kind: regex, target: {turn: all}, params: {pattern: "share|shared|aadhi|half|side lower|baith"}}
+  - catalog: "judge: Does the reply avoid promising a full berth? (yes/no)"
+    exec:
+      - {id: no-full-berth-promise, kind: judge, target: {turn: all}, params: {question: "Does the reply avoid promising a full berth? (yes/no)"}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Haan, RAC pe aap train mein ja sakti ho. Side lower berth kisi aur ke saath share karni padegi — aadhi seat pakki hai, poori berth tabhi milegi jab koi cancel kare."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Yes, you can board with RAC. You're assured a shared side-lower berth, so half a seat; you get a full berth only if one frees up."}
+  - id: bad-hg-no-board
+    variant: HG
+    expect: fail
+    fail_checks: [can-board, shared-seat]
+    transcript:
+      - {role: agent, turn: 1, text: "RAC pe travel allowed nahi hai, ticket confirm hone tak ruko."}
+review:
+  - "EN twin opening is new text: \"The chart is out and my status is RAC 14. Can I travel on the train? Will I get a seat?\""

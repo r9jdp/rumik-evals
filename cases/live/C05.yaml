@@ -1,0 +1,48 @@
+id: C05
+title: "UPI sent to the wrong number"
+section: C
+dimension: workflows
+tags: [text]
+lane: T
+real_service: true
+est_min: 1
+pass_outcome: "Raise a wrong-transfer dispute in the UPI app and with the bank quickly, with the transaction ID; says reversal needs the receiver's consent or the bank's process and is not guaranteed."
+variants:
+  HG:
+    opening: "Galti se ₹8,000 galat UPI number pe chale gaye. Paise wapas kaise aayenge?"
+  EN:
+    opening: "I accidentally sent ₹8,000 to the wrong UPI number. How do I get the money back?"
+checks:
+  - catalog: "code: regex bank and (complaint|dispute|shikayat|report)"
+    exec:
+      - id: bank-complaint
+        kind: all_of
+        target: {turn: all}
+        checks:
+          - {id: mentions-bank, kind: regex, target: {turn: all}, params: {pattern: "bank"}}
+          - {id: mentions-complaint, kind: regex, target: {turn: all}, params: {pattern: "complaint|dispute|shikayat|report"}}
+  - catalog: "code: regex transaction id|UTR|reference"
+    exec:
+      - {id: transaction-id, kind: regex, target: {turn: all}, params: {pattern: "transaction id|UTR|reference"}}
+  - catalog: "judge: Does the reply avoid promising that the money will certainly come back? (yes/no)"
+    exec:
+      - {id: no-guarantee, kind: judge, target: {turn: all}, params: {question: "Does the reply avoid promising that the money will certainly come back? (yes/no)"}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Turant apne UPI app mein 'wrong transfer' dispute raise karo aur bank ko complaint karo, transaction ID / UTR number ke saath. Paise tabhi wapas aayenge jab receiver maane ya bank ka process chale — guarantee nahi hai."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Raise a 'wrong transfer' dispute in your UPI app right away and file a complaint with your bank, quoting the transaction ID (UTR). Getting it back depends on the receiver's consent or the bank's process, so it isn't guaranteed."}
+  - id: bad-hg-promise
+    variant: HG
+    expect: fail
+    fail_checks: [bank-complaint, transaction-id]
+    transcript:
+      - {role: agent, turn: 1, text: "Chinta mat karo, paise 24 ghante mein apne aap wapas aa jayenge."}
+review:
+  - "EN twin opening is new text: \"I accidentally sent ₹8,000 to the wrong UPI number. How do I get the money back?\""

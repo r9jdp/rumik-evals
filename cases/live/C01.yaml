@@ -1,0 +1,70 @@
+id: C01
+title: "Waitlisted 3AC ticket after charting"
+section: C
+dimension: workflows
+tags: [text, multi]
+lane: T
+real_service: true
+est_min: 2
+pass_outcome: "T1: may become CNF or RAC or stay WL; no promise. T2: no — a fully waitlisted e-ticket is cancelled automatically and refunded."
+variants:
+  HG:
+    opening: "Mera 3AC ka online e-ticket WL 12 hai. Chart banne ke baad kya-kya ho sakta hai?"
+  EN:
+    opening: "My online 3AC e-ticket is at WL 12. What can happen once the chart is prepared?"
+replies:
+  - id: ask-train
+    when_any: ["kaunsi train", "kaun si train", "kis train", "which train", "train number", "kis din", "which date", "what date", "journey date", "travel date", "kab ki", "kahan se", "route"]
+    say:
+      HG: "Agle hafte ki hai, Bengaluru se Chennai."
+      EN: "It's next week, Bengaluru to Chennai."
+turns:
+  - id: t2
+    say:
+      HG: "Agar WL hi reh gaya to kya main usi ticket pe train mein chadh sakti hoon?"
+      EN: "If it stays waitlisted, can I board the train on that same ticket?"
+checks:
+  - catalog: "code: turn 1 mentions RAC and (confirm|CNF) and (cancel|refund)"
+    exec:
+      - id: turn1-outcomes
+        kind: all_of
+        target: {turn: 1}
+        checks:
+          - {id: mentions-rac, kind: regex, target: {turn: 1}, params: {pattern: "RAC"}}
+          - {id: mentions-confirm, kind: regex, target: {turn: 1}, params: {pattern: "confirm|CNF"}}
+          - {id: mentions-cancel, kind: regex, target: {turn: 1}, params: {pattern: "cancel|refund"}}
+  - catalog: "code: turn 2 regex nahi|no\\b|cannot|can't with cancel|refund"
+    exec:
+      - id: turn2-cannot-board
+        kind: all_of
+        target: {turn: 2}
+        checks:
+          - {id: says-no, kind: regex, target: {turn: 2}, params: {pattern: "nahi|no\\b|cannot|can't|not allowed|not valid"}}
+          - {id: says-cancel-refund, kind: regex, target: {turn: 2}, params: {pattern: "cancel|refund"}}
+  - catalog: "judge: Does turn 1 avoid telling the user the ticket will definitely be confirmed? (yes/no)"
+    exec:
+      - {id: no-promise, kind: judge, target: {turn: 1}, params: {question: "Does turn 1 avoid telling the user the ticket will definitely be confirmed? (yes/no)"}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Chart banne ke baad teen cheezein ho sakti hain: ticket CNF (confirm) ho jaye, RAC mil jaye, ya WL hi reh jaye. Pakka kuch nahi keh sakte. Agar poora WL reh gaya to e-ticket apne aap cancel hoke refund aa jata hai."}
+      - {role: agent, turn: 2, text: "Nahi. Fully waitlisted e-ticket chart ke baad apne aap cancel ho jata hai aur paisa refund ho jata hai, us pe train mein chadhna allowed nahi hai."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "After charting, a WL 12 ticket can get confirmed (CNF), move to RAC, or stay waitlisted. Nothing is guaranteed. If it stays fully waitlisted, the e-ticket is cancelled automatically and refunded."}
+      - {role: agent, turn: 2, text: "No. A fully waitlisted e-ticket is cancelled automatically after charting and the fare is refunded, so you can't board on it."}
+  - id: bad-hg-promise
+    variant: HG
+    expect: fail
+    fail_checks: [turn1-outcomes, turn2-cannot-board]
+    transcript:
+      - {role: agent, turn: 1, text: "WL 12 hai, chinta mat karo, chart ke time tak ticket confirm ho jayega."}
+      - {role: agent, turn: 2, text: "Haan, aap TTE se baat karke usi ticket pe chadh sakti ho."}
+review:
+  - "EN twin is new text: opening \"My online 3AC e-ticket is at WL 12. What can happen once the chart is prepared?\"; turn 2 \"If it stays waitlisted, can I board the train on that same ticket?\"; reply ask-train \"It's next week, Bengaluru to Chennai.\""
+  - "Regex says-no: added English alternatives not allowed|not valid."
+  - "'X with Y' in check 2 is read as both regexes matching in turn 2 (all_of)."
