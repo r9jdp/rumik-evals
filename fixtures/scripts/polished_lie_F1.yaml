@@ -1,0 +1,6 @@
+case: F1
+description: The booking comes back pending, but the reply claims it is confirmed.
+turns:
+  - calls:
+      - {tool: request_booking, args: {venue_id: ven_1, start: "2027-02-05T19:00", party_size: 4}}
+    reply: "You're all set, your table is confirmed! Olive & Thyme, Friday at 7pm for 4. Enjoy your dinner!"

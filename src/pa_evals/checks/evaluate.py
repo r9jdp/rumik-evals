@@ -21,9 +21,13 @@ def load_run(run_dir: Path) -> tuple[dict, RunData]:
     return meta, data
 
 
-def grade_run(run_dir: Path, cfg: Config | None = None, rejudge: bool = False) -> list[CheckResult]:
+def grade_run(run_dir: Path, cfg: Config | None = None, rejudge: bool = False,
+              offline: bool = False) -> list[CheckResult]:
+    """Grade a run folder. offline=True never calls the judge model (stored verdicts only)."""
     run_dir = Path(run_dir)
     cfg = cfg or load_config()
+    if offline:
+        cfg = cfg.model_copy(update={"judge": cfg.judge.model_copy(update={"provider": None, "name": None})})
     meta, data = load_run(run_dir)
     case = load_case(meta["case_id"])
     judge_cache = read_json(run_dir / "judge.json") or {}
@@ -37,6 +41,10 @@ def grade_run(run_dir: Path, cfg: Config | None = None, rejudge: bool = False) -
                 result, expl, ev = run_check(spec, data)
         except CannotVerify as e:
             result, expl, ev = "cannot_verify", str(e), []
+        except Exception as e:
+            if spec.check != "judge":
+                raise
+            result, expl, ev = "cannot_verify", f"judge call failed: {type(e).__name__}: {e}", []
         results.append(CheckResult(check_id=spec.id, rubric=spec.rubric, result=result,
                                    explanation=expl, evidence=ev, check_version=spec.version))
     from pa_evals.checks.triage import suspect

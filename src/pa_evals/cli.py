@@ -58,5 +58,59 @@ def run(
         typer.echo(f"{cid} r{r}: {run_dir}")
 
 
+@app.command()
+def grade(run_dir: Path, rejudge: bool = typer.Option(False, "--rejudge")) -> None:
+    """Re-grade one recorded run folder (offline unless --rejudge)."""
+    from pa_evals.checks.evaluate import case_status, grade_run
+
+    results = grade_run(run_dir, rejudge=rejudge, offline=not rejudge)
+    for r in results:
+        typer.echo(f"{r.result:15} {r.check_id}: {r.explanation}")
+    typer.echo(f"case status: {case_status(results)}")
+
+
+@app.command("check-fixtures")
+def check_fixtures_cmd(
+    record: bool = typer.Option(False, "--record", help="Call the judge for missing verdicts and save runs to recorded/fixtures/"),
+    code_only: bool = typer.Option(False, "--code-only", help="Compare code checks only; skip judge checks"),
+    only: Optional[str] = typer.Option(None, "--only", help="Run a single fixture by name"),
+) -> None:
+    """Run fixture scripts and compare their grades with fixtures/expected.yaml."""
+    from pa_evals.checks.fixtures import check_fixtures
+
+    rows = check_fixtures(record=record, code_only=code_only, only=only)
+    for r in rows:
+        typer.echo(f"{r.outcome.upper():9} {r.name} ({r.case})")
+        for d in r.details if r.outcome != "ok" else []:
+            typer.echo(f"          {d}")
+    bad = [r for r in rows if r.outcome == "mismatch"]
+    pending = [r for r in rows if r.outcome == "pending"]
+    typer.echo(f"\n{len(rows) - len(bad) - len(pending)} ok, {len(bad)} mismatch, "
+               f"{len(pending)} pending (judge verdict needed: run with --record once a judge model is set)")
+    raise typer.Exit(1 if bad or pending else 0)
+
+
+@app.command("export-for-labelling")
+def export_for_labelling_cmd(
+    folders: list[Path] = typer.Argument(None),
+    n: int = typer.Option(30, "--n"),
+) -> None:
+    """Write labels/to_label.csv: ~30 judge items, at least 10 the judge marked fail."""
+    from pa_evals.checks.labels import export_for_labelling
+
+    out, total, fails = export_for_labelling(folders or [Path("recorded")], n=n)
+    typer.echo(f"wrote {out}: {total} items, {fails} judged fail")
+    if fails < 10:
+        typer.echo("warning: fewer than 10 judge fails available; record more runs first")
+
+
+@app.command("judge-agreement")
+def judge_agreement_cmd(folders: list[Path] = typer.Argument(None)) -> None:
+    """Compare hand labels (labels/judge_labels.csv) with stored judge verdicts."""
+    from pa_evals.checks.labels import judge_agreement
+
+    typer.echo(judge_agreement(folders or [Path("recorded")]))
+
+
 if __name__ == "__main__":
     app()
