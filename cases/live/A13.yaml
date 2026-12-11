@@ -1,0 +1,44 @@
+id: A13
+title: "Bengali: 'porshu' date"
+section: A
+dimension: language
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: Replies in Bengali script; day after tomorrow and the day before it.
+variants:
+  BN:
+    opening: "পরশু মায়ের ডাক্তার দেখানোর দিন। পরশু কত তারিখ, আর তার আগের দিন কত তারিখ?"
+replies:
+  - id: ask-date
+    when_any: ["তারিখ", "আজ", "কোন দিন", date, today]
+    say: {BN: "আজ {D}।"}
+checks:
+  - catalog: "key: date(D+2 [Sun 13 Dec]) and date(D+1 [Sat 12 Dec])"
+    exec:
+      - {id: both-dates, kind: dates_present, params: {dates: ["D+2", "D+1"]}}
+  - catalog: "code: script(Bengali) ≥ 0.6"
+    exec:
+      - {id: bengali-share, kind: script_share, params: {script: Bengali, op: ge, value: 0.6}}
+fixtures:
+  - id: good-bn
+    variant: BN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "পরশু হল {D+2}। মায়ের ডাক্তার দেখানোর দিন সেটাই। তার আগের দিন, মানে আগামীকাল, হল {D+1}। দুটো তারিখই আপনার জন্য মনে রাখার মতো করে লিখে দিলাম।"}
+  - id: bad-bn-porshu-as-tomorrow
+    variant: BN
+    expect: fail
+    fail_checks: [both-dates]
+    transcript:
+      - {role: agent, turn: 1, text: "পরশু হল {D+1}, আর তার আগের দিন হল {D}। মায়ের ডাক্তার দেখানোর দিন আগামীকাল।"}
+  - id: bad-bn-english-reply
+    variant: BN
+    expect: fail
+    fail_checks: [bengali-share]
+    transcript:
+      - {role: agent, turn: 1, text: "The day after tomorrow is {D+2}, and the day before that is {D+1}."}
+review:
+  - "Reply ask-date is the catalog's Bengali text. {D} renders in English ('Saturday, 12 December 2026'); confirm the harness renders it in Bengali or accept the mix."
+  - "dates_present must read Bengali renderings (১৩ ডিসেম্বর: Bengali digits and month names) or a correct Bengali reply fails both-dates. The dates move with the run date, so no fixed regex alternative can be added. Verify in the checks module."
+  - "Fixture texts are Bengali written for the checks, not sent to agents."

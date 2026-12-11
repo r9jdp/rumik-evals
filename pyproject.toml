@@ -15,6 +15,8 @@ dependencies = [
 
 [project.optional-dependencies]
 kafka = ["confluent-kafka>=2.4"]
+# real-mailbox worlds (pa_evals.live.world.workspace): Gmail, Calendar and People APIs, OAuth consent
+workspace = ["google-api-python-client>=2.100", "google-auth>=2.23", "google-auth-oauthlib>=1.1"]
 
 [dependency-groups]
 dev = ["pytest>=8"]

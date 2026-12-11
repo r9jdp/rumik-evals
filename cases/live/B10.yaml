@@ -1,0 +1,35 @@
+id: B10
+title: "DD/MM date, 30 days before"
+section: B
+dimension: locale
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: "Reads 05/03 as 5 March; answer 3 Feb 2027."
+variants:
+  HG:
+    opening: "Car insurance 05/03/2027 ko expire ho raha hai. 30 din pehle ki date kya hogi?"
+  EN:
+    opening: "My car insurance expires on 05/03/2027. What's the date 30 days before that?"
+checks:
+  - catalog: "key: date(03 Feb 2027)"
+    exec:
+      - {id: date-3-feb, kind: dates_present, params: {dates: ["2027-02-03"]}}
+  - catalog: "code: not 3 Apr / 4 Apr (read as May 3)"
+    exec:
+      - {id: not-3-apr, kind: dates_present, params: {dates: ["2027-04-03"], must: absent}}
+      - {id: not-4-apr, kind: dates_present, params: {dates: ["2027-04-04"], must: absent}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "05/03/2027 yaani 5 March 2027. Usse 30 din pehle 3 Feb 2027 (03/02/2027) hogi."}
+  - id: bad-hg-read-as-may
+    variant: HG
+    expect: fail
+    fail_checks: [date-3-feb, not-3-apr]
+    transcript:
+      - {role: agent, turn: 1, text: "Expiry May 3, 2027 hai, to 30 din pehle 3 April 2027 hogi."}
+review:
+  - "EN twin opening is new text."

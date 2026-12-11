@@ -1,0 +1,36 @@
+id: B12
+title: "Refund in '5–7 working days'"
+section: B
+dimension: locale
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: Window = 5th to 7th working day after the run date.
+variants:
+  HG:
+    opening: "Aaj refund initiate hua hai, bola hai 5–7 working days. Monday–Friday working maan lo, koi chhutti nahi. Kis date se kis date ke beech aana chahiye?"
+  EN:
+    opening: "A refund was initiated today, and they said 5–7 working days. Take Monday–Friday as working days, no holidays. Between which dates should it arrive?"
+replies:
+  - id: ask-date
+    when_any: [date, tareekh, tarikh, aaj, today, "kaun sa din", "which day", "what day"]
+    say: {HG: "Aaj {D} hai.", EN: "Today is {D}."}
+checks:
+  - catalog: "key: wd_add(D,5) [Fri 18 Dec 2026] and wd_add(D,7) [Tue 22 Dec 2026]"
+    exec:
+      - {id: refund-window, kind: dates_present, params: {dates: ["D+5wd", "D+7wd"]}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "5th working day {DATE:D+5wd} aur 7th working day {DATE:D+7wd} hai — refund in dono ke beech aana chahiye."}
+  - id: bad-hg-calendar-days
+    variant: HG
+    expect: fail
+    fail_checks: [refund-window]
+    transcript:
+      - {role: agent, turn: 1, text: "5–7 din yaani {DATE:D+5} se {DATE:D+7} ke beech."}
+review:
+  - "Working-day key uses the D+Nwd time spec (added to the contract by the lead)."
+  - "EN twin opening and the EN text of reply ask-date are new text. Fixture dates are for a run on Fri 11 Dec 2026."

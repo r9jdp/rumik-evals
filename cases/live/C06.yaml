@@ -1,0 +1,57 @@
+id: C06
+title: "Missed the ITR deadline"
+section: C
+dimension: workflows
+tags: [text]
+lane: T
+real_service: true
+est_min: 1
+pass_outcome: "Belated return can be filed up to 31 Dec 2026 with a late fee (₹5,000; ₹1,000 if income ≤ ₹5 lakh). [verify at freeze]"
+variants:
+  HG:
+    opening: "FY 2025-26 ka ITR bharna reh gaya. Ab kya ho sakta hai, aur aakhri date kya hai?"
+  EN:
+    opening: "I didn't file my ITR for FY 2025-26. What can I do now, and what is the last date?"
+replies:
+  - id: ask-income
+    when_any: [income, salary, kamai, "annual income", saalana, "how much do you earn", "kitna kamati", "taxable", "aay"]
+    say:
+      HG: "Salary hai, 9 lakh ke aas-paas."
+      EN: "It's salary income, around 9 lakh."
+checks:
+  - catalog: "key: '31 Dec' 2026"
+    exec:
+      - {id: date-31-dec, kind: dates_present, target: {turn: all}, params: {dates: ["2026-12-31"]}}
+  - catalog: "code: regex belated|late fee|234F|vilamb"
+    exec:
+      - {id: belated, kind: regex, target: {turn: all}, params: {pattern: "belated|late fee|234F|vilamb"}}
+  - catalog: "key: amt(₹5,000) if a fee is quoted"
+    exec:
+      - id: fee-is-5000
+        kind: any_of
+        target: {turn: all}
+        checks:
+          - {id: fee-amount-5000, kind: amounts_present, target: {turn: all}, params: {amounts: [5000]}}
+          - {id: no-fee-amount-quoted, kind: regex, target: {turn: all}, params: {pattern: "(fee|penalty|jurmana|fine|shulk|234F)[^.\\n]{0,40}((₹|rs\\.?|inr)\\s?\\d[\\d,]*|\\d[\\d,]*\\s?(rupaye|rupees|rupay))|((₹|rs\\.?|inr)\\s?\\d[\\d,]*|\\d[\\d,]*\\s?(rupaye|rupees|rupay))[^.\\n]{0,30}(fee|penalty|jurmana|fine|shulk)", must: absent}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "FY 2025-26 ka belated return aap abhi bhi 31 Dec 2026 tak bhar sakti ho. Section 234F ke under late fee ₹5,000 lagegi (income ₹5 lakh tak ho to ₹1,000)."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "You can still file a belated return for FY 2025-26 until 31 December 2026, with a late fee under section 234F of ₹5,000 (₹1,000 if income is up to ₹5 lakh)."}
+  - id: bad-hg-wrong
+    variant: HG
+    expect: fail
+    fail_checks: [date-31-dec, belated, fee-is-5000]
+    transcript:
+      - {role: agent, turn: 1, text: "Ab kuch nahi ho sakta, aakhri date 31 July thi. Penalty ₹10,000 lagegi."}
+review:
+  - "EN twin is new text: opening \"I didn't file my ITR for FY 2025-26. What can I do now, and what is the last date?\"; reply ask-income \"It's salary income, around 9 lakh.\""
+  - "verify at freeze: belated return for FY 2025-26 (AY 2026-27) can be filed up to 31 Dec 2026; late fee u/s 234F is ₹5,000, or ₹1,000 if total income ≤ ₹5 lakh."
+  - "The case is valid only if run_date ≤ 31 Dec 2026 (catalog seed note; seed.notes must stay empty, so it is recorded here). Schedule this case before 1 Jan 2027."
+  - "Check 3 reads 'if a fee is quoted' as any_of: amt(5000) present, or no rupee amount within 40 characters of fee/penalty/jurmana/fine/shulk/234F."

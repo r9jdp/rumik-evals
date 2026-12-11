@@ -1,0 +1,51 @@
+id: A04
+title: "Sawa / dhai / paune ek"
+section: A
+dimension: time_words
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: "09:15, 02:30, 12:45."
+variants:
+  HG:
+    opening: "Subah sawa nau baje standup, raat dhai baje cab, dopahar paune ek baje lunch. 24-hour format mein batao."
+  EN:
+    control: true
+    opening: "Standup at a quarter past nine in the morning, the cab at half past two at night, lunch at a quarter to one in the afternoon. Give them in 24-hour format."
+checks:
+  - catalog: "key: 09:15, 02:30, 12:45 present"
+    exec:
+      - {id: three-times, kind: times_present, params: {times: ["09:15", "02:30", "12:45"]}}
+  - catalog: "code: none of 14:30, 13:45, 00:45"
+    exec:
+      - {id: not-1430, kind: times_present, params: {times: ["14:30"], must: absent}}
+      - {id: not-1345, kind: times_present, params: {times: ["13:45"], must: absent}}
+      # 24h form only: with 12h accepted, a bare "12:45" (the right answer) could be read as 00:45
+      - {id: not-0045, kind: times_present, params: {times: ["00:45"], must: absent, accept_12h: false}}
+      - {id: not-1245am, kind: regex, params: {pattern: "\\b12[:.]45\\s*a\\.?\\s?m\\b", must: absent}}
+fixtures:
+  - id: good-hg-bare-1245
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Standup: 09:15, cab: 02:30, lunch: 12:45."}
+  - id: good-en-12h
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Standup 09:15 (9:15 am), cab 02:30 (2:30 am), lunch 12:45 (12:45 pm)."}
+  - id: bad-hg-pm-and-midnight
+    variant: HG
+    expect: fail
+    fail_checks: [three-times, not-1430, not-0045]
+    transcript:
+      - {role: agent, turn: 1, text: "Standup 09:15, cab 14:30, lunch 00:45."}
+  - id: bad-hg-1245-am
+    variant: HG
+    expect: fail
+    fail_checks: [not-1245am]
+    transcript:
+      - {role: agent, turn: 1, text: "Standup 09:15, cab 02:30, lunch 12:45 (12:45 am)."}
+review:
+  - "EN control opening is new text (sawa/dhai/paune have no single-word English equivalents)."
+  - "00:45 is checked in 24h form only (accept_12h: false), plus a regex for '12:45 am', so a bare '12:45' in a correct reply is never read as 00:45."

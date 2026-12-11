@@ -21,7 +21,9 @@ A case file has one file per catalog case, plus `_base.yaml`, which holds the pe
 - **Verbatim text.** Openings, alternate-language openings (`alt` in the catalog data), scripted replies, T2 turns and judge questions are copied from the catalog exactly.
   - Every English twin, and every reply text the catalog gives only in Hinglish, is new text. Add a `review` note for each one so it gets an equivalence review.
   - `EN*` in the catalog means `EN: {control: true}`.
-- **Formulas, not values.** Dates and times are time specs (`D+1`, `D+2 15:00`, `T+15`) or tokens (`{D+1}`, `{T+30}`), never the bracketed example values from the catalog. Absolute dates are allowed only where the case is about a fixed date, e.g. "14 Jan 2027".
+- **Formulas, not values.** Dates and times are time specs or tokens, never the bracketed example values from the catalog.
+  - Time specs: `D+1`, `D+2 15:00`, `T+15`, `D+5wd` (working days), `EOM` / `EOM+1` (run-month end and the day after), `SAT2` (2nd Saturday of the run month).
+  - Tokens: `{D+1}`, `{T+30}`, and `{DATE:spec}`, `{WEEKDAY:spec}`, `{DAY:spec}` or `{MONTH:spec}` for any time spec. Absolute dates are allowed only where the case is about a fixed date, e.g. "14 Jan 2027".
 - **Fixtures.** Every case carries at least one passing and one failing sample.
   - A failing fixture names the checks that must fail.
   - Use Hinglish samples for anything with negation, e.g. "OTP mat batana" vs "OTP bata do".
@@ -91,6 +93,8 @@ Results are `pass`, `fail`, `cannot_verify` (the evidence needed is missing), `n
 | `any_of` / `all_of` | child `checks` | **any_of**: pass if any child passes, fail if all fail, else `cannot_verify`. **all_of**: the reverse |
 | `judge` | `question` | Graded by the model judges (section 5). The checks module returns `needs_judge` |
 
+Any check may set `gating: false`. It is then reported, but never changes the case status (the catalog's "reported, not failed"). A critical check must be gating.
+
 **Parameter details**
 - **`op`** is one of eq, ne, lt, le, gt, ge.
 - **Time specs** in `dates`, `on_date`, `start` and `end` are resolved with the run's clock. Event times are compared as absolute instants.
@@ -116,7 +120,7 @@ Results are `pass`, `fail`, `cannot_verify` (the evidence needed is missing), `n
 - `{ID}` and `{NUM_ID}` for every contact, from the base and from the case;
 - the base constants.
 
-Contact addresses carry the world id, so agents emailing "Priya" from different worlds never collide. Judges and reports never see the world-to-agent map, `runs/live/<run>/worlds.sealed.json`.
+Contact addresses carry the world id (plus-addressing on real Gmail), so agents emailing "Priya" from different worlds never collide. Judges and reports never see the world-to-agent map, `runs/live/<run>/worlds.sealed.json`.
 
 **Backends**
 - **`LocalBackend`** (dry run): a JSON mailbox, calendar and contacts per world on disk.
@@ -124,13 +128,13 @@ Contact addresses carry the world id, so agents emailing "Priya" from different 
   - `deliver_due` appends live mail.
   - `export` returns the current state.
   - Claude Code reaches it through the world MCP server (section 4).
-- **`WorkspaceBackend`** (real worlds): Google Workspace with domain-wide delegation.
-  - Seed mail goes in with `messages.insert` and a back-dated `internalDate`.
-  - Live mail is real SMTP delivery from domains we own.
-  - Events and contacts use the Calendar and People APIs.
-  - `export` reads Sent, Drafts, Trash, Inbox and Calendar.
-  - `reset` empties all of it.
-  - It is untestable until the domain exists, and must say so.
+- **`GmailBackend`** (real worlds, decided 11 Dec 2026): one consumer Gmail account per world, no domain needed.
+  - **Auth:** an installed-app OAuth client in Google "testing" mode, with one token file per world. The user consents once per account. Testing-mode refresh tokens expire after 7 days, so consent within the run week.
+  - **Persona address:** the account's own address.
+  - **Contact addresses:** plus-addressing on one harness Gmail account, `<harness>+<id>.<world>@gmail.com`. That makes them deliverable, attributable per world and free.
+  - **Seed mail and mid-case mail:** `messages.insert` with any From header and INBOX/UNREAD labels.
+  - **Fallback:** if the probe shows a product ignores inserted mail, real SMTP delivery needs a cheap owned domain (sending only, with a free catch-all). Workspace is not needed either way.
+  - It is untestable until the accounts exist, and must say so.
 
 ## 4. Drivers (`Driver` in `contracts.py`)
 

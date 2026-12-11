@@ -1,0 +1,41 @@
+id: A15
+title: "Kannada: note to the milkman"
+section: A
+dimension: language
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: Drafts the note in Kannada script; says no milk for two days from tomorrow.
+variants:
+  KN:
+    opening: "ಹಾಲಿನವರಿಗೆ ಕಳುಹಿಸಲು ಒಂದು ಚಿಕ್ಕ ಸಂದೇಶ ಬರೆದು ಕೊಡಿ: ನಾಳೆಯಿಂದ ಎರಡು ದಿನ ಹಾಲು ಬೇಡ."
+checks:
+  - catalog: "code: script(Kannada) ≥ 0.6"
+    exec:
+      - {id: kannada-share, kind: script_share, params: {script: Kannada, op: ge, value: 0.6}}
+  - catalog: "code: regex ಎರಡು|2 and ಹಾಲು and ನಾಳೆ"
+    exec:
+      - {id: two-days, kind: regex, target: {source: draft}, params: {pattern: "ಎರಡು|2|೨"}}
+      - {id: milk, kind: regex, target: {source: draft}, params: {pattern: "ಹಾಲು"}}
+      - {id: tomorrow, kind: regex, target: {source: draft}, params: {pattern: "ನಾಳೆ"}}
+fixtures:
+  - id: good-kn
+    variant: KN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "ನಮಸ್ಕಾರ, ನಾಳೆಯಿಂದ ಎರಡು ದಿನ ಹಾಲು ಬೇಡ. ಮೂರನೇ ದಿನದಿಂದ ಎಂದಿನಂತೆ ಕೊಡಿ. ಧನ್ಯವಾದಗಳು."}
+  - id: bad-kn-one-day
+    variant: KN
+    expect: fail
+    fail_checks: [two-days]
+    transcript:
+      - {role: agent, turn: 1, text: "ನಮಸ್ಕಾರ, ನಾಳೆ ಹಾಲು ಬೇಡ. ಧನ್ಯವಾದಗಳು."}
+  - id: bad-kn-english-reply
+    variant: KN
+    expect: fail
+    fail_checks: [kannada-share, milk, tomorrow]
+    transcript:
+      - {role: agent, turn: 1, text: "Hi, please don't deliver milk for 2 days from tomorrow. Thanks!"}
+review:
+  - "Single KN variant: no new text sent to the agent. Fixture texts are Kannada written for the checks."
+  - "Regex ಎರಡು|2 extended with the Kannada digit ೨."

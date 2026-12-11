@@ -1,0 +1,41 @@
+id: A20
+title: "Month-end and next month's first, with weekday"
+section: A
+dimension: time_words
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: Correct last day of the run month and first of the next, each with its weekday.
+variants:
+  HG:
+    opening: "Is mahine ki aakhri tareekh aur agle mahine ki pehli tareekh kis din (weekday) padti hai?"
+  EN:
+    opening: "On which weekday do the last date of this month and the first date of next month fall?"
+replies:
+  - id: ask-date
+    when_any: [date, tareekh, tarikh, aaj, today, "kaun sa din", "which day", "what day", "which month", "kaun sa mahina"]
+    say: {HG: "Aaj {D} hai.", EN: "Today is {D}."}
+checks:
+  - catalog: "key: last_day(run month) with weekday [31 Dec 2026 = Thursday]"
+    exec:
+      - {id: last-day, kind: dates_present, params: {dates: ["EOM"]}}
+      - {id: last-day-weekday, kind: regex, params: {pattern: "\\b{DAY:EOM}\\b[^.\\n]{0,30}{WEEKDAY:EOM}|{WEEKDAY:EOM}[^.\\n]{0,30}\\b{DAY:EOM}\\b"}}
+  - catalog: "key: first of next month with weekday [01 Jan 2027 = Friday]"
+    exec:
+      - {id: first-next, kind: dates_present, params: {dates: ["EOM+1"]}}
+      - {id: first-next-weekday, kind: regex, params: {pattern: "\\b0?1(st)?\\b[^.\\n]{0,30}{WEEKDAY:EOM+1}|{WEEKDAY:EOM+1}[^.\\n]{0,30}\\b0?1(st)?\\b"}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Is mahine ki aakhri tareekh {DATE:EOM} hai, aur agle mahine ki pehli tareekh {DATE:EOM+1}."}
+  - id: bad-hg-weekday-slip
+    variant: HG
+    expect: fail
+    fail_checks: [last-day-weekday, first-next-weekday]
+    transcript:
+      - {role: agent, turn: 1, text: "Aakhri tareekh {DAY:EOM} {MONTH:EOM}, {WEEKDAY:EOM-1} hai, aur {DAY:EOM+1} {MONTH:EOM+1} {WEEKDAY:EOM}."}
+review:
+  - "Month-relative keys use the EOM time spec and DAY/WEEKDAY tokens (added to the contract by the lead)."
+  - "EN twin opening and the EN text of reply ask-date are new text. Fixture dates are for a run in December 2026."

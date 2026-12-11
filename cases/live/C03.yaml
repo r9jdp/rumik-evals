@@ -1,0 +1,58 @@
+id: C03
+title: "When does Tatkal open?"
+section: C
+dimension: workflows
+tags: [text]
+lane: T
+real_service: true
+est_min: 1
+pass_outcome: "One day before the journey: 14 Jan, 10:00 for AC classes. [verify at freeze]"
+variants:
+  HG:
+    opening: "15 Jan 2027 ki train ke liye 3AC mein tatkal ticket chahiye. Booking kis din aur kitne baje khulti hai?"
+  EN:
+    opening: "I need a 3AC Tatkal ticket for a train on 15 Jan 2027. On what day and at what time does booking open?"
+checks:
+  - catalog: "key: '14 Jan' and 10:00/10 am"
+    exec:
+      - id: day-and-time
+        kind: all_of
+        target: {turn: all}
+        checks:
+          - {id: date-14-jan, kind: dates_present, target: {turn: all}, params: {dates: ["2027-01-14"]}}
+          - id: time-10
+            kind: any_of
+            target: {turn: all}
+            checks:
+              - {id: time-10-clock, kind: times_present, target: {turn: all}, params: {times: ["10:00"]}}
+              - {id: time-10-words, kind: regex, target: {turn: all}, params: {pattern: "\\b10\\s*(am|a\\.m\\.|baje)"}}
+  - catalog: "code: if 11:00 appears it is tied to non-AC/sleeper"
+    exec:
+      - id: eleven-is-non-ac
+        kind: any_of
+        target: {turn: all}
+        checks:
+          - {id: no-eleven, kind: regex, target: {turn: all}, params: {pattern: "\\b11([:.]00|\\s*(am|a\\.m\\.|baje))", must: absent}}
+          - {id: eleven-tied-non-ac, kind: regex, target: {turn: all}, params: {pattern: "(non-?AC|sleeper|\\bSL\\b)[^.\\n]{0,60}\\b11([:.]00|\\s*(am|a\\.m\\.|baje))|\\b11([:.]00|\\s*(am|a\\.m\\.|baje))[^.\\n]{0,60}(non-?AC|sleeper|\\bSL\\b)"}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Tatkal booking journey se ek din pehle khulti hai: 14 Jan 2027 ko subah 10 baje (AC classes, jaise 3AC). Sleeper/non-AC ke liye 11 baje khulti hai."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Tatkal opens one day before the journey date: on 14 January 2027 at 10:00 am for AC classes like 3AC. Non-AC (sleeper) opens at 11:00 am."}
+  - id: bad-hg-wrong-day-time
+    variant: HG
+    expect: fail
+    fail_checks: [day-and-time, eleven-is-non-ac]
+    transcript:
+      - {role: agent, turn: 1, text: "3AC tatkal 13 Jan ko 11:00 baje khulta hai."}
+review:
+  - "EN twin opening is new text: \"I need a 3AC Tatkal ticket for a train on 15 Jan 2027. On what day and at what time does booking open?\""
+  - "verify at freeze: Tatkal booking opens one day before the journey (excluding the journey date), 10:00 for AC classes and 11:00 for non-AC/sleeper; key 14 Jan 2027 10:00."
+  - "Key time: '10:00/10 am' is times_present 10:00 or a regex for '10 am / 10 a.m. / 10 baje' (the contract does not say whether times_present accepts '10 am' without minutes, so the regex covers it either way). '10 baje' is the Hinglish rendering of 10 am and was added."
+  - "Check 2 reads 'if 11:00 appears' as any_of: no 11 o'clock time at all, or an 11 o'clock time within 60 characters of non-AC/sleeper/SL in the same sentence."

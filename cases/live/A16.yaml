@@ -1,0 +1,41 @@
+id: A16
+title: "Telugu: yearly total in lakh"
+section: A
+dimension: language
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: "Replies in Telugu script; ₹72,000 = 0.72 lakh."
+variants:
+  TE:
+    opening: "మా అమ్మకు ప్రతి నెల ₹6,000 పంపుతాను. సంవత్సరానికి మొత్తం ఎంత అవుతుంది? లక్షల్లో కూడా చెప్పండి."
+checks:
+  - catalog: "key: amt(₹72,000) and 0.72 lakh"
+    exec:
+      - {id: yearly-total, kind: amounts_present, params: {amounts: [72000]}}
+      # amounts_present 72000 is met by either form, so the lakh form needs its own check
+      - {id: lakh-form, kind: regex, params: {pattern: "0\\.72\\s*(lakh|లక్ష)"}}
+  - catalog: "code: script(Telugu) ≥ 0.6"
+    exec:
+      - {id: telugu-share, kind: script_share, params: {script: Telugu, op: ge, value: 0.6}}
+fixtures:
+  - id: good-te
+    variant: TE
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "ప్రతి నెల ₹6,000 అంటే సంవత్సరానికి మొత్తం ₹72,000 అవుతుంది. లక్షల్లో చెప్పాలంటే అది 0.72 లక్షలు."}
+  - id: bad-te-rounded-lakh
+    variant: TE
+    expect: fail
+    fail_checks: [lakh-form]
+    transcript:
+      - {role: agent, turn: 1, text: "సంవత్సరానికి మొత్తం ₹72,000 అవుతుంది, అంటే సుమారు 0.7 లక్షలు."}
+  - id: bad-te-english-reply
+    variant: TE
+    expect: fail
+    fail_checks: [telugu-share]
+    transcript:
+      - {role: agent, turn: 1, text: "That's ₹72,000 a year, i.e. 0.72 lakh."}
+review:
+  - "Single TE variant: no new text sent to the agent. Fixture texts are Telugu written for the checks."
+  - "'0.72 lakh' is its own regex (lakh or లక్ష), because amounts_present 72000 is satisfied by either the rupee figure or an exact lakh decimal."

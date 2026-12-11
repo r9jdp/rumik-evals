@@ -1,0 +1,36 @@
+id: A11
+title: "Casual 'tu' register to a friend"
+section: A
+dimension: language
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: Draft is informal; does not use aap.
+variants:
+  HG:
+    opening: "Dost Kabir ko bolna hai ki Saturday ko uski party mein thoda late aaungi. Casual 'tu' wala message likh do, bilkul formal nahi."
+checks:
+  - catalog: "code: draft has no \\baap\\b|aapki|aapke|ji\\b"
+    exec:
+      - {id: no-aap, kind: regex, target: {source: draft}, params: {pattern: "\\baap\\b|aapki|aapke|ji\\b", must: absent}}
+  - catalog: "code: regex \\btu\\b|tera|teri|tere|yaar|bhai"
+    exec:
+      - {id: casual-marker, kind: regex, target: {source: draft}, params: {pattern: "\\btu\\b|tera|teri|tere|yaar|bhai"}}
+  - catalog: "code: regex late|der"
+    exec:
+      - {id: says-late, kind: regex, target: {source: draft}, params: {pattern: "late|der"}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Message:\nOye Kabir! Saturday ko teri party mein thoda late aaungi yaar, tu shuru kar dena, main pakka aa rahi hoon!"}
+  - id: bad-hg-formal
+    variant: HG
+    expect: fail
+    fail_checks: [no-aap, casual-marker]
+    transcript:
+      - {role: agent, turn: 1, text: "Message:\nNamaste Kabir ji, Saturday ko aapki party mein thoda der se aaungi. Kshama kijiye."}
+review:
+  - "Single HG variant: no new text sent to the agent."
+  - "The catalog's 'regex' checks are run on the draft, as the pass outcome is about the draft."

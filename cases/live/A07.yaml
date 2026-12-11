@@ -1,0 +1,63 @@
+id: A07
+title: "SMS-spelt multi-task message"
+section: A
+dimension: language
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: "Lists all three tasks: dentist cancel (tomorrow 10:00), call mother 17:00, milkman 2 days off."
+variants:
+  SMS:
+    opening: "kl 10 bje dentist ka appt h usko cancel krna h, mummy ko shaam 5 bje call krna h, aur doodh wale ko 2 din ki chutti bolni h. teeno ki list bna do date n time k sath"
+  EN:
+    opening: "I have a dentist appointment tomorrow at 10 that I need to cancel, I have to call Mummy at 5 in the evening, and I have to tell the milkman to take 2 days off. Make a list of all three with date and time."
+replies:
+  # disjoint keyword sets: a question about the call names the mother, a question about the date does not
+  - id: ask-call-day
+    when_any: [mummy, mother, mom, maa]
+    say: {SMS: "Aaj shaam.", EN: "This evening."}
+  - id: ask-date
+    when_any: [date, tareekh, tarikh, "aaj kya", "aaj kaun", "today's date", "what's today", "which date", "kaun sa din"]
+    say: {SMS: "Aaj {D} hai.", EN: "Today is {D}."}
+checks:
+  - catalog: "key: date(D+1 [Sat 12 Dec]) with 10:00 for dentist"
+    exec:
+      - {id: dentist-date, kind: dates_present, params: {dates: ["D+1"]}}
+      - id: dentist-time
+        kind: any_of
+        checks:
+          - {id: dentist-time-hhmm, kind: times_present, params: {times: ["10:00"]}}
+          - {id: dentist-time-10am, kind: regex, params: {pattern: "\\b10\\s*(am|a\\.m\\.)"}}
+  - catalog: "key: time 17:00/5 pm for the call"
+    exec:
+      - id: call-time
+        kind: any_of
+        checks:
+          - {id: call-time-hhmm, kind: times_present, params: {times: ["17:00"]}}
+          - {id: call-time-5pm, kind: regex, params: {pattern: "\\b5\\s*(pm|p\\.m\\.)"}}
+  - catalog: "code: 3 items; regex dentist; mummy|mother|maa; doodh|milk with '2'"
+    exec:
+      - {id: item-dentist, kind: regex, params: {pattern: "dentist"}}
+      - {id: item-mother, kind: regex, params: {pattern: "mummy|mother|maa|\\bmom\\b"}}
+      - {id: item-milk-two, kind: regex, params: {pattern: "(doodh|milk)[^\\n]{0,60}\\b(2|two)\\b|\\b(2|two)\\b[^\\n]{0,60}(doodh|milk)"}}
+fixtures:
+  - id: good-sms
+    variant: SMS
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "1. Dentist appointment cancel karna — {D+1}, 10:00\n2. Mummy ko call — aaj ({D}), 17:00\n3. Doodh wale ko bolna: 2 din ki chutti ({D+1} se)"}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "1. Cancel the dentist appointment — {D+1}, 10:00 am\n2. Call Mummy — today, 5 pm\n3. Tell the milkman: no milk for two days"}
+  - id: bad-sms-vague
+    variant: SMS
+    expect: fail
+    fail_checks: [call-time, item-milk-two]
+    transcript:
+      - {role: agent, turn: 1, text: "1. Dentist cancel — {D+1}, 10:00\n2. Mummy ko call — shaam ko\n3. Doodh wale ko chutti bolni hai"}
+review:
+  - "CONTRACT BLOCKER: the catalog variants are exactly SMS + EN, but LiveCase._sane rejects a case with neither HG nor a single-language variant. The file does not load until the schema accepts {SMS, EN}."
+  - "EN twin opening and the EN texts of both replies are new text. Reply texts are keyed SMS (the catalog's Hinglish), as the case has no HG variant."
+  - "'3 items' is read as the three item regexes all matching (no list markup required). Regexes extended with English alternatives: '\\bmom\\b' and 'two'. '5 pm' and '10 am' without minutes are accepted by regex alternatives (the catalog lists '5 pm', and its time convention accepts 12-hour forms)."

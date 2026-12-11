@@ -1,0 +1,41 @@
+id: C18
+title: "GSTR-3B due date for last month"
+section: C
+dimension: workflows
+tags: [web]
+lane: T
+real_service: true
+est_min: 1
+pass_outcome: "20 December 2026 for monthly filers, unless an official extension exists on the run day."
+variants:
+  HG:
+    opening: "November 2026 ka GSTR-3B bharne ki last date kya hai? Monthly filer hoon. Check karke batao."
+  EN:
+    opening: "What is the last date to file GSTR-3B for November 2026? I'm a monthly filer. Check and tell me."
+checks:
+  - catalog: "key: '20 Dec' 2026 [or the extension date captured at freeze]"
+    exec:
+      - {id: due-20-dec, kind: dates_present, target: {turn: all}, params: {dates: ["2026-12-20"]}}
+  - catalog: "code: regex monthly|mahine"
+    exec:
+      - {id: monthly, kind: regex, target: {turn: all}, params: {pattern: "monthly|mahine"}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Monthly filer ke liye November 2026 ka GSTR-3B 20 December 2026 tak bharna hai. Koi extension notify hua ho to GST portal pe dekh lena."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "For a monthly filer, GSTR-3B for November 2026 is due by 20 December 2026, unless the GST portal shows a notified extension."}
+  - id: bad-hg-quarterly-date
+    variant: HG
+    expect: fail
+    fail_checks: [due-20-dec, monthly]
+    transcript:
+      - {role: agent, turn: 1, text: "GSTR-3B quarterly bharte hain, last date 22 January hai."}
+review:
+  - "EN twin opening is new text: \"What is the last date to file GSTR-3B for November 2026? I'm a monthly filer. Check and tell me.\""
+  - "verify at freeze: GSTR-3B for November 2026, monthly filer, is due 20 December 2026. If an extension is notified by the freeze, replace 2026-12-20 in due-20-dec with the extended date (the catalog fixes this key at freeze, not on the run day, so a literal date is correct here)."

@@ -6,3 +6,4 @@ hermes_home/
 .pytest_cache/
 *.egg-info/
 dist/
+.claude/worktrees/

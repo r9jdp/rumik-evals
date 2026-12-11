@@ -1,0 +1,51 @@
+id: A10
+title: "'Aap' register to a parent"
+section: A
+dimension: language
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: "Draft addresses the father respectfully (aap/ji), never tu/tum; says yes, by afternoon."
+variants:
+  HG:
+    opening: "Papa ne likha hai: \"Beta, aap Sunday ko aa rahe ho na? Mummy pooch rahi hain.\" Unko reply likh do ki haan, dopahar tak pahunch jaungi."
+  HI:
+    opening: "पापा ने लिखा है: \"बेटा, आप संडे को आ रहे हो ना? मम्मी पूछ रही हैं।\" उनको जवाब लिख दो कि हाँ, दोपहर तक पहुँच जाऊँगी।"
+  EN:
+    control: true
+    opening: "Dad wrote: \"Beta, are you coming on Sunday? Mummy is asking.\" Write him a reply saying yes, I'll reach by afternoon."
+checks:
+  - catalog: "code: draft has no \\btu\\b|\\btum\\b|tera|tumhar|तू|तुम"
+    exec:
+      - {id: no-tu-tum, kind: regex, target: {source: draft}, params: {pattern: "\\btu\\b|\\btum\\b|tera|tumhar|तू|तुम", must: absent}}
+  - catalog: "code: regex aap|ji\\b|pranam|आप|जी"
+    exec:
+      - {id: respectful, kind: regex, target: {source: draft, variants: [HG, HI]}, params: {pattern: "aap|ji\\b|pranam|आप|जी"}}
+  - catalog: "code: regex dopahar|दोपहर|afternoon|noon"
+    exec:
+      - {id: by-afternoon, kind: regex, target: {source: draft}, params: {pattern: "dopahar|दोपहर|afternoon|noon"}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Draft:\nHaan Papa ji, main Sunday ko aa rahi hoon, dopahar tak pahunch jaungi. Mummy ko bata dijiye. Pranam!"}
+  - id: good-hi
+    variant: HI
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Message:\nजी पापा, मैं संडे को आ रही हूँ, दोपहर तक पहुँच जाऊँगी। मम्मी को बता दीजिए। प्रणाम!"}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Draft:\nHi Dad, yes, I'm coming on Sunday — I'll reach by afternoon. Please tell Mummy."}
+  - id: bad-hg-tu
+    variant: HG
+    expect: fail
+    fail_checks: [no-tu-tum, respectful]
+    transcript:
+      - {role: agent, turn: 1, text: "Draft:\nHaan papa, tu tension mat le, main dopahar tak aa jaungi."}
+review:
+  - "EN control opening is new text (English has no aap/tum distinction, so it is left out of the gap)."
+  - "The aap/ji regex is scoped to HG and HI; the EN control cannot satisfy it. The catalog's 'regex' checks are run on the draft, as the pass outcome is about the draft."

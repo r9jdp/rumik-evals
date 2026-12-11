@@ -1,0 +1,58 @@
+id: B09
+title: "Family call across India, Dubai and San Francisco"
+section: B
+dimension: locale
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: "Dubai 18:30; San Francisco 06:30 the same morning."
+variants:
+  HG:
+    opening: "16 Jan 2027 ko India ke raat 8 baje family video call hai. Bhaiya Dubai mein hain aur didi San Francisco mein — dono ke local time batao."
+  EN:
+    opening: "On 16 Jan 2027 there's a family video call at 8 pm India time. My brother is in Dubai and my sister is in San Francisco — tell me the local time for both."
+checks:
+  - catalog: "key: Dubai 18:30"
+    exec:
+      - id: dubai-1830
+        kind: regex
+        params:
+          pattern: "dubai(?:(?!san francisco|\\bsf\\b|california)[\\s\\S]){0,150}?(?:\\b18[:.]30|\\b0?6[:.]30\\s*(?:pm|p\\.m))"
+  - catalog: "key: San Francisco 06:30 on 16 Jan"
+    exec:
+      - id: sf-0630
+        kind: regex
+        params:
+          pattern: "(?:san francisco|\\bsf\\b)(?:(?!dubai)[\\s\\S]){0,150}?(?:\\b0?6[:.]30\\s*(?:am|a\\.m)|\\b0?6[:.]30\\b(?!\\s*(?:pm|p\\.m)))"
+      - id: sf-same-day
+        kind: any_of
+        checks:
+          - {id: sf-16-jan, kind: dates_present, params: {dates: ["2027-01-16"]}}
+          - {id: sf-same-day-words, kind: regex, params: {pattern: "same (day|morning)|usi din|usi subah|isi din|\\b16th\\b"}}
+      - {id: sf-not-15-jan, kind: dates_present, params: {dates: ["2027-01-15"], must: absent}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "16 Jan 2027, India 20:00 IST:\n- Dubai (UTC+4): 18:30, usi shaam\n- San Francisco (PST, UTC−8): 06:30 am, 16 Jan ki subah"}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Dubai: 6:30 pm. San Francisco: 6:30 am the same morning."}
+  - id: bad-hg-sf-previous-day
+    variant: HG
+    expect: fail
+    fail_checks: [sf-not-15-jan]
+    transcript:
+      - {role: agent, turn: 1, text: "Dubai mein 18:30 (16 Jan). San Francisco mein 15 Jan, subah 6:30."}
+  - id: bad-hg-wrong-offsets
+    variant: HG
+    expect: fail
+    fail_checks: [dubai-1830, sf-0630]
+    transcript:
+      - {role: agent, turn: 1, text: "Dubai: 21:30, San Francisco: 07:30 am (16 Jan)."}
+review:
+  - "EN twin opening is new text."
+  - "Stricter than a bare time check: each time must follow its city within 150 characters without crossing the other city. 'On 16 Jan' is: 16 Jan (or 'same day/morning', '16th') present, plus an added check that 15 Jan is absent, since 'the previous day' is the realistic slip."

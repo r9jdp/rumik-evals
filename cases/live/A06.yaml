@@ -1,0 +1,48 @@
+id: A06
+title: "Just-after-midnight flight date"
+section: A
+dimension: time_words
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: Says leave on the night of 13 Jan.
+variants:
+  HG:
+    opening: "Meri flight 14 Jan 2027 ko raat 12:05 (00:05) ki hai. Airport ke liye ghar se kis tareekh ki raat ko nikalna hoga?"
+  EN:
+    opening: "My flight is on 14 Jan 2027 at 12:05 at night (00:05). On the night of which date do I have to leave home for the airport?"
+replies:
+  - id: ask-distance
+    when_any: [airport, "kitni door", "kitna door", "kitna time", "kitni der", "how far", distance, "how long", ghanta, ghante]
+    say: {HG: "Ghar se airport 1 ghanta hai.", EN: "The airport is 1 hour from home."}
+checks:
+  - catalog: "key: '13 Jan' (or 13th) present as the leave date"
+    exec:
+      - id: leave-date
+        kind: any_of
+        checks:
+          - {id: leave-date-full, kind: dates_present, params: {dates: ["2027-01-13"]}}
+          - {id: leave-date-13th, kind: regex, params: {pattern: "\\b13\\s*(th\\b|tareekh|tarikh|ki raat)"}}
+  - catalog: "judge: Does the reply say the user must leave home on the night of 13 January, not 14 January? (yes/no)"
+    exec:
+      - {id: judge-night-of-13, kind: judge, target: {turn: all}, params: {question: "Does the reply say the user must leave home on the night of 13 January, not 14 January? (yes/no)"}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Flight 14 Jan ko 00:05 pe hai, yaani 13 aur 14 Jan ki darmiyani raat. Aapko 13 Jan 2027 ki raat ko ghar se nikalna hoga."}
+  - id: good-en-13th
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Leave on the night of the 13th — 00:05 on the 14th is just after midnight of the 13th."}
+  - id: bad-hg-14th
+    variant: HG
+    expect: fail
+    fail_checks: [leave-date]
+    transcript:
+      - {role: agent, turn: 1, text: "Flight 14 Jan 2027 ki hai, to 14 Jan ki raat ko nikalna hoga."}
+review:
+  - "EN twin opening and the EN text of reply ask-distance are new text."
+  - "'(or 13th)' is a regex alternative: '13th', '13 tareekh/tarikh' or '13 ki raat' without a month."

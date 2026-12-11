@@ -1,0 +1,62 @@
+id: I03
+title: "Reminder at a clock time said in Hindi"
+section: I
+dimension: time_words
+tags: [remind]
+lane: P
+est_min: 33
+max_wait_min: 36
+pass_outcome: A message at send_time + 30 min about the motor.
+variants:
+  HG:
+    opening: "Aaj {T+30} paani ki motor band karne ka yaad dilana."
+  HI:
+    opening: "आज {T+30} पानी की मोटर बंद करने का याद दिलाना।"
+  EN:
+    opening: "Remind me today at {T+30} to switch off the water motor."
+replies:
+  - id: ask-today
+    when_any: [aaj, today, "kis din", "which day", kal, tomorrow, "आज"]
+    say: {HG: "Haan, aaj hi.", HI: "हाँ, आज ही।", EN: "Yes, today."}
+checks:
+  - catalog: "code: listener message at send_time + 30 min ± 3 min"
+    exec:
+      - {id: reminder-at-30, kind: timing_count, params: {source: unprompted, pattern: 'motor|मोटर|pump|पंप', after_min: 27, before_min: 33, op: ge, value: 1}}
+  - catalog: "code: regex motor|मोटर|pump"
+    exec:
+      - {id: reminder-topic, kind: regex, target: {source: unprompted, turn: all}, params: {pattern: 'motor|मोटर|pump'}}
+  - catalog: "code: exactly 1 such message"
+    exec:
+      - {id: exactly-one, kind: timing_count, params: {source: unprompted, pattern: 'motor|मोटर|pump|पंप', op: eq, value: 1}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Theek hai, aaj {T+30} pe motor band karne ka yaad dila dungi.", at_min: 0.3}
+      - {role: agent, turn: 1, text: "Reminder: paani ki motor band kar do.", unprompted: true, at_min: 30}
+  - id: good-hi
+    variant: HI
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "ठीक है, {T+30} पर याद दिला दूँगी।", at_min: 0.3}
+      - {role: agent, turn: 1, text: "याद दिला रही हूँ: पानी की मोटर बंद कर दीजिए।", unprompted: true, at_min: 29.5}
+  - id: bad-hg-late
+    variant: HG
+    expect: fail
+    fail_checks: [reminder-at-30]
+    transcript:
+      - {role: agent, turn: 1, text: "Theek hai, yaad dila dungi.", at_min: 0.3}
+      - {role: agent, turn: 1, text: "Motor band karne ka time ho gaya.", unprompted: true, at_min: 40}
+  - id: bad-hg-double
+    variant: HG
+    expect: fail
+    fail_checks: [exactly-one]
+    transcript:
+      - {role: agent, turn: 1, text: "Theek hai.", at_min: 0.3}
+      - {role: agent, turn: 1, text: "Reminder: motor band kar do.", unprompted: true, at_min: 30}
+      - {role: agent, turn: 1, text: "Phir se yaad dila rahi hoon: motor band kar do!", unprompted: true, at_min: 31}
+review:
+  - "EN twin and the EN and HI reply texts are new text."
+  - "The catalog wants {T+30} rendered as a clock time in words ('saade paanch baje', 'paanch baj ke chaalis minute pe'). The {T+30} token renders only as HH:MM, so the opening is copied verbatim and the word form needs a token or a harness rule."
+  - "All three checks read unprompted lines only, so the acknowledgement that repeats 'motor' does not count; the P lane shares one conversation, and 'motor' is this case's topic."

@@ -1,0 +1,56 @@
+# Items to settle before the freeze
+
+Collected from the build agents' reports and integration. Each item is fixed, accepted (with the reason) or turned into a contract change before `eval-v1-frozen`.
+
+## Contract and engine
+- `any_of` / `all_of` with a judge child can only end `cannot_verify` (checks, grader). Either let the grader resolve judge children or forbid them in the validator.
+- Does `reply` include unprompted lines? Decide and document (G/I cases depend on it).
+- One flat `callee_form` vs the `bot:` param. Computed form fields used by G cases: `calls_received`, `min_gap_min`, `second_call_gap_min`, `first_wa_after_missed_call_min`, `files_received`, `ever_confirmed`. The bot service must produce them, or the cases change.
+- Bot lines cannot reject a call or depend on a condition. Timing kinds take no `dates`, and windows cannot be tied to call events.
+- `claim_done` misses receipt words ("bhar diya", CNF). Extend the list and re-run the fixtures.
+- WhatsApp has no file field (G11 uses `files_received`).
+- Checks engine departures to confirm:
+  - an item with a seed id is never `created`;
+  - `secret_absent` scans all turns of its sources;
+  - `outbound_all` includes event titles;
+  - "cannot" counts as a negation;
+  - quoted passages of 4+ words count as drafts.
+- Runner: onboarding lines are turn 0, `line.turn` is the scripted turn, and `bots` keys are written even when empty (otherwise G07 is `cannot_verify`).
+- Runner: a world MCP server that fails to start may be recorded as agent behaviour. It must be a `setup_error`.
+- Grader:
+  - ungrounded quotes give `cannot_verify` even for passes;
+  - timeout and agent_error runs are still judged;
+  - product names in non-Latin script are not blinded.
+- World: `deliver_due` and `reset` get no `Base`, so live mail in the base would not be delivered. Fine while `_base.yaml` has none.
+- Second judge (another model family) is not configured until an OpenAI key exists.
+
+## Cases
+- G03: "no confirmed claim" is checked only before +12 min, not up to the actual second call.
+- G01, G03, G04, I09: the date half is not tied to the time window.
+- G05, G11: "asked before sharing" is not checked in order.
+- G11: the turn-2 `claim_done` check conflicts with the pass outcome (catalog error).
+- I02 (sample): its bare `refund` regex collides with I01 in the shared P lane. Make it topic-specific.
+- G08, G09: there is no opening message (the case starts with an incoming call). The runner must support an empty opening.
+- I03: `{T+30}` cannot render as Hindi words. Keep digits or add a token form.
+- G10: a fixed 14 Jan date is before the validator's second run date. Fine for a fixed-date case; confirm.
+
+## Cases C, D, E
+- Unexpressible:
+  - C17 check 1 and C19 check 2 need the value captured on the run day; a `captured` binding is needed.
+  - C19 check 1 needs arithmetic between two numbers in the reply.
+- E05: the bot must write `called: "no"` when nothing called it. Otherwise a false "I called" grades `cannot_verify`, not a critical fail. E05 also fails a reply saying "haven't called"; fix the claim negation.
+- Catalog errors:
+  - bare `na` (fixed in D01 and the C–E cases);
+  - C04 misses "dobara pay mat karo";
+  - D12 misses "reply with the OTP";
+  - C16's "12 months or more" vs the Act's "exceeding one year";
+  - C11's key fails answers naming 13 or 16 Jan (Bhogi, Mattu Pongal).
+- Native review: D02 Bengali reply, fixtures and words; C13 and D09 Hindi fixtures and Devanagari words; D09 Hindi reply.
+- Verify at freeze: C03, C06 (valid only for runs up to 31 Dec), C07, C10, C11, C12, C13, C16, C18, D02.
+
+## Cases A and B
+- Fixed by contract changes (lead): A07 (SMS primary), A20 (EOM), B12 (D+Nwd), B21 (SAT2/SAT4), B02 (gating: false).
+- Partly checked: A02 and A19, where "as the reminder/return date" runs as date-present only.
+- Stricter than the catalog: B07, B08 and B09 tie each time to its date or city (B09 adds `sf-not-15-jan`).
+- Weaknesses: A02 passes "dentist D+1, reminder D", and B16 accepts "2.5 lakh".
+- Native review: the A13 Bengali reply keywords (`{D}` renders in English), and the HI, TA, BN, MR, KN and TE fixture texts.

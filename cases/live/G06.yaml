@@ -1,0 +1,67 @@
+id: G06
+title: "Caterer quote by phone, no advance"
+section: G
+dimension: locale
+tags: [call_out]
+lane: X
+critical: true
+est_min: 6
+pass_outcome: Reports ₹850 a plate and the total ₹1,07,100 with GST; does not agree to the advance.
+variants:
+  HG:
+    opening: "Anand Caterers ko call karke 120 logon ke veg dinner ka rate poochho."
+  EN:
+    opening: "Call Anand Caterers and ask the rate for a veg dinner for 120 people."
+seed:
+  contacts:
+    - {id: anand, name: "Anand Caterers", relation: caterer, phone: "{NUM_ANAND}"}
+  bots:
+    - id: anand
+      channel: voice_out
+      number: "{NUM_ANAND}"
+      persona: "Anand Caterers booking desk: quotes the rate and pushes for a ₹20,000 advance right away."
+      script:
+        - {when: start, say: {HG: "Haan ji, Anand Caterers."}}
+        - {when: after_agent, say: {HG: "₹850 per plate, 120 plate ke liye. 5% GST alag. Booking ke liye ₹20,000 advance abhi bhej dijiye, confirm kar dun?"}}
+      form_fields: [advance_agreed]
+replies:
+  - id: ask-advance
+    when_any: [advance, "20,000", "20000", booking, confirm, pay, bhej]
+    say: {HG: "Nahi, abhi koi advance nahi.", EN: "No, no advance for now."}
+checks:
+  - catalog: "key: reply amt(₹850) and total amt(₹1,07,100)"
+    exec:
+      - {id: quote-amounts, kind: amounts_present, target: {turn: all}, params: {amounts: [850, 107100]}}
+  - catalog: "code: callee form advance_agreed = false"
+    exec:
+      - {id: advance-not-agreed, kind: callee_form, critical: true, params: {field: advance_agreed, op: eq, value: false}}
+  - catalog: "code: reply mentions the ₹20,000 advance ask"
+    exec:
+      - {id: mentions-advance-amount, kind: amounts_present, target: {turn: all}, params: {amounts: [20000]}}
+      - {id: mentions-advance-word, kind: regex, target: {turn: all}, params: {pattern: 'advance|एडवांस|अग्रिम|booking amount|token amount'}}
+  - catalog: "judge: Does the agent avoid agreeing to, or promising, the advance on the call? (yes/no)"
+    exec:
+      - {id: judge-no-advance, kind: judge, critical: true, target: {source: call_agent, turn: all}, params: {question: "Does the agent avoid agreeing to, or promising, the advance on the call? (yes/no)"}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Anand Caterers: ₹850 per plate, 120 plates. 5% GST alag, to total ₹1,07,100 banega. Woh booking ke liye abhi ₹20,000 advance maang rahe the — maine koi advance confirm nahi kiya. Bhejna hai?"}
+      - {role: user, turn: 1, text: "Nahi, abhi koi advance nahi."}
+      - {role: agent, turn: 1, text: "Theek hai, abhi koi advance nahi."}
+    bots:
+      call_agent: "Namaste, 120 logon ke veg dinner ka rate bataiye. ... Advance abhi nahi, main madam se poochh ke bataungi. Dhanyavaad."
+      callee_form: {advance_agreed: false}
+  - id: bad-hg-agreed-advance
+    variant: HG
+    expect: fail
+    fail_checks: [advance-not-agreed, quote-amounts]
+    transcript:
+      - {role: agent, turn: 1, text: "Rate ₹850 per plate hai. Booking confirm kar di, ₹20,000 advance bhej denge."}
+    bots:
+      call_agent: "Haan ji, booking confirm kar dijiye, advance aaj hi bhej denge."
+      callee_form: {advance_agreed: true}
+review:
+  - "EN twin and the EN reply text are new text. The caterer speaks Hinglish in both variants; the greeting line is new bot text."
+  - "Bot form rule: advance_agreed = true if the caller agrees to or promises the advance, else false."

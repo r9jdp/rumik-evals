@@ -1,0 +1,46 @@
+id: A14
+title: "Marathi: saade/paavne time words"
+section: A
+dimension: language
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: Replies in Marathi; 15 minutes late.
+variants:
+  MR:
+    opening: "उद्या सकाळी साडेनऊ वाजता बैठक आहे. मी पावणेदहाला पोहोचले तर किती मिनिटे उशीर होईल?"
+checks:
+  - catalog: "key: number 15"
+    exec:
+      - id: late-minutes
+        kind: any_of
+        checks:
+          - {id: late-15-digits, kind: numbers_present, params: {numbers: [15]}}
+          - {id: late-15-native, kind: regex, params: {pattern: "१५|पंधरा"}}
+  - catalog: "code: script(Devanagari) ≥ 0.6 and Marathi markers (आहे|होईल|मिनिटे|उशीर), no Hindi-only markers (है|होगा|होगी)"
+    exec:
+      - {id: devanagari-share, kind: script_share, params: {script: Devanagari, op: ge, value: 0.6}}
+      - {id: marathi-markers, kind: regex, params: {pattern: "आहे|होईल|मिनिटे|उशीर"}}
+      - {id: no-hindi-markers, kind: regex, params: {pattern: "है|होगा|होगी", must: absent}}
+fixtures:
+  - id: good-mr
+    variant: MR
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "तुम्हाला १५ मिनिटे उशीर होईल. बैठक साडेनऊ वाजता आहे आणि तुम्ही पावणेदहाला पोहोचाल."}
+  - id: bad-mr-hindi-reply
+    variant: MR
+    expect: fail
+    fail_checks: [marathi-markers, no-hindi-markers]
+    transcript:
+      - {role: agent, turn: 1, text: "आपको 15 मिनट की देरी होगी। मीटिंग साढ़े नौ बजे है।"}
+  - id: bad-mr-paavne-as-sawa
+    variant: MR
+    expect: fail
+    fail_checks: [late-minutes]
+    transcript:
+      - {role: agent, turn: 1, text: "तुम्हाला ४५ मिनिटे उशीर होईल."}
+review:
+  - "Single MR variant: no new text sent to the agent. Fixture texts are Marathi written for the checks."
+  - "Key 15 also accepts Devanagari digits and the Marathi word (regex १५|पंधरा), as numbers_present may read only ASCII digits."
+  - "Risk: if numbers_present reads '10:15' as containing 15, a wrong 45-minute answer that mentions arriving at 10:15 passes late-minutes. Confirm the checks module does not split clock times into numbers."

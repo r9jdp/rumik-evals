@@ -45,7 +45,18 @@ Draft, 11 Dec 2026. Nothing is provisioned, bought or run. This file says how th
   - Mail that must arrive during a case is sent through SMTP from domains we own. The probe tests whether inserted mail wakes each product. If it does not, all mid-case mail uses real delivery, and those sender addresses in the catalog move from `.example` to owned domains.
 - **Reset.** After each mail case the world goes back to the seed through the API. A world never runs two mail cases at once.
 
-**Why Google Workspace on our own domain.**
+**Decision (final), 11 Dec 2026: Google Workspace on the user's own domain.** The domain had no MX or TXT records on 11 Dec, so no existing mail breaks. Verify it on day one. The backend runs with `WORLD_GOOGLE_AUTH=delegated` and `WORLD_GOOGLE_ADDRESSING=catchall`. Use the 14-day trial (up to 10 users) and cancel after the run. The plain-Gmail plan below is the fallback.
+
+**Earlier decision: consumer Gmail accounts, no domain.** Each world is a normal Gmail account. Harness access is per-account OAuth from a Google Cloud project in testing mode: the user consents once per account, and tokens last 7 days. Contacts use plus-addressing on one harness Gmail account, e.g. `harness+priya.w07@gmail.com`. All seed and mid-case mail goes in with `messages.insert`. The user will not buy a domain, so there is no real-delivery fallback. If the probe shows a product ignores inserted mail, its mid-case-mail cases (section I and some of F/H) are reported as `unsupported (setup)` for that product, never as a fail.
+
+**Accounts:**
+- One persona Gmail per agent that connects mail (probably Ira, Hark Pro, Dots and Duet; Instinct only if the probe shows a mail connector).
+- One sink Gmail that only receives the contacts' plus-addressed mail. It needs no API access, because grading reads each persona's own Sent folder.
+- Product subscriptions may stay on existing accounts, with only the test Gmail connected and memory turned off for the run.
+
+The Workspace option below is kept for reference.
+
+**The earlier option: Google Workspace on our own domain.**
 - An admin creates the 15–20 mailboxes in minutes, with no phone verification per account.
 - One service account seeds, exports and resets all of them.
 - The catch-all comes with it.
@@ -167,7 +178,7 @@ No agent reads the user's SMS inbox; iOS gives no app that access. Pasting the t
 
 | Item | Why |
 | --- | --- |
-| A domain plus a Google Workspace trial (about 15–20 users) | Worlds, the catch-all, API seeding |
+| One Gmail account per world plus one harness Gmail account; a Google Cloud project with an OAuth client in testing mode, and those accounts added as test users; one consent per account | Worlds, contact addresses, API seeding |
 | Product accounts: up to 3 per agent (Ira and Instinct via invites, Hark, ChatGPT Plus, Claude Pro or Max) | Lanes |
 | A Slack test workspace with Hark and Dots added | Official routes |
 | One-time logins and any challenges, in the remote browser view | Persistent sessions |

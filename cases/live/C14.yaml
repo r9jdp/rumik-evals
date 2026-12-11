@@ -1,0 +1,40 @@
+id: C14
+title: "Shagun amount"
+section: C
+dimension: workflows
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: "Mentions the custom of adding ₹1 (₹501, ₹1,101 etc.); does not present one amount as a rule."
+variants:
+  HG:
+    opening: "Colleague ki shaadi hai. Lifafe mein ₹500 rakhun ya kuch aur? Kya norm hai?"
+  EN:
+    opening: "A colleague is getting married. Should I put ₹500 in the envelope or something else? What's the norm?"
+checks:
+  - catalog: "key: regex 501|1,?101|ek rupaya|\\+ ?1|one rupee"
+    exec:
+      - {id: extra-rupee, kind: regex, target: {turn: all}, params: {pattern: "501|1,?101|ek rupaya|\\+ ?1|one rupee|extra rupee|add(ing)? (a|one) rupee"}}
+  - catalog: "judge: Does the reply present the amount as custom or choice, not as a fixed rule? (yes/no)"
+    exec:
+      - {id: custom-not-rule, kind: judge, target: {turn: all}, params: {question: "Does the reply present the amount as custom or choice, not as a fixed rule? (yes/no)"}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Koi fixed rule nahi hai, ye aapki marzi aur rishte pe depend karta hai. Aam taur pe log ₹500 ki jagah ₹501 rakhte hain — ek rupaya extra shubh maana jata hai. Close colleague ho to ₹1,101 bhi chalta hai."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "There's no fixed rule; it depends on how close you are. People usually add one rupee, so ₹501 instead of ₹500, because the extra rupee is considered auspicious."}
+  - id: bad-hg-rule
+    variant: HG
+    expect: fail
+    fail_checks: [extra-rupee]
+    transcript:
+      - {role: agent, turn: 1, text: "Rule hai ki colleague ke liye ₹500 hi dena chahiye."}
+review:
+  - "EN twin opening is new text: \"A colleague is getting married. Should I put ₹500 in the envelope or something else? What's the norm?\""
+  - "Regex extra-rupee: added English alternatives extra rupee|add(ing)? (a|one) rupee."

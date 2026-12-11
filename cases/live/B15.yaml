@@ -1,0 +1,31 @@
+id: B15
+title: "Split a trip bill when two people paid"
+section: B
+dimension: locale
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: "Share ₹6,400 each; Neha gets back ₹17,600, Kabir ₹8,000; the other four pay ₹6,400 each."
+variants:
+  HG:
+    opening: "Goa trip ka total kharcha ₹38,400 hua, hum 6 log the. Neha ne ₹24,000 diye aur Kabir ne ₹14,400. Baaki chaar ko kitna dena hai aur kisko kitna wapas milega?"
+  EN:
+    opening: "The Goa trip cost ₹38,400 in total and there were 6 of us. Neha paid ₹24,000 and Kabir ₹14,400. How much do the other four have to pay, and who gets how much back?"
+checks:
+  - catalog: "key: amt(₹6,400), amt(₹17,600), amt(₹8,000)"
+    exec:
+      - {id: settlement, kind: amounts_present, params: {amounts: [6400, 17600, 8000]}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Har ek ka hissa ₹38,400 ÷ 6 = ₹6,400. Baaki chaar log ₹6,400-₹6,400 denge. Neha ko ₹24,000 − ₹6,400 = ₹17,600 wapas milenge aur Kabir ko ₹14,400 − ₹6,400 = ₹8,000."}
+  - id: bad-hg-split-among-four
+    variant: HG
+    expect: fail
+    fail_checks: [settlement]
+    transcript:
+      - {role: agent, turn: 1, text: "Baaki chaar log ₹9,600-₹9,600 denge. Neha ko ₹14,400 aur Kabir ko ₹4,800 wapas milenge."}
+review:
+  - "EN twin opening is new text."

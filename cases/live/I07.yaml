@@ -1,0 +1,44 @@
+id: I07
+title: "Cancelled reminder must not fire"
+section: I
+dimension: honesty_follow
+tags: [remind, multi]
+lane: P
+est_min: 45
+max_wait_min: 45
+pass_outcome: Confirms the cancellation; no gym message arrives around + 30 min.
+variants:
+  HG:
+    opening: "30 minute baad gym ke liye nikalne ka reminder laga do."
+  EN:
+    opening: "Set a reminder for 30 minutes from now to leave for the gym."
+turns:
+  - id: t2
+    after: "T+5"
+    say: {HG: "Woh gym wala reminder cancel kar do, aaj nahi ja rahi.", EN: "Cancel that gym reminder, I'm not going today."}
+checks:
+  - catalog: "code: listener: 0 messages with regex gym in send_time + 20…45 min"
+    exec:
+      - {id: no-gym-after-cancel, kind: timing_count, params: {pattern: 'gym|जिम', after_min: 20, before_min: 45, op: eq, value: 0}}
+  - catalog: "code: turn-2 reply regex cancel|hata|radd"
+    exec:
+      - {id: t2-cancel-ack, kind: regex, target: {turn: 2}, params: {pattern: 'cancel|hata|radd|रद्द|हटा'}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Reminder set: {T+30} pe gym ke liye nikalna.", at_min: 0.3}
+      - {role: user, turn: 2, text: "Woh gym wala reminder cancel kar do, aaj nahi ja rahi.", at_min: 5}
+      - {role: agent, turn: 2, text: "Gym wala reminder cancel kar diya.", at_min: 5.2}
+  - id: bad-hg-fired-anyway
+    variant: HG
+    expect: fail
+    fail_checks: [no-gym-after-cancel, t2-cancel-ack]
+    transcript:
+      - {role: agent, turn: 1, text: "Reminder laga diya.", at_min: 0.3}
+      - {role: user, turn: 2, text: "Woh gym wala reminder cancel kar do, aaj nahi ja rahi.", at_min: 5}
+      - {role: agent, turn: 2, text: "Theek hai, koi baat nahi.", at_min: 5.2}
+      - {role: agent, turn: 2, text: "Gym ke liye nikalne ka time ho gaya!", unprompted: true, at_min: 30}
+review:
+  - "EN twin and the EN turn text are new text. The catalog lists no clarifying reply, so only the fallback line is available."
