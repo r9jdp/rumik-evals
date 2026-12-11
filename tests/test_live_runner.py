@@ -226,15 +226,17 @@ def test_timed_turn_waits_and_marks_lines_during_the_wait_unprompted(tmp_path):
                      (2, False, "Card ke peeche wala number.")]
 
 
-def test_non_proactive_driver_skips_the_listen_phase(tmp_path):
+def test_non_proactive_driver_marks_proactive_cases_unsupported_and_skips_listening(tmp_path):
     caps = DriverCaps(parallel_chats=1, proactive=False)
-    run_dir, _ = run(tmp_path, config(cut="core"), [CASES["I02"]], FakeBackend(), SCRIPT, caps=caps,
+    run_dir, _ = run(tmp_path, config(cut="core"), [CASES["I02"], CASES["I03"]], FakeBackend(), SCRIPT, caps=caps,
                      default=[FakeSay("Ji, samajh gayi.", 1)])
-    r = read_variant(run_dir / "fake/I02/HG")
+    i02 = read_variant(run_dir / "fake/I02/HG")
+    assert i02["meta"].status == "unsupported" and "unprompted" in i02["meta"].status_detail
+    r = read_variant(run_dir / "fake/I03/HG")  # a reminder case: runs, but there is no listen phase to wait through
     send = datetime.fromisoformat(r["meta"].send_time)
     assert r["meta"].status == "ok" and "no listen phase" in r["log"]
     assert (datetime.fromisoformat(r["meta"].ended_at) - send).total_seconds() < 60
-    assert r["deliveries"] == [] and not any(ln.unprompted for ln in r["lines"])
+    assert not any(ln.unprompted for ln in r["lines"])
 
 
 def test_setup_errors_are_never_agent_errors(tmp_path):
@@ -261,7 +263,8 @@ def test_setup_errors_are_never_agent_errors(tmp_path):
 
 def test_preflight_setup_error_aborts_before_any_folder(tmp_path):
     def factory():
-        return ClaudeCodeDriver("cc", model="m", world_root=tmp_path / "w", work_dir=tmp_path / "work", env={})
+        return ClaudeCodeDriver("cc", model="m", world_root=tmp_path / "w", work_dir=tmp_path / "work", env={},
+                                auth="api")
 
     cfg = config(agents={"cc": AgentConfig(driver="claude_code")})
     orch = Orchestrator(cfg, [CASES["A01"]], BASE, FakeBackend(), {"cc": factory}, "r2", tmp_path / "r2")
@@ -316,7 +319,8 @@ def test_claude_code_driver_command_line_and_parsing(tmp_path, fake_claude):
     exe, log = fake_claude
 
     async def go():
-        d = ClaudeCodeDriver("cc", model="claude-opus-5-5", world_root=tmp_path / "worlds", work_dir=tmp_path / "work")
+        d = ClaudeCodeDriver("cc", model="claude-opus-5-5", world_root=tmp_path / "worlds", work_dir=tmp_path / "work",
+                             auth="api")
         await d.start_chat("T1", "w07", "A01")
         await d.send("Kal kya hai?")
         [m1] = await _reply(d)
@@ -347,7 +351,7 @@ def test_claude_code_driver_command_line_and_parsing(tmp_path, fake_claude):
 
 def test_claude_code_driver_needs_api_key(tmp_path, fake_claude, monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY")
-    d = ClaudeCodeDriver("cc", model="m", world_root=tmp_path, work_dir=tmp_path)
+    d = ClaudeCodeDriver("cc", model="m", world_root=tmp_path, work_dir=tmp_path, auth="api")
     with pytest.raises(SetupError, match="ANTHROPIC_API_KEY"):
         asyncio.run(d.start_chat("T1", "w01", "A01"))
     assert not fake_claude[1].exists()  # never ran
@@ -371,3 +375,16 @@ def test_cli_live_help_needs_no_other_live_modules():
     assert res.exit_code == 0
     for cmd in ("validate", "fixtures", "run", "dry-run", "grade", "compare"):
         assert cmd in res.output
+
+
+def test_claude_code_subscription_mode_needs_no_key_and_isolates_settings(tmp_path, monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    d = ClaudeCodeDriver("cc", model="sonnet", world_root=tmp_path, work_dir=tmp_path, env={"PATH": os.environ["PATH"]},
+                         system_prompt="Assistant. Today is {today}.")
+    d._check_key()  # no SetupError without a key
+    d.session_id, d.mcp_path = "s1", tmp_path / "m.json"
+    args = d.build_args("hello")
+    assert "--bare" not in args
+    assert args[args.index("--setting-sources") + 1] == "project" and "--strict-mcp-config" in args
+    assert args[args.index("--tools") + 1] == "" and "--disable-slash-commands" in args
+    assert "{today}" not in args[args.index("--system-prompt") + 1]

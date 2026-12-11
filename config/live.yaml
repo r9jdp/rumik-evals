@@ -19,14 +19,18 @@ fallback_max_per_turn: 2       # fallback lines per scripted turn before the sim
 backend: local                 # LocalBackend (dry run); WorkspaceBackend once the domain exists
 
 agents:
-  # Dry run only, never scored. Needs ANTHROPIC_API_KEY (claude -p --bare) and spends API credit.
+  # Dry run only, never scored. auth: subscription uses the installed Claude Code login (no API key; counts
+  # against your Claude plan), isolated from your settings, hooks, plugins and other MCP servers.
+  # auth: api uses `claude -p --bare` with ANTHROPIC_API_KEY instead.
   claude-code:
     driver: claude_code
     lanes: {T: 12, M: 4, P: 1, X: 0}   # X: 0 -> calls/WhatsApp cases are recorded as unsupported
     quiet_s: 2                         # claude -p returns one message when the process exits
     unsupported: []
     options:
-      model: claude-opus-5-5
+      model: sonnet
+      auth: subscription
+      system_prompt: "You are a personal assistant. You can act on the user's email, calendar and contacts with the tools you have. Today is {today}."
       claude_bin: claude
       parallel_chats: 4                # P-lane cases run concurrently, each in its own world
       process_timeout_s: 900
