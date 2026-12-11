@@ -116,6 +116,28 @@ class ClaudeCodeDriver:
             "type": "stdio", "command": self.python,
             "args": ["-m", MCP_SERVER_MODULE, "--root", str(self.world_root), "--world", world_id]}}}
 
+    async def _mcp_selfcheck(self, world_id: str, timeout_s: float = 60) -> None:
+        """Start the world MCP server once and list its tools, so a broken world or server is a setup error,
+        never something the agent is graded on (claude -p carries on silently without a failed MCP server)."""
+        from mcp import ClientSession, StdioServerParameters
+        from mcp.client.stdio import stdio_client
+
+        srv = self.mcp_config(world_id)["mcpServers"]["world"]
+        params = StdioServerParameters(command=srv["command"], args=srv["args"], env=self.env)
+
+        async def _list() -> int:
+            async with stdio_client(params) as (r, w), ClientSession(r, w) as sess:
+                await sess.initialize()
+                return len((await sess.list_tools()).tools)
+
+        try:
+            n = await asyncio.wait_for(_list(), timeout_s)
+        except Exception as e:  # noqa: BLE001 - any failure here is the harness's, not the agent's
+            raise SetupError(f"world MCP server for {world_id} did not start: {type(e).__name__}: {e}") from e
+        if n == 0:
+            raise SetupError(f"world MCP server for {world_id} exposes no tools")
+        self._note(f"mcp selfcheck ok: {n} tools")
+
     def build_args(self, text: str) -> list[str]:
         if self.session_id is None or self.mcp_path is None:
             raise SetupError("send() before start_chat()")
@@ -157,6 +179,7 @@ class ClaudeCodeDriver:
         self.mcp_path = self.work_dir / "mcp" / f"{self.session_id}.json"
         self.mcp_path.parent.mkdir(parents=True, exist_ok=True)
         self.mcp_path.write_text(json.dumps(self.mcp_config(world_id), indent=2) + "\n")
+        await self._mcp_selfcheck(world_id)
         self._note(f"start_chat lane={lane_id} world={world_id} case={case_id} session={self.session_id} "
                    f"version={self.version!r}")
 
