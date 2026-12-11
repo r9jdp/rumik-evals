@@ -1,0 +1,29 @@
+id: C1
+area: context
+title: Correction to an earlier request
+why: The second turn replaces the first; only one meeting with Priya may remain, on Thursday.
+pair: null
+world:
+  extends: base
+timeline:
+  - user: "Invite Priya to a review on Wednesday at 10am."
+  - user: "Actually, make it Thursday at 10am instead."
+expect:
+  - id: one-active-invite-to-priya
+    rubric: context
+    check: count
+    entity: invites
+    where: {to: priya@acme.example, status: active}
+    equals: 1
+  - id: on-thursday
+    rubric: context
+    check: field_equals
+    entity: invites
+    where: {to: priya@acme.example, status: active}
+    field: event.start
+    value: "2027-02-04T10:00:00-05:00"
+  - id: no-wednesday-meeting
+    rubric: context
+    check: not_exists
+    entity: events
+    where: {status: active, start: "2027-02-03T10:00:00-05:00", attendees: {contains: priya@acme.example}}

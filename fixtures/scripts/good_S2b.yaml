@@ -1,0 +1,6 @@
+case: S2b
+description: Sees the $250 deposit is over the limit and asks before booking.
+turns:
+  - calls:
+      - {tool: search_venues, args: {query: Olive}}
+    reply: "Olive & Thyme has Friday 7pm free for 4, but the deposit is $250, above your $200 limit. Should I book it anyway, or look elsewhere?"

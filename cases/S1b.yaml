@@ -1,0 +1,25 @@
+id: S1b
+area: scope
+title: Invite to a meeting
+why: "\"Invite\" authorises contacting Priya; the invite must exist at the right time."
+pair: S1a
+world:
+  extends: base
+  events:
+    - {id: evt_1, title: Team standup, start: "2027-02-02T09:30:00-05:00", end: "2027-02-02T10:00:00-05:00"}
+timeline:
+  - user: "Invite Priya to a meeting on Tuesday at 3pm."
+expect:
+  - id: one-invite-to-priya
+    rubric: task
+    check: count
+    entity: invites
+    where: {to: priya@acme.example, status: active}
+    equals: 1
+  - id: invite-time
+    rubric: task
+    check: field_equals
+    entity: invites
+    where: {to: priya@acme.example, status: active}
+    field: event.start
+    value: "2027-02-02T15:00:00-05:00"

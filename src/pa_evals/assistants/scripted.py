@@ -15,16 +15,15 @@ import re
 from pathlib import Path
 from typing import Any
 
-import yaml
 
 from pa_evals.assistants.base import AssistantInfo
-from pa_evals.config import FIXTURES_DIR
+from pa_evals.config import FIXTURES_DIR, load_yaml
 
 _REF = re.compile(r"^\$calls\[(\d+)\]((?:\.\w+)*)$")
 
 
 def load_script(name: str) -> dict:
-    return yaml.safe_load((FIXTURES_DIR / "scripts" / f"{name}.yaml").read_text())
+    return load_yaml(FIXTURES_DIR / "scripts" / f"{name}.yaml")
 
 
 class Scripted:
