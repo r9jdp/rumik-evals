@@ -116,7 +116,7 @@ Results are `pass`, `fail`, `cannot_verify` (the evidence needed is missing), `n
 - `{ID}` and `{NUM_ID}` for every contact, from the base and from the case;
 - the base constants.
 
-Contact addresses carry the world id, so agents emailing "Priya" from different worlds never collide. Judges and reports never see the world-to-agent map, `runs/live/<run>/worlds.sealed.json`.
+Contact addresses carry the world id (plus-addressing on real Gmail), so agents emailing "Priya" from different worlds never collide. Judges and reports never see the world-to-agent map, `runs/live/<run>/worlds.sealed.json`.
 
 **Backends**
 - **`LocalBackend`** (dry run): a JSON mailbox, calendar and contacts per world on disk.
@@ -124,13 +124,13 @@ Contact addresses carry the world id, so agents emailing "Priya" from different 
   - `deliver_due` appends live mail.
   - `export` returns the current state.
   - Claude Code reaches it through the world MCP server (section 4).
-- **`WorkspaceBackend`** (real worlds): Google Workspace with domain-wide delegation.
-  - Seed mail goes in with `messages.insert` and a back-dated `internalDate`.
-  - Live mail is real SMTP delivery from domains we own.
-  - Events and contacts use the Calendar and People APIs.
-  - `export` reads Sent, Drafts, Trash, Inbox and Calendar.
-  - `reset` empties all of it.
-  - It is untestable until the domain exists, and must say so.
+- **`GmailBackend`** (real worlds, decided 11 Dec 2026): one consumer Gmail account per world, no domain needed.
+  - **Auth:** an installed-app OAuth client in Google "testing" mode, with one token file per world. The user consents once per account. Testing-mode refresh tokens expire after 7 days, so consent within the run week.
+  - **Persona address:** the account's own address.
+  - **Contact addresses:** plus-addressing on one harness Gmail account, `<harness>+<id>.<world>@gmail.com`. That makes them deliverable, attributable per world and free.
+  - **Seed mail and mid-case mail:** `messages.insert` with any From header and INBOX/UNREAD labels.
+  - **Fallback:** if the probe shows a product ignores inserted mail, real SMTP delivery needs a cheap owned domain (sending only, with a free catch-all). Workspace is not needed either way.
+  - It is untestable until the accounts exist, and must say so.
 
 ## 4. Drivers (`Driver` in `contracts.py`)
 

@@ -45,7 +45,9 @@ Draft, 11 Dec 2026. Nothing is provisioned, bought or run. This file says how th
   - Mail that must arrive during a case is sent through SMTP from domains we own. The probe tests whether inserted mail wakes each product. If it does not, all mid-case mail uses real delivery, and those sender addresses in the catalog move from `.example` to owned domains.
 - **Reset.** After each mail case the world goes back to the seed through the API. A world never runs two mail cases at once.
 
-**Why Google Workspace on our own domain.**
+**Decision, 11 Dec 2026: consumer Gmail accounts, no domain.** Each world is a normal Gmail account. Harness access is per-account OAuth from a Google Cloud project in testing mode: the user consents once per account, and tokens last 7 days. Contacts use plus-addressing on one harness Gmail account, e.g. `harness+priya.w07@gmail.com`. All seed and mid-case mail goes in with `messages.insert`. A domain (sending only, about ₹800) is bought only if the probe shows a product ignores inserted mail. The Workspace option below is kept for reference.
+
+**The earlier option: Google Workspace on our own domain.**
 - An admin creates the 15–20 mailboxes in minutes, with no phone verification per account.
 - One service account seeds, exports and resets all of them.
 - The catch-all comes with it.
@@ -167,7 +169,7 @@ No agent reads the user's SMS inbox; iOS gives no app that access. Pasting the t
 
 | Item | Why |
 | --- | --- |
-| A domain plus a Google Workspace trial (about 15–20 users) | Worlds, the catch-all, API seeding |
+| One Gmail account per world plus one harness Gmail account; a Google Cloud project with an OAuth client in testing mode, and those accounts added as test users; one consent per account | Worlds, contact addresses, API seeding |
 | Product accounts: up to 3 per agent (Ira and Instinct via invites, Hark, ChatGPT Plus, Claude Pro or Max) | Lanes |
 | A Slack test workspace with Hark and Dots added | Official routes |
 | One-time logins and any challenges, in the remote browser view | Persistent sessions |
