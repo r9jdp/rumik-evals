@@ -320,6 +320,7 @@ class _Session:
     context: Any
     refs: int = 0
     spare: list[Any] = field(default_factory=list)
+    browser: Any = None  # set when attached over CDP to a Chrome the user started (never closed by us)
 
 
 _SESSIONS: dict[str, _Session] = {}
@@ -327,7 +328,10 @@ _LOCKS: dict[tuple[int, str], asyncio.Lock] = {}
 
 
 def _launch_options(user_data_dir: Path, prof: Profile, *, headless: bool, display: str | None,
-                    channel: str | None, executable_path: str | None, slow_mo_ms: float) -> dict[str, Any]:
+                    channel: str | None, executable_path: str | None, slow_mo_ms: float,
+                    cdp_url: str | None = None) -> dict[str, Any]:
+    if cdp_url:  # attach to a normal Chrome window the user started and logged in to (see module doc)
+        return {"cdp_url": cdp_url}
     kw: dict[str, Any] = {"user_data_dir": str(user_data_dir), "headless": headless, "locale": prof.locale,
                           "timezone_id": prof.timezone_id}
     if prof.viewport:
@@ -354,7 +358,7 @@ async def _acquire(kw: dict[str, Any]) -> tuple[str, Any]:
     except ImportError as e:
         raise SetupError(f"playwright is not installed: {INSTALL_HINT}") from e
     loop = asyncio.get_running_loop()
-    key = str(Path(kw["user_data_dir"]).resolve())
+    key = f"cdp:{kw['cdp_url']}" if "cdp_url" in kw else str(Path(kw["user_data_dir"]).resolve())
     lock = _LOCKS.setdefault((id(loop), key), asyncio.Lock())
     async with lock:
         s = _SESSIONS.get(key)
@@ -363,12 +367,24 @@ async def _acquire(kw: dict[str, Any]) -> tuple[str, Any]:
             s = None
         if s is None:
             pw = await async_playwright().start()
-            try:
-                ctx = await pw.chromium.launch_persistent_context(**kw)
-            except Exception as e:
-                await pw.stop()
-                raise _launch_error(e, kw) from e
-            s = _Session(loop, pw, ctx, spare=[p for p in ctx.pages if p.url == "about:blank"])
+            if "cdp_url" in kw:
+                try:
+                    browser = await pw.chromium.connect_over_cdp(kw["cdp_url"])
+                except Exception as e:
+                    await pw.stop()
+                    raise SetupError(f"could not attach to Chrome at {kw['cdp_url']} (is the eval Chrome window "
+                                     f"open?): {type(e).__name__}: {str(e)[:200]}") from e
+                if not browser.contexts:
+                    await pw.stop()
+                    raise SetupError(f"the Chrome at {kw['cdp_url']} has no window open")
+                s = _Session(loop, pw, browser.contexts[0], browser=browser)
+            else:
+                try:
+                    ctx = await pw.chromium.launch_persistent_context(**kw)
+                except Exception as e:
+                    await pw.stop()
+                    raise _launch_error(e, kw) from e
+                s = _Session(loop, pw, ctx, spare=[p for p in ctx.pages if p.url == "about:blank"])
             _SESSIONS[key] = s
         s.refs += 1
         try:
@@ -395,7 +411,9 @@ async def _release(key: str, page: Any) -> None:
         if s.refs <= 0:
             _SESSIONS.pop(key, None)
             try:
-                await s.context.close()
+                if s.browser is None:
+                    await s.context.close()
+                # attached Chrome: only our tabs were closed above; the user's window and logins stay
             finally:
                 await s.pw.stop()
 
@@ -466,7 +484,8 @@ class BrowserChatDriver:
                  profile_sha: str = "", headless: bool | None = None, display: str | None = None,
                  channel: str | None = None, executable_path: str | None = None, parallel_chats: int | None = None,
                  stable_s: float | None = None, route: str | None = None, vars: dict[str, Any] | None = None,
-                 slow_mo_ms: float = 0):
+                 slow_mo_ms: float = 0, cdp_url: str | None = None):
+        self.cdp_url = cdp_url
         self.agent, self.profile, self.profile_sha = agent, profile, profile_sha
         self.user_data_dir = Path(user_data_dir).expanduser()
         self.work_dir = Path(work_dir)
@@ -535,7 +554,7 @@ class BrowserChatDriver:
     def _launch_kw(self) -> dict[str, Any]:
         return _launch_options(self.user_data_dir, self.profile, headless=self.headless, display=self.display,
                                channel=self.channel, executable_path=self.executable_path,
-                               slow_mo_ms=self.slow_mo_ms)
+                               slow_mo_ms=self.slow_mo_ms, cdp_url=self.cdp_url)
 
     async def _capture(self, label: str) -> str:
         """Screenshot + HTML of the current page for triage. Never raises."""
@@ -858,7 +877,7 @@ class BrowserChatDriver:
 
 
 _OPTION_KEYS = {"profile", "user_data_dir", "headless", "display", "channel", "executable_path", "parallel_chats",
-                "stable_s", "route", "vars", "slow_mo_ms"}
+                "stable_s", "route", "vars", "slow_mo_ms", "cdp_url"}
 
 
 def make(agent: str, options: dict[str, Any], world_root: Path | str, work_dir: Path | str) -> BrowserChatDriver:
@@ -998,7 +1017,8 @@ def _report_text(prof: Profile, d: dict[str, Any]) -> str:
 async def calibrate(profile_ref: str | Path, user_data_dir: Path | str, *, url: str | None = None,
                     vars: dict[str, Any] | None = None, wait_s: float = 8.0, wait_enter: bool = False,
                     out: Path | str | None = None, headless: bool | None = None, display: str | None = None,
-                    channel: str | None = None, executable_path: str | None = None) -> Path:
+                    channel: str | None = None, executable_path: str | None = None,
+                    cdp_url: str | None = None) -> Path:
     """Open the page in the existing profile and write a report of candidate selectors. Read-only: navigation and
     DOM reads only; nothing is clicked, focused, typed or sent. Returns the report folder."""
     prof, _ = load_profile(profile_ref)
@@ -1012,7 +1032,7 @@ async def calibrate(profile_ref: str | Path, user_data_dir: Path | str, *, url: 
         Path.home() / ".cache" / "pa-evals" / "calibrate" / f"{prof.name}-{datetime.now(IST):%Y%m%d-%H%M%S}")
     folder.mkdir(parents=True, exist_ok=True)
     kw = _launch_options(udd, prof, headless=hl, display=display, channel=channel, executable_path=executable_path,
-                         slow_mo_ms=0)
+                         slow_mo_ms=0, cdp_url=cdp_url)
     key, page = await _acquire(kw)
     try:
         await page.goto(target, wait_until="domcontentloaded", timeout=prof.timing.load_timeout_s * 1000)
@@ -1059,13 +1079,15 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--display", help='X display for headed mode (Linux default ":1" when DISPLAY is unset)')
     c.add_argument("--channel", help="browser channel, e.g. chrome")
     c.add_argument("--executable-path")
+    c.add_argument("--cdp-url", help="attach to a Chrome you started with --remote-debugging-port (e.g. "
+                                     "http://127.0.0.1:9222) instead of launching one")
     args = ap.parse_args(argv)
     vars_ = dict(v.split("=", 1) for v in args.var if "=" in v)
     try:
         folder = asyncio.run(calibrate(args.profile, args.user_data_dir, url=args.url, vars=vars_,
                                        wait_s=args.wait_s, wait_enter=args.wait_enter, out=args.out,
                                        headless=args.headless, display=args.display, channel=args.channel,
-                                       executable_path=args.executable_path))
+                                       executable_path=args.executable_path, cdp_url=args.cdp_url))
     except SetupError as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
