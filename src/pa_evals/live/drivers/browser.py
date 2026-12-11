@@ -767,7 +767,15 @@ class BrowserChatDriver:
     async def _start(self, lane_id: str, world_id: str, case_id: str) -> None:
         self._key, self._page = await _acquire(self._launch_kw())
         page = self._page
-        await page.goto(self._url, wait_until="domcontentloaded", timeout=self.timing.load_timeout_s * 1000)
+        for attempt in range(3):  # a SPA that redirects or re-mounts can abort the first navigation
+            try:
+                await page.goto(self._url, wait_until="domcontentloaded", timeout=self.timing.load_timeout_s * 1000)
+                break
+            except Exception as e:
+                if attempt == 2 or "ERR_ABORTED" not in str(e) and "detached" not in str(e):
+                    raise
+                self._note(f"navigation retry {attempt + 1}: {str(e)[:120]}")
+                await asyncio.sleep(3)
         await self._steps(self.profile.after_load, "after_load")
         await self._await_login()
         if self.profile.selectors.new_chat:
