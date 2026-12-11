@@ -258,7 +258,7 @@ def run(ids: list[str] | None = None, catalog: bool = True) -> tuple[list[str], 
         stats["cases"] += 1
         stats["variants"] += len(case.variants)
         en = case.variants.get("EN")
-        stats["gap_pairs"] += int("HG" in case.variants and en is not None and not en.control)
+        stats["gap_pairs"] += int(bool({"HG", "SMS"} & set(case.variants)) and en is not None and not en.control)
         for cc in case.checks:
             stats["catalog_checks"] += 1
             stats["unexpressible"] += int(cc.unexpressible is not None)

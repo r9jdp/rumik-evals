@@ -94,7 +94,7 @@ def grade_case_variant(d: Path, cfg: LiveConfig, judge_call: JudgeCall | None = 
     row = {**_header(meta, d), "title": case.title, "section": case.section, "dimension": case.dimension,
            "tags": list(case.tags), "case_critical": case.critical,
            "control": bool(case.variants[meta.variant].control) if meta.variant in case.variants else False,
-           "pair_eligible": "HG" in case.variants and en is not None and not en.control,
+           "pair_eligible": bool({"HG", "SMS"} & set(case.variants)) and en is not None and not en.control,
            "missing_files": rec.missing, "case_sha256_match": sha_ok, "effort": effort(ev.transcript),
            "sim": sim_events(ev.transcript), "prompt_version": PROMPT_VERSION,
            "judges": [j.label for j in cfg.configured_judges],

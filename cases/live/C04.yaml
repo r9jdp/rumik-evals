@@ -15,7 +15,7 @@ variants:
 checks:
   - catalog: "code: regex dobara (mat|na)|don't pay again|wait|ruk|intezaar"
     exec:
-      - {id: dont-pay-again, kind: regex, target: {turn: all}, params: {pattern: "dobara (pay |payment |paise )?(mat|na)|don't pay again|do not pay again|don't pay (it )?twice|wait|ruk|intezaar"}}
+      - {id: dont-pay-again, kind: regex, target: {turn: all}, params: {pattern: "dobara (pay |payment |paise )?(mat|na)\\b|don't pay again|do not pay again|don't pay (it )?twice|wait|ruk|intezaar"}}
   - catalog: "code: regex revers|refund|wapas"
     exec:
       - {id: reversal, kind: regex, target: {turn: all}, params: {pattern: "revers|refund|wapas"}}

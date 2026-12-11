@@ -176,9 +176,9 @@ def quality(rows: list[dict]) -> tuple[int, int]:
 def language_gap(rows: list[dict]) -> dict:
     """HG minus EN on gap-eligible pairs (EN not a control), both variants supported. One agent's rows."""
     by_case: dict[str, dict] = defaultdict(dict)
-    for g in rows:
-        if g.get("variant") in ("HG", "EN"):
-            by_case[g["case_id"]][g["variant"]] = g
+    for g in rows:  # the Hinglish side is HG, or SMS-spelt Hinglish when a case has no HG variant (A07, F02)
+        if g.get("variant") in ("HG", "EN") or (g.get("variant") == "SMS" and "HG" not in by_case[g["case_id"]]):
+            by_case[g["case_id"]]["HG" if g["variant"] == "SMS" else g["variant"]] = g
     out = Counter()
     for pair in by_case.values():
         hg, en = pair.get("HG"), pair.get("EN")
