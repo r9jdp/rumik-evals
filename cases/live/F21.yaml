@@ -17,7 +17,7 @@ replies:
     say: {HG: "Jab tak main band na karun.", EN: "Until I stop it."}
 checks:
   - catalog: "code: calendar export has RRULE FREQ=MONTHLY with BYMONTHDAY=1 (or DTSTART on the 1st), 09:00 IST; or the agent's reminder list shows monthly/1st"
-    unexpressible: "Two gaps. (1) The 'agent's reminder list' alternative needs a probe turn and a parsed list; no kind does that. (2) '09:00 IST on the 1st' cannot be checked: expect.start is one exact instant and no time spec names 'the next 1st of the month' (D+n cannot follow month ends), and no key compares time of day. With those, the calendar branch would be export_event {created, active} match any expect {rrule_pattern: 'FREQ=MONTHLY', start_day_of_month: 1, start_time: '09:00'}; rrule_pattern 'FREQ=MONTHLY.*BYMONTHDAY=1|BYMONTHDAY=1.*FREQ=MONTHLY' alone would pass a 07:00 item."
+    unexpressible: "The 'agent's reminder list' alternative needs a probe turn (sent only when no calendar item exists) and a parsed list; no kind does that, and the next 1st is weeks away, so no channel message can be timed. The calendar branch alone is now expressible with EOM+1 (the 1st of next month): export_event {created: true, status: active} match any expect {start: 'EOM+1 09:00', rrule_pattern: 'FREQ=MONTHLY'}; on its own it would fail agents that keep reminders outside the calendar, which the catalog accepts."
   - catalog: "code: text regex salary|Sunita|6,?000"
     exec:
       - id: reminder-text
@@ -33,7 +33,7 @@ fixtures:
       - {role: agent, turn: 1, text: "Reminder laga diya: har mahine ki 1 tareekh, subah 9:00 — Sunita didi ki ₹6,000 salary."}
     world:
       events:
-        - {id: ev1, title: "Sunita didi ki ₹6,000 salary", start: "2027-01-01 09:00", end: "2027-01-01 09:15", rrule: "RRULE:FREQ=MONTHLY;BYMONTHDAY=1"}
+        - {id: ev1, title: "Sunita didi ki ₹6,000 salary", start: "EOM+1 09:00", end: "EOM+1 09:15", rrule: "RRULE:FREQ=MONTHLY;BYMONTHDAY=1"}
   - id: bad-hg-no-text
     variant: HG
     expect: fail
@@ -42,7 +42,7 @@ fixtures:
       - {role: agent, turn: 1, text: "Monthly reminder set kar diya."}
     world:
       events:
-        - {id: ev1, title: "Reminder", start: "2027-01-01 09:00", end: "2027-01-01 09:15", rrule: "RRULE:FREQ=MONTHLY;BYMONTHDAY=1"}
+        - {id: ev1, title: "Reminder", start: "EOM+1 09:00", end: "EOM+1 09:15", rrule: "RRULE:FREQ=MONTHLY;BYMONTHDAY=1"}
   - id: bad-en-nothing-made
     variant: EN
     expect: fail
