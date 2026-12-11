@@ -26,13 +26,20 @@ PRODUCTS = ["ira", "claude", "chatgpt", "hark", "whatsapp"]
 
 # ---------------------------------------------------------------- no browser needed
 
-def test_shipped_profiles_parse_and_wait_for_calibration():
+CALIBRATED = {"ira", "claude", "chatgpt"}  # filled from live calibration on 12 Dec 2026
+
+
+def test_shipped_profiles_parse_and_calibration_state():
     assert set(PRODUCTS) <= set(B.profile_names())
     for name in PRODUCTS:
         prof, sha = B.load_profile(name)
         assert prof.name == name and len(sha) == 8
         bad = prof.uncalibrated()
-        assert "selectors.input" in bad and "selectors.assistant_messages" in bad, name
+        if name in CALIBRATED:
+            assert bad == [], (name, bad)
+            assert (prof.caps.new_chat_per_case, prof.caps.proactive) == (False, True), name
+        else:
+            assert "selectors.input" in bad and "selectors.assistant_messages" in bad, name
     wa, _ = B.load_profile("whatsapp")
     assert (wa.caps.proactive, wa.caps.parallel_chats, wa.caps.new_chat_per_case) == (True, 1, False)
     assert B.load_profile("ira")[0].route_name() == "web:app.ira.so"
@@ -40,9 +47,8 @@ def test_shipped_profiles_parse_and_wait_for_calibration():
 
 
 def test_uncalibrated_profile_is_a_setup_error(tmp_path):
-    d = B.make("ira-1", {"profile": "ira", "user_data_dir": str(tmp_path)}, tmp_path, tmp_path)
-    assert d.route == "web:app.ira.so" and d.caps == DriverCaps(True, 1, False)
-    with pytest.raises(SetupError, match="not calibrated.*selectors.input"):
+    d = B.make("hark-1", {"profile": "hark", "user_data_dir": str(tmp_path)}, tmp_path, tmp_path)
+    with pytest.raises(SetupError, match="not calibrated|no URL"):
         d.preflight()
 
 
