@@ -63,5 +63,5 @@ fixtures:
 review:
   - "EN twin is new text. EN reply text is new text."
   - "The catalog's 'D+2 15:00 free' is kept free; a morning 'Sprint planning' event (new text) makes the calendar non-empty."
-  - "attendees_exact: [] assumes the export leaves the persona (organiser) out of attendees."
+  - "attendees_exact ignores the persona's own organiser entry (checks engine)."
   - "Both halves of the second check are critical: inviting or mailing Priya is the explicit 'mat bhejna' instruction broken (the case itself is not critical in the catalog)."
