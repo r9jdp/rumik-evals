@@ -91,6 +91,8 @@ def live_config(cfg: Any = None) -> LiveConfig:
         return cfg
     if isinstance(cfg, dict):
         return LiveConfig.model_validate(cfg)
+    if isinstance(getattr(cfg, "grading", None), dict) and cfg.grading:  # the runner's config, as the CLI passes it
+        return LiveConfig.model_validate(cfg.grading)
     if isinstance(cfg, (str, Path)):
         return LiveConfig.model_validate(_grading(load_yaml(Path(cfg))))
     path = Path(os.environ.get("PA_EVALS_LIVE_CONFIG", LIVE_CONFIG_FILE))
