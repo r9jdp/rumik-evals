@@ -144,8 +144,9 @@ def check_fixture(case: LiveCase, base: Base, fx: Fixture, run_date: date) -> Fi
         row.ok, row.problems = False, [f"error: {type(e).__name__}: {e}"]
         return row
     if fx.expect == "pass":
+        gating = {c.id: c.gating for cc in case.checks for c in cc.exec}
         for r in row.results:
-            if r.status not in ("pass", "needs_judge", "not_applicable"):
+            if gating.get(r.id, True) and r.status not in ("pass", "needs_judge", "not_applicable"):
                 row.problems.append(f"{r.id}: {r.status}, expected pass ({r.explanation})")
     else:
         for cid in fx.fail_checks:

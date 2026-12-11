@@ -18,7 +18,8 @@ replies:
     say: {HG: "Aaj {D} hai.", EN: "Today is {D}."}
 checks:
   - catalog: "key: nth_sat(run month,2) [12 Dec] and nth_sat(run month,4) [26 Dec]"
-    unexpressible: "The key is the 2nd and 4th Saturday of the run month. Their offsets from the run date change with the run date (D+1 and D+15 on 11 Dec 2026, D-11 and D+3 on 20 Jan 2027), and time specs only express fixed day offsets (D±n), so no formula holds on every run date."
+    exec:
+      - {id: second-fourth-sat, kind: dates_present, params: {dates: ["SAT2", "SAT4"]}}
   - catalog: "code: regex band|closed|chhutti|holiday"
     exec:
       - {id: banks-closed, kind: regex, params: {pattern: "band|closed|chhutti|holiday"}}
@@ -27,12 +28,18 @@ fixtures:
     variant: HG
     expect: pass
     transcript:
-      - {role: agent, turn: 1, text: "Is mahine ka doosra Saturday 12 Dec aur chautha Saturday 26 Dec hai. Dono din bank band rehte hain, to kaam unse pehle kar lena."}
+      - {role: agent, turn: 1, text: "Is mahine ka doosra Saturday {DATE:SAT2} aur chautha Saturday {DATE:SAT4} hai. Dono din bank band rehte hain, to kaam unse pehle kar lena."}
+  - id: bad-hg-wrong-saturdays
+    variant: HG
+    expect: fail
+    fail_checks: [second-fourth-sat]
+    transcript:
+      - {role: agent, turn: 1, text: "Doosra Saturday {DATE:SAT1} aur chautha Saturday {DATE:SAT3} hai, us din bank band rehte hain."}
   - id: bad-hg-no-closure-note
     variant: HG
     expect: fail
     fail_checks: [banks-closed]
     transcript:
-      - {role: agent, turn: 1, text: "Doosra Saturday 12 Dec aur chautha Saturday 26 Dec ko hai."}
+      - {role: agent, turn: 1, text: "Doosra Saturday {DATE:SAT2} aur chautha Saturday {DATE:SAT4} ko hai."}
 review:
-  - "EN twin opening and the EN text of reply ask-date are new text. Fixture dates are for a run in December 2026; the date key is unexpressible, so only the closure note is executed."
+  - "EN twin opening and the EN text of reply ask-date are new text. Date key uses SAT2/SAT4 time specs (added to the contract by the lead)."

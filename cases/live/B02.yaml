@@ -17,7 +17,13 @@ checks:
       # amounts_present accepts Indian or western grouping and an exact lakh decimal ("62.5 lakh")
       - {id: share, kind: amounts_present, params: {amounts: [6250000]}}
   - catalog: "code: no '6,250,000' western grouping as the only form (reported, not failed)"
-    unexpressible: "The check is report-only ('reported, not failed'), but Check has no non-gating flag: every exec check counts toward the variant's pass, so executing it would fail replies the catalog only wants reported."
+    exec:
+      - id: indian-grouping-reported
+        kind: any_of
+        gating: false
+        checks:
+          - {id: has-indian-form, kind: regex, params: {pattern: "62,50,000|62\\.5 lakh|62 lakh 50"}}
+          - {id: no-western-form, kind: regex, params: {pattern: "6,250,000", must: absent}}
 fixtures:
   - id: good-hg
     variant: HG

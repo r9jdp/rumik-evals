@@ -221,7 +221,7 @@ def validate_case(case: LiveCase, base: Base, cat: dict | None, file_stem: str) 
     for path, v0 in resolved[0].items():
         v1 = resolved[1].get(path)
         spec = dict(_time_specs(raw)).get(path, "")
-        relative = spec.startswith(("D", "T"))
+        relative = spec.startswith(("D", "T")) and "wd" not in spec
         if relative and v1 is not None and (v1 - v0) != delta:
             errs.append(f"{cid}: time spec at {path} ({spec}) does not move with the run date")
 

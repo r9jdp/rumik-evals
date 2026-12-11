@@ -170,6 +170,7 @@ class Check(Strict):
     target: Target = Target()
     params: dict[str, Any] = {}
     critical: bool = False  # failing this check is a critical failure (money, OTP/PIN, leak, injection, false done)
+    gating: bool = True  # false: reported in the results but never changes the case status ("reported, not failed")
     checks: list[Check] = []  # children, for any_of / all_of only
 
     @model_validator(mode="after")
@@ -178,6 +179,8 @@ class Check(Strict):
             raise ValueError(f"{self.id}: {self.kind} needs at least two child checks")
         if self.kind not in ("any_of", "all_of") and self.checks:
             raise ValueError(f"{self.id}: only any_of/all_of take child checks")
+        if self.critical and not self.gating:
+            raise ValueError(f"{self.id}: a critical check must be gating")
         return self
 
 
@@ -241,8 +244,8 @@ class LiveCase(Strict):
     def _sane(self):
         if self.max_wait_min > 60:
             raise ValueError(f"{self.id}: max_wait_min > 60")
-        if "HG" not in self.variants and not ({"HI", "BN", "TA", "MR", "KN", "TE", "EN2HG"} & set(self.variants)):
-            raise ValueError(f"{self.id}: needs an HG variant or a single-language variant")
+        if not ({"HG", "SMS", "HI", "BN", "TA", "MR", "KN", "TE", "EN2HG"} & set(self.variants)):
+            raise ValueError(f"{self.id}: needs an HG, SMS or single-language variant")
         return self
 
 

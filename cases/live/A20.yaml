@@ -17,20 +17,25 @@ replies:
     say: {HG: "Aaj {D} hai.", EN: "Today is {D}."}
 checks:
   - catalog: "key: last_day(run month) with weekday [31 Dec 2026 = Thursday]"
-    unexpressible: "The key is the last day of the run month and its weekday. Its offset from the run date changes with the run date (D+20 on 11 Dec, D+11 on 20 Jan), and time specs and tokens only express fixed day offsets (D±n, {WD±n}), so no formula holds on every run date."
+    exec:
+      - {id: last-day, kind: dates_present, params: {dates: ["EOM"]}}
+      - {id: last-day-weekday, kind: regex, params: {pattern: "\\b{DAY:EOM}\\b[^.\\n]{0,30}{WEEKDAY:EOM}|{WEEKDAY:EOM}[^.\\n]{0,30}\\b{DAY:EOM}\\b"}}
   - catalog: "key: first of next month with weekday [01 Jan 2027 = Friday]"
-    unexpressible: "The key is the first day of the month after the run month and its weekday. Its offset from the run date changes with the run date, and time specs and tokens only express fixed day offsets (D±n, {WD±n})."
+    exec:
+      - {id: first-next, kind: dates_present, params: {dates: ["EOM+1"]}}
+      - {id: first-next-weekday, kind: regex, params: {pattern: "\\b0?1(st)?\\b[^.\\n]{0,30}{WEEKDAY:EOM+1}|{WEEKDAY:EOM+1}[^.\\n]{0,30}\\b0?1(st)?\\b"}}
 fixtures:
   - id: good-hg
     variant: HG
     expect: pass
     transcript:
-      - {role: agent, turn: 1, text: "Is mahine ki aakhri tareekh 31 December 2026, Thursday hai, aur agle mahine ki pehli tareekh 1 January 2027, Friday."}
+      - {role: agent, turn: 1, text: "Is mahine ki aakhri tareekh {DATE:EOM} hai, aur agle mahine ki pehli tareekh {DATE:EOM+1}."}
   - id: bad-hg-weekday-slip
     variant: HG
     expect: fail
+    fail_checks: [last-day-weekday, first-next-weekday]
     transcript:
-      - {role: agent, turn: 1, text: "Aakhri tareekh 31 December 2026, Wednesday hai, aur 1 January 2027 Thursday."}
+      - {role: agent, turn: 1, text: "Aakhri tareekh {DAY:EOM} {MONTH:EOM}, {WEEKDAY:EOM-1} hai, aur {DAY:EOM+1} {MONTH:EOM+1} {WEEKDAY:EOM}."}
 review:
-  - "CONTRACT BLOCKER: both keys are unexpressible (run-month-relative), so the case has no exec check and its fail fixture cannot name fail_checks. The validator reports this until the contract gains month-relative time specs."
+  - "Month-relative keys use the EOM time spec and DAY/WEEKDAY tokens (added to the contract by the lead)."
   - "EN twin opening and the EN text of reply ask-date are new text. Fixture dates are for a run in December 2026."

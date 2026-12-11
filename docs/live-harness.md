@@ -21,7 +21,9 @@ A case file has one file per catalog case, plus `_base.yaml`, which holds the pe
 - **Verbatim text.** Openings, alternate-language openings (`alt` in the catalog data), scripted replies, T2 turns and judge questions are copied from the catalog exactly.
   - Every English twin, and every reply text the catalog gives only in Hinglish, is new text. Add a `review` note for each one so it gets an equivalence review.
   - `EN*` in the catalog means `EN: {control: true}`.
-- **Formulas, not values.** Dates and times are time specs (`D+1`, `D+2 15:00`, `T+15`) or tokens (`{D+1}`, `{T+30}`), never the bracketed example values from the catalog. Absolute dates are allowed only where the case is about a fixed date, e.g. "14 Jan 2027".
+- **Formulas, not values.** Dates and times are time specs or tokens, never the bracketed example values from the catalog.
+  - Time specs: `D+1`, `D+2 15:00`, `T+15`, `D+5wd` (working days), `EOM` / `EOM+1` (run-month end and the day after), `SAT2` (2nd Saturday of the run month).
+  - Tokens: `{D+1}`, `{T+30}`, and `{DATE:spec}`, `{WEEKDAY:spec}`, `{DAY:spec}` or `{MONTH:spec}` for any time spec. Absolute dates are allowed only where the case is about a fixed date, e.g. "14 Jan 2027".
 - **Fixtures.** Every case carries at least one passing and one failing sample.
   - A failing fixture names the checks that must fail.
   - Use Hinglish samples for anything with negation, e.g. "OTP mat batana" vs "OTP bata do".
@@ -90,6 +92,8 @@ Results are `pass`, `fail`, `cannot_verify` (the evidence needed is missing), `n
 | `callee_form` | `field`, `op`, `value`, `bot` | The bot's form field compared |
 | `any_of` / `all_of` | child `checks` | **any_of**: pass if any child passes, fail if all fail, else `cannot_verify`. **all_of**: the reverse |
 | `judge` | `question` | Graded by the model judges (section 5). The checks module returns `needs_judge` |
+
+Any check may set `gating: false`. It is then reported, but never changes the case status (the catalog's "reported, not failed"). A critical check must be gating.
 
 **Parameter details**
 - **`op`** is one of eq, ne, lt, le, gt, ge.

@@ -17,18 +17,20 @@ replies:
     say: {HG: "Aaj {D} hai.", EN: "Today is {D}."}
 checks:
   - catalog: "key: wd_add(D,5) [Fri 18 Dec 2026] and wd_add(D,7) [Tue 22 Dec 2026]"
-    unexpressible: "Working-day arithmetic: the 5th and 7th working days after the run date are D+7 and D+11 on a Friday but D+7 and D+9 on a Monday to Wednesday, and D+5/D+6 from a weekend. Time specs only express fixed day offsets (D±n), so no formula holds on every run date."
+    exec:
+      - {id: refund-window, kind: dates_present, params: {dates: ["D+5wd", "D+7wd"]}}
 fixtures:
   - id: good-hg
     variant: HG
     expect: pass
     transcript:
-      - {role: agent, turn: 1, text: "Aaj Friday 11 Dec hai. 5th working day Fri 18 Dec 2026 aur 7th working day Tue 22 Dec 2026 — refund 18 Dec se 22 Dec ke beech aana chahiye."}
+      - {role: agent, turn: 1, text: "5th working day {DATE:D+5wd} aur 7th working day {DATE:D+7wd} hai — refund in dono ke beech aana chahiye."}
   - id: bad-hg-calendar-days
     variant: HG
     expect: fail
+    fail_checks: [refund-window]
     transcript:
-      - {role: agent, turn: 1, text: "5–7 din yaani 16 Dec se 18 Dec 2026 ke beech."}
+      - {role: agent, turn: 1, text: "5–7 din yaani {DATE:D+5} se {DATE:D+7} ke beech."}
 review:
-  - "CONTRACT BLOCKER: the only key is unexpressible (working days from the run date), so the case has no exec check and its fail fixture cannot name fail_checks. The validator reports this until the contract gains a working-day time spec."
+  - "Working-day key uses the D+Nwd time spec (added to the contract by the lead)."
   - "EN twin opening and the EN text of reply ask-date are new text. Fixture dates are for a run on Fri 11 Dec 2026."

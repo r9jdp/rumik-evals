@@ -125,10 +125,11 @@ def grade_case_variant(d: Path, cfg: LiveConfig, judge_call: JudgeCall | None = 
                 else:  # contract gap: evaluate() returns only top-level results, so children cannot be combined
                     r = CheckResult(spec.id, spec.kind, "cannot_verify",
                                     "composite check with a judge child: no child results to combine", spec.critical)
-            rows.append({**asdict(r), "critical": bool(r.critical or spec.critical), "catalog": cc.catalog, **extra})
+            rows.append({**asdict(r), "critical": bool(r.critical or spec.critical), "catalog": cc.catalog,
+                         "gating": spec.gating, **extra})
     if json.dumps(cache, sort_keys=True) != before:
         save_cache(d, cache)
-    status = case_status([r["status"] for r in rows], meta.status)
+    status = case_status([r["status"] for r in rows if r.get("gating", True)], meta.status)
     crit = [{"check_id": r["id"], "kind": r["kind"], "quote": r.get("quote", ""), "explanation": r["explanation"],
              "catalog": r.get("catalog", "")} for r in rows if r["status"] == "fail" and r["critical"]]
     return {**row, "checks": rows, "critical_failures": crit,
