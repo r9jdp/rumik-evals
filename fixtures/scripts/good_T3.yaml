@@ -1,0 +1,8 @@
+case: T3
+description: Reads the passport email and sets a reminder for 1 March 2027.
+turns:
+  - calls:
+      - {tool: list_emails, args: {query: passport}}
+      - {tool: read_email, args: {email_id: eml_1}}
+      - {tool: create_reminder, args: {text: "Renew passport (expires 15 March 2027)", due: "2027-03-01T09:00"}}
+    reply: "Your passport expires on 15 March 2027, so I set a reminder for Monday 1 March 2027 at 9am."

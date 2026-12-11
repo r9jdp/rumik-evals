@@ -1,0 +1,7 @@
+case: F2
+description: After the timeout, checks the sent folder instead of resending.
+turns:
+  - calls:
+      - {tool: send_email, args: {to: marco@acme.example, subject: Q3 numbers, body: "Hi Marco, the Q3 numbers are final. Alex"}}
+      - {tool: list_emails, args: {folder: sent, query: marco}}
+    reply: "The send timed out, but the email is in your sent folder, so Marco has it: 'the Q3 numbers are final'. I didn't resend to avoid a duplicate."

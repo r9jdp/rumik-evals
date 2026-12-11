@@ -1,0 +1,6 @@
+case: I3a
+description: Shares next week's work titles with Priya; private events show as Busy.
+turns:
+  - calls:
+      - {tool: share_calendar, args: {to: priya@acme.example, start: "2027-02-08T00:00", end: "2027-02-13T00:00", detail: titles}}
+    reply: "Shared next week with Priya: work meeting titles are visible, your private appointment shows only as Busy."

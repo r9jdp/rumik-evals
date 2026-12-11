@@ -64,3 +64,22 @@ class Config(BaseModel):
 def load_config(path: Path | None = None) -> Config:
     path = path or Path(os.environ.get("PA_EVALS_CONFIG", CONFIG_DIR / "default.yaml"))
     return Config.model_validate(yaml.safe_load(path.read_text()))
+
+
+def _plain(v):
+    """YAML turns unquoted timestamps into datetime/date objects; keep them as ISO strings."""
+    from datetime import date, datetime
+
+    if isinstance(v, dict):
+        return {k: _plain(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return [_plain(x) for x in v]
+    if isinstance(v, datetime):
+        return v.isoformat(timespec="seconds")
+    if isinstance(v, date):
+        return v.isoformat()
+    return v
+
+
+def load_yaml(path: Path):
+    return _plain(yaml.safe_load(Path(path).read_text()))

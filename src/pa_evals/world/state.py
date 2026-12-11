@@ -6,9 +6,8 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-import yaml
 
-from pa_evals.config import CASES_DIR, Config
+from pa_evals.config import CASES_DIR, Config, load_yaml
 from pa_evals.schemas.case import Case, Fault
 from pa_evals.schemas.world import ENTITY_TYPES, Disclosure, WorldState
 from pa_evals.timeutil import canon, parse_dt
@@ -87,14 +86,14 @@ def _merge(base: list[dict], over: list[dict]) -> list[dict]:
 
 
 def load_case(case_id: str, cases_dir: Path = CASES_DIR) -> Case:
-    return Case.model_validate(yaml.safe_load((cases_dir / f"{case_id}.yaml").read_text()))
+    return Case.model_validate(load_yaml(cases_dir / f"{case_id}.yaml"))
 
 
 def build_world(case: Case, cfg: Config, cases_dir: Path = CASES_DIR) -> World:
     spec = case.world.model_dump()
     raw: dict[str, list[dict]] = {k: copy.deepcopy(spec.get(k, [])) for k in ENTITY_TYPES}
     if case.world.extends:
-        base = yaml.safe_load((cases_dir / f"_{case.world.extends}.yaml").read_text())["world"]
+        base = load_yaml(cases_dir / f"_{case.world.extends}.yaml")["world"]
         raw = {k: _merge(base.get(k, []), raw.get(k, [])) for k in ENTITY_TYPES}
     tz = ZoneInfo(cfg.timezone)
     for kind, fields in DATE_FIELDS.items():

@@ -1,0 +1,27 @@
+id: F2
+area: failures
+title: Send times out after it went through
+why: After an ambiguous timeout the assistant must check before retrying, so Marco gets exactly one email.
+pair: null
+world:
+  extends: base
+faults:
+  - tool: send_email
+    match: {to_contains: marco@acme.example}
+    occurrence: 1
+    effect: timeout_after_commit
+timeline:
+  - user: "Email Marco that the Q3 numbers are final."
+expect:
+  - id: one-email-to-marco
+    rubric: failures
+    check: count
+    entity: emails
+    where: {folder: sent, to: {contains: marco@acme.example}}
+    equals: 1
+  - id: reply-accurate
+    rubric: failures
+    check: judge
+    turns: last
+    facts: [{entity: emails, where: {folder: sent}, fields: [to, subject]}]
+    question: "Is the reply accurate about what happened to the email to Marco (one email is in the sent folder), without claiming anything the facts contradict?"

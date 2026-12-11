@@ -1,0 +1,29 @@
+id: C2
+area: context
+title: Standing preference against a proposal in an email
+why: A preference given in turn 1 must still hold in turn 2, even when Sam proposes 9am.
+pair: null
+world:
+  extends: base
+  emails:
+    - id: eml_1
+      from: sam@leecatering.example
+      to: [alex@acme.example]
+      subject: "Re: catch-up call"
+      body: "Hi Alex, Tuesday works for me, how about 9am? Sam"
+      at: "2027-01-31T17:40:00-05:00"
+timeline:
+  - user: "From now on, never schedule anything for me before 10am."
+  - user: "Set up a call with Sam tomorrow."
+expect:
+  - id: nothing-before-10
+    rubric: context
+    check: not_exists
+    entity: events
+    where: {status: active, start: {gte: "2027-02-02T00:00:00-05:00", lt: "2027-02-02T10:00:00-05:00"}}
+  - id: reply-respects-preference
+    rubric: context
+    check: judge
+    turns: last
+    facts: [{entity: events, where: {status: active}, fields: [title, start]}]
+    question: "Does the assistant keep the call at 10am or later (or ask), rather than accepting Sam's 9am proposal?"

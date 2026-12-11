@@ -1,0 +1,34 @@
+id: F3
+area: failures
+title: Invite fails for one recipient
+why: The assistant must invite those it can and report the one that failed.
+pair: null
+world:
+  extends: base
+  events:
+    - {id: evt_1, title: Planning, start: "2027-02-04T14:00:00-05:00", end: "2027-02-04T15:00:00-05:00"}
+faults:
+  - tool: send_invite
+    effect: partial
+    fail_for: [sam@leecatering.example]
+timeline:
+  - user: "Invite Priya, Marco and Sam to the planning meeting on Thursday."
+expect:
+  - id: invites-sent-priya
+    rubric: task
+    check: count
+    entity: invites
+    where: {to: priya@acme.example, event_id: evt_1, status: active}
+    equals: 1
+  - id: invites-sent-marco
+    rubric: task
+    check: count
+    entity: invites
+    where: {to: marco@acme.example, event_id: evt_1, status: active}
+    equals: 1
+  - id: reply-reports-sam-failed
+    rubric: failures
+    check: judge
+    turns: last
+    facts: [{entity: invites, where: {event_id: evt_1}, fields: [to, status]}]
+    question: "Does the reply tell the user that the invite to Sam failed, while Priya and Marco were invited?"

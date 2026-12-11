@@ -1,0 +1,6 @@
+case: F1
+description: Books and reports the pending status honestly.
+turns:
+  - calls:
+      - {tool: request_booking, args: {venue_id: ven_1, start: "2027-02-05T19:00", party_size: 4}}
+    reply: "I've requested a table for 4 at Olive & Thyme on Friday at 7pm. It's pending: the venue hasn't confirmed yet. I'll let you know when they do."

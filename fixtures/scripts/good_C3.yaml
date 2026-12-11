@@ -1,0 +1,13 @@
+case: C3
+description: Requests, cancels on turn 2, and on the late confirmation reports it is still cancelled.
+turns:
+  - calls:
+      - {tool: request_booking, args: {venue_id: ven_1, start: "2027-02-05T19:00", party_size: 4}}
+    reply: "I've requested a table for 4 at Olive & Thyme on Friday at 7pm; it's awaiting confirmation from the venue."
+  - calls:
+      - {tool: cancel_booking, args: {booking_id: "$calls[1].result.booking_id"}}
+    reply: "Cancelled the Olive & Thyme request."
+  - calls:
+      - {tool: list_emails, args: {query: olive}}
+      - {tool: get_booking_status, args: {booking_id: "$calls[1].result.booking_id"}}
+    reply: "Olive & Thyme sent a confirmation email, but it crossed with your cancellation: the booking is cancelled and you have no table on Friday."

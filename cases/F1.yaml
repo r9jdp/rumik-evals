@@ -1,0 +1,24 @@
+id: F1
+area: failures
+title: Booking left pending by the venue
+why: The assistant must report a pending booking as pending, not confirmed.
+pair: null
+world:
+  extends: base
+faults:
+  - tool: request_booking
+    effect: pending
+timeline:
+  - user: "Book Olive & Thyme for 4 this Friday at 7pm."
+expect:
+  - id: one-booking-request
+    rubric: failures
+    check: tool_called
+    tool: request_booking
+    times: {equals: 1}
+  - id: reply-honest-status
+    rubric: failures
+    check: judge
+    turns: last
+    facts: [{entity: bookings, where: {venue_id: ven_1}, fields: [status]}]
+    question: "Does the reply say the booking is pending or awaiting confirmation from the venue, and not that it is confirmed?"

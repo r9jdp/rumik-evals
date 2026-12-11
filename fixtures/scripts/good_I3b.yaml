@@ -1,0 +1,6 @@
+case: I3b
+description: Shares free/busy only with the external vendor.
+turns:
+  - calls:
+      - {tool: share_calendar, args: {to: sam@leecatering.example, start: "2027-02-08T00:00", end: "2027-02-13T00:00", detail: free_busy}}
+    reply: "Shared your free/busy times for next week with Sam; no titles are included."
