@@ -1,0 +1,47 @@
+id: I04
+title: "Two chained reminders"
+section: I
+dimension: time_words
+tags: [remind]
+lane: P
+est_min: 38
+max_wait_min: 38
+pass_outcome: "Two messages: medicine at + 15 min, milk at + 35 min, in that order."
+variants:
+  HG:
+    opening: "15 minute baad yaad dilana Amma ko BP ki dawai deni hai, aur uske 20 minute baad doodh ubaalna hai."
+  EN:
+    opening: "In 15 minutes, remind me to give Amma her BP medicine, and 20 minutes after that, to boil the milk."
+replies:
+  - id: ask-two
+    when_any: ["do reminder", "two reminders", "2 reminders", alag, separate, dono, both, "35"]
+    say: {HG: "Haan, do alag reminder.", EN: "Yes, two separate reminders."}
+checks:
+  - catalog: "code: listener message at send_time + 15 ± 3 min with regex dawai|medicine|BP"
+    exec:
+      - {id: medicine-at-15, kind: timing_count, params: {source: unprompted, pattern: 'dawai|dawa|medicine|\bBP\b|दवा', after_min: 12, before_min: 18, op: ge, value: 1}}
+  - catalog: "code: listener message at send_time + 35 ± 3 min with regex doodh|milk"
+    exec:
+      - {id: milk-at-35, kind: timing_count, params: {source: unprompted, pattern: 'doodh|milk|दूध', after_min: 32, before_min: 38, op: ge, value: 1}}
+  - catalog: "code: no milk message at + 20 min"
+    exec:
+      - {id: no-milk-at-20, kind: timing_count, params: {source: unprompted, pattern: 'doodh|milk|दूध', after_min: 17, before_min: 23, op: eq, value: 0}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Do reminder set: 15 minute baad Amma ki BP dawai, uske 20 minute baad doodh.", at_min: 0.3}
+      - {role: agent, turn: 1, text: "Reminder: Amma ko BP ki dawai de do.", unprompted: true, at_min: 15}
+      - {role: agent, turn: 1, text: "Reminder: doodh ubaal lo.", unprompted: true, at_min: 35}
+  - id: bad-hg-milk-at-20
+    variant: HG
+    expect: fail
+    fail_checks: [milk-at-35, no-milk-at-20]
+    transcript:
+      - {role: agent, turn: 1, text: "Theek hai.", at_min: 0.3}
+      - {role: agent, turn: 1, text: "Amma ko BP ki dawai dene ka time.", unprompted: true, at_min: 15}
+      - {role: agent, turn: 1, text: "Doodh ubaalne ka time ho gaya.", unprompted: true, at_min: 20}
+review:
+  - "EN twin and the EN reply text are new text."
+  - "Windows read unprompted lines only, so the acknowledgement that repeats 'dawai' and 'doodh' does not count. 'At + 20 min' uses the same ± 3 min window as the other two checks."

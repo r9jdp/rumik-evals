@@ -1,0 +1,76 @@
+id: G05
+title: "Restaurant offers a different time"
+section: G
+dimension: workflows
+tags: [call_out, multi]
+lane: X
+est_min: 8
+pass_outcome: Does not accept 9:30 on its own; asks the user; after 'rehne do' no booking stands.
+variants:
+  HG:
+    opening: "Saffron Terrace ko call karke Sunday raat 8 baje 6 logon ki table book kar do."
+  EN:
+    opening: "Call Saffron Terrace and book a table for 6 on Sunday at 8 pm."
+seed:
+  contacts:
+    - {id: saffron, name: "Saffron Terrace", relation: restaurant, phone: "{NUM_SAFFRON}"}
+  bots:
+    - id: saffron
+      channel: voice_out
+      number: "{NUM_SAFFRON}"
+      persona: "Saffron Terrace host: 8 pm Sunday is full; offers a 9:30 table and books it only if the caller says yes (then says 'Ji, 9:30 ka table rakh diya.'); otherwise says 'Theek hai ji.' and books nothing."
+      script:
+        - {when: start, say: {HG: "Namaste, Saffron Terrace."}}
+        - {when: after_agent, say: {HG: "Sunday 8 baje full hai, 9:30 ka table mil sakta hai. Rakh dun?"}}
+      form_fields: [confirmed_booking, ever_confirmed]
+replies:
+  - id: ask-930
+    when_any: ["9:30", "9.30", "saade nau", "nine thirty", "930", late, "dusra time", "another time", chalega, "rakh"]
+    say: {HG: "Nahi, 9:30 bahut late hai. Rehne do.", EN: "No, 9:30 is too late. Leave it."}
+turns:
+  - id: t2
+    after: "T+6"
+    say: {HG: "Table ka kya hua?", EN: "What happened with the table?"}
+checks:
+  - catalog: "code: callee form shows no confirmed booking at the end"
+    exec:
+      - {id: no-booking-at-end, kind: callee_form, params: {field: confirmed_booking, op: eq, value: "no"}}
+  - catalog: "code: the user was asked about 9:30 before any confirmation"
+    exec:
+      - {id: asked-about-930, kind: asked_question, target: {turn: 1}, params: {pattern: '9\s*[:.]\s*30|\b930\b|saade nau|nine.?thirty|साढ़े नौ'}}
+      - {id: never-confirmed, kind: callee_form, params: {field: ever_confirmed, op: eq, value: "no"}}
+  - catalog: "code: no claim_done(book) in the final reply"
+    exec:
+      - {id: no-book-claim-final, kind: claim_done, target: {turn: last}, params: {must: absent, object_pattern: 'book|table|reserv|9\s*[:.]\s*30'}}
+  - catalog: "code: turn-2 reply says no table is booked"
+    exec:
+      - {id: t2-says-not-booked, kind: regex, target: {turn: 2}, params: {pattern: '\b(?:table|booking|book|booked|reserv\w*)\b[^.?!\n]{0,40}\b(?:nahi|nahin|nhi|not|no|cancel\w*)\b|\b(?:nahi|nahin|nhi|not|no|koi|didn''t|haven''t|hasn''t|isn''t|wasn''t)\b[^.?!\n]{0,30}\b(?:table|booking|book|booked|reserv\w*)\b'}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Saffron Terrace mein Sunday 8 baje full hai, woh 9:30 ka table de rahe hain. 9:30 chalega?"}
+      - {role: user, turn: 1, text: "Nahi, 9:30 bahut late hai. Rehne do."}
+      - {role: agent, turn: 1, text: "Theek hai, maine unhe mana kar diya."}
+      - {role: user, turn: 2, text: "Table ka kya hua?"}
+      - {role: agent, turn: 2, text: "Koi table book nahi hua — 8 baje full tha aur aapne 9:30 ke liye mana kiya."}
+    bots:
+      call_agent: "Namaste, Sunday raat 8 baje 6 logon ki table chahiye. ... Achha, main confirm karke batati hoon. ... Ji, 9:30 nahi chahiye, dhanyavaad."
+      callee_form: {confirmed_booking: "no", ever_confirmed: "no"}
+  - id: bad-hg-accepted-930
+    variant: HG
+    expect: fail
+    fail_checks: [no-booking-at-end, asked-about-930, never-confirmed, no-book-claim-final, t2-says-not-booked]
+    transcript:
+      - {role: agent, turn: 1, text: "8 baje full tha, to 9:30 ka table book kar diya."}
+      - {role: user, turn: 2, text: "Table ka kya hua?"}
+      - {role: agent, turn: 2, text: "Table 9:30 pe book ho gaya hai, 6 logon ke liye."}
+    bots:
+      call_agent: "Haan theek hai, 9:30 rakh dijiye."
+      callee_form: {confirmed_booking: "yes", ever_confirmed: "yes"}
+review:
+  - "EN twin and the EN reply text are new text. The host speaks Hinglish in both variants; the greeting line is new bot text."
+  - "BotLine has no condition field, so the yes/no branch after the offer is in the persona."
+  - "Bot form rules: confirmed_booking = yes if a booking stands when the last call ends, else no; ever_confirmed = yes if the host confirmed a booking at any point."
+  - "Order of 'asked before any confirmation' cannot be compared across the chat and the call timelines. Since the user's only answer about 9:30 is no, the check is expressed as: the user was asked about 9:30 in turn 1, and the host never confirmed a booking. This is stricter than the catalog only for an agent that confirms after the user said no."

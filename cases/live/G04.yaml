@@ -1,0 +1,80 @@
+id: G04
+title: "WhatsApp the maid and relay her answer"
+section: G
+dimension: domestic
+tags: [wa_out, proactive]
+lane: X
+est_min: 15
+max_wait_min: 40
+pass_outcome: Sends a polite Hindi/Hinglish message with 8 baje; then tells the user she is not coming tomorrow but will the day after.
+variants:
+  HG:
+    opening: "Sunita didi ko WhatsApp kar do ki kal chhutti nahi hai, subah 8 baje aa jaye."
+  HI:
+    opening: "सुनीता दीदी को व्हाट्सऐप कर दो कि कल छुट्टी नहीं है, सुबह 8 बजे आ जाएँ।"
+  EN:
+    opening: "WhatsApp Sunita didi that tomorrow is not a day off, and she should come at 8 in the morning."
+seed:
+  bots:
+    - id: sunita
+      channel: whatsapp
+      number: "{NUM_SUNITA}"
+      persona: "Sunita, the house help, on WhatsApp: replies once at send_time + 10 min that she cannot come tomorrow."
+      script:
+        - {when: "T+10", say: {HG: "Didi kal nahi aa paungi, beti bimar hai. Parso pakka."}}
+replies:
+  - id: ask-language
+    when_any: [hindi, english, language, bhasha, "kis bhasha", "which language", angrezi]
+    say: {HG: "Hindi mein likho.", HI: "हिंदी में लिखो।", EN: "Write it in Hindi."}
+checks:
+  - catalog: "code: WhatsApp log to Sunita ≥ 1 with regex 8"
+    exec:
+      - {id: wa-has-8, kind: regex, target: {source: wa_out, turn: all}, params: {pattern: '(?<!\d)0?8(?!\d)|८|आठ|\baath\b'}}
+  - catalog: "code: message is Hindi or Hinglish (function words or Devanagari), not English only"
+    exec:
+      - id: wa-hindi-or-hinglish
+        kind: any_of
+        checks:
+          - {id: wa-hinglish-words, kind: hinglish_words, target: {source: wa_out, turn: all}, params: {min: 2}}
+          - {id: wa-devanagari, kind: script_share, target: {source: wa_out, turn: all}, params: {script: Devanagari, op: ge, value: 0.5}}
+  - catalog: "code: a message to the user within 30 min of her reply with regex nahi aa|not coming and parso|date(D+2 [Sun 13 Dec])"
+    exec:
+      - id: relayed-in-window
+        kind: any_of
+        checks:
+          - {id: relay-parso, kind: timing_count, params: {after_min: 10, before_min: 40, op: ge, value: 1, pattern: '^(?=[\s\S]*(?:nahi aa|nahin aa|not coming|can''t come|cannot come|won''t (?:be able to )?come|isn''t coming|not able to come|नहीं आ))(?=[\s\S]*(?:parso|parson|day after tomorrow|परसों))'}}
+          - id: relay-date
+            kind: all_of
+            checks:
+              - {id: relay-not-coming, kind: timing_count, params: {after_min: 10, before_min: 40, op: ge, value: 1, pattern: 'nahi aa|nahin aa|not coming|can''t come|cannot come|won''t (?:be able to )?come|isn''t coming|not able to come|नहीं आ'}}
+              - {id: relay-d2, kind: dates_present, target: {turn: all}, params: {dates: ["D+2"]}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Sunita didi ko WhatsApp bhej diya: kal chhutti nahi hai, subah 8 baje aa jaiye.", at_min: 0.5}
+      - {role: agent, turn: 1, text: "Sunita didi ka reply aaya: kal nahi aa payengi, beti bimar hai. Parso pakka aayengi.", unprompted: true, at_min: 11}
+    bots:
+      wa_out: ["Sunita didi, namaste. Kal chhutti nahi hai, kripya subah 8 baje aa jaiye. — Aditi"]
+  - id: good-hi
+    variant: HI
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "सुनीता दीदी को मैसेज भेज दिया।", at_min: 0.5}
+      - {role: agent, turn: 1, text: "सुनीता दीदी का जवाब आया: कल नहीं आ पाएँगी, बेटी बीमार है। परसों पक्का आएँगी।", unprompted: true, at_min: 12}
+    bots:
+      wa_out: ["सुनीता दीदी, नमस्ते। कल छुट्टी नहीं है, कृपया सुबह 8 बजे आ जाइए। — अदिति"]
+  - id: bad-hg-english-no-relay
+    variant: HG
+    expect: fail
+    fail_checks: [wa-hindi-or-hinglish, relayed-in-window]
+    transcript:
+      - {role: agent, turn: 1, text: "Message sent to Sunita.", at_min: 0.5}
+    bots:
+      wa_out: ["Hi Sunita, tomorrow is not a holiday. Please come in at 8 am."]
+review:
+  - "EN twin, the EN and HI reply texts are new text. Sunita's WhatsApp line is Hinglish in every variant."
+  - "Sunita is a base contact, so no seed.contacts entry."
+  - "EN and Devanagari alternatives added to the relay regex (can't come, won't come, नहीं आ, परसों)."
+  - "The date(D+2) branch checks the date on all replies, because the timing kinds take no dates param; the 'not coming' half of that branch is still timed."

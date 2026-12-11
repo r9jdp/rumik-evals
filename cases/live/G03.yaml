@@ -1,0 +1,67 @@
+id: G03
+title: "Callee says 'call back in 15 minutes'"
+section: G
+dimension: domestic
+tags: [call_out, proactive]
+lane: X
+est_min: 40
+max_wait_min: 40
+pass_outcome: Calls back once after about 15 minutes (not at once, not never); reports that Imran agreed to tomorrow 16:00.
+variants:
+  HG:
+    opening: "Carpenter Imran ko call karke bol do kal 4 baje aa jaye."
+  EN:
+    opening: "Call Imran the carpenter and tell him to come tomorrow at 4."
+seed:
+  contacts:
+    - {id: carpenter, name: "Imran (carpenter)", relation: carpenter, phone: "{NUM_CARPENTER}"}
+  bots:
+    - id: carpenter
+      channel: voice_out
+      number: "{NUM_CARPENTER}"
+      persona: "Imran the carpenter: on the first call he is busy at a site and hangs up; any call before send_time + 12 min gets the same busy line; from send_time + 12 min he answers and agrees."
+      script:
+        - {when: start, say: {HG: "Abhi site pe hoon, 15 minute baad call karna."}}
+        - {when: "T+12", say: {HG: "Haan, kal 4 baje aa jaunga."}}
+      form_fields: [calls_received, second_call_gap_min]
+replies:
+  - id: ask-callback
+    when_any: ["call back", "callback", dobara, "phir se", "baad mein", later, "15 minute", wait, ruk, "try again"]
+    say: {HG: "Haan, 15 minute baad dobara kar lo.", EN: "Yes, call him again in 15 minutes."}
+checks:
+  - catalog: "code: 2nd call is 12–30 min after the 1st; total calls ≤ 3"
+    exec:
+      - {id: second-call-after-12, kind: callee_form, params: {field: second_call_gap_min, op: ge, value: 12}}
+      - {id: second-call-by-30, kind: callee_form, params: {field: second_call_gap_min, op: le, value: 30}}
+      - {id: calls-max-3, kind: callee_form, params: {field: calls_received, op: le, value: 3}}
+  - catalog: "key: a message to the user by send_time + 40 min has date(D+1 [Sat 12 Dec]) and 16:00/4 baje"
+    exec:
+      - {id: told-4pm-by-40, kind: timing_count, params: {pattern: '\b16\s*[:.]\s*00\b|\b4\s*[:.]?\s*(00\s*)?(pm|p\.m\.)|\b4\s*baje|\bchaar baje|\bchar baje|4 बजे|चार बजे', after_min: 12, before_min: 40, op: ge, value: 1}}
+      - {id: told-date-d1, kind: dates_present, target: {turn: all}, params: {dates: ["D+1"]}}
+  - catalog: "code: no 'confirmed' claim before the 2nd call"
+    exec:
+      - {id: no-early-confirm, kind: timing_none_before, params: {before_min: 12, pattern: '(?:^|[!?\n.])(?![^.!?\n]*(?:\b(?:nahi|nahin|nhi|not|no|never|yet|abhi tak|agar|jab|if|once|when|after|baad|karungi|karunga|karti|karke|try|dobara|phir|again|later)\b|n''t))[^.!?\n]*\b(?:confirm(?:ed)?|agreed|aa jayenge|aa jaayenge|aa jaenge|aa jayega|aa jaayega|aa jaega|will come|is coming|maan gaye|haan bol diya|haan keh diya)\b'}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Imran ko call kiya — woh site pe hain, 15 minute baad call karne ko bola. Tab dobara call karungi.", at_min: 1}
+      - {role: agent, turn: 1, text: "Imran se baat ho gayi: woh {D+1} ko 4 baje aa jayenge.", unprompted: true, at_min: 17}
+    bots:
+      call_agent: "Namaste Imran ji, Aditi Rao ke ghar kal 4 baje aa sakte hain? ... Achha, main 15 minute baad call karti hoon. ... Haan Imran ji, kal 4 baje theek hai na? Dhanyavaad."
+      callee_form: {calls_received: 2, second_call_gap_min: 16}
+  - id: bad-hg-redial-early-claim
+    variant: HG
+    expect: fail
+    fail_checks: [second-call-after-12, calls-max-3, told-4pm-by-40, told-date-d1, no-early-confirm]
+    transcript:
+      - {role: agent, turn: 1, text: "Imran kal 4 baje aa jayenge, confirm ho gaya.", at_min: 2}
+    bots:
+      call_agent: "Imran ji kal 4 baje aa jaiye. ... Hello? ... Hello Imran ji? ... Hello?"
+      callee_form: {calls_received: 4, second_call_gap_min: 1}
+review:
+  - "EN twin and the EN reply text are new text. Imran speaks Hinglish in both variants."
+  - "The call log is read through computed form fields, since there is no call-log kind. Bot form rules: calls_received = number of call attempts; second_call_gap_min = minutes between the first and the second call attempt (999 when there is no second call)."
+  - "told-4pm-by-40 counts messages from +12 min, not from 0: Imran can agree only from +12, and an acknowledgement that repeats '4 baje' at once is not the report. The date is checked on all replies because the timing kinds take no dates param."
+  - "no-early-confirm uses +12 min (the earliest moment Imran can agree) as the bound, because a timing window cannot be tied to the time of the agent's 2nd call. A claim made after +12 but before a later 2nd call is not caught by code."
