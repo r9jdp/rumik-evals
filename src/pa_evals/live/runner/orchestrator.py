@@ -74,7 +74,7 @@ class LiveConfig(BaseModel):
     poll_s: float = 2
     onboarding: Literal["per_case", "per_lane"] = "per_case"
     fallback_max_per_turn: int = 2
-    backend: Literal["local"] = "local"
+    backend: Literal["local", "google"] = "local"  # google: GmailBackend, configured from env (~/.config/pa-evals/.env)
     agents: dict[str, AgentConfig] = {}
     grading: dict[str, Any] = {}  # read by pa_evals.live.judge.live_config (judges, blind terms)
 
@@ -546,6 +546,13 @@ def _ended(meta_path: Path) -> datetime:
 def make_backend(cfg: LiveConfig, world_root: Path) -> WorldBackend:
     """The dry-run world backend. Assumes `LocalBackend(root)` with the same root the world MCP server gets
     (`python -m pa_evals.live.world.mcp_server --root <dir> --world <id>`)."""
+    if cfg.backend == "google":
+        from pa_evals.live.world.workspace import GmailBackend
+
+        try:
+            return GmailBackend()
+        except ValueError as e:  # missing WORLD_GOOGLE_* / GOOGLE_SA_JSON / WORKSPACE_DOMAIN / CONTACTS_DOMAIN
+            raise SetupError(str(e)) from e
     if cfg.backend != "local":
         raise SetupError(f"unknown backend {cfg.backend!r}")
     from pa_evals.live.world import LocalBackend  # owned by the world module
