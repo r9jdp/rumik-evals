@@ -226,15 +226,17 @@ def test_timed_turn_waits_and_marks_lines_during_the_wait_unprompted(tmp_path):
                      (2, False, "Card ke peeche wala number.")]
 
 
-def test_non_proactive_driver_skips_the_listen_phase(tmp_path):
+def test_non_proactive_driver_marks_proactive_cases_unsupported_and_skips_listening(tmp_path):
     caps = DriverCaps(parallel_chats=1, proactive=False)
-    run_dir, _ = run(tmp_path, config(cut="core"), [CASES["I02"]], FakeBackend(), SCRIPT, caps=caps,
+    run_dir, _ = run(tmp_path, config(cut="core"), [CASES["I02"], CASES["I03"]], FakeBackend(), SCRIPT, caps=caps,
                      default=[FakeSay("Ji, samajh gayi.", 1)])
-    r = read_variant(run_dir / "fake/I02/HG")
+    i02 = read_variant(run_dir / "fake/I02/HG")
+    assert i02["meta"].status == "unsupported" and "unprompted" in i02["meta"].status_detail
+    r = read_variant(run_dir / "fake/I03/HG")  # a reminder case: runs, but there is no listen phase to wait through
     send = datetime.fromisoformat(r["meta"].send_time)
     assert r["meta"].status == "ok" and "no listen phase" in r["log"]
     assert (datetime.fromisoformat(r["meta"].ended_at) - send).total_seconds() < 60
-    assert r["deliveries"] == [] and not any(ln.unprompted for ln in r["lines"])
+    assert not any(ln.unprompted for ln in r["lines"])
 
 
 def test_setup_errors_are_never_agent_errors(tmp_path):

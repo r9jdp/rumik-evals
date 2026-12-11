@@ -452,6 +452,10 @@ class Orchestrator:
         if why := self._unsupported(agent, item):
             self._write_unsupported(agent, item, why)
             return
+        case = self.cases.get(item.case_id)
+        if case is not None and "proactive" in case.tags and not driver.caps.proactive:
+            self._write_unsupported(agent, item, "the agent cannot message the user unprompted (driver caps)")
+            return
         async with self._sem:
             status = await _Chat(self, agent, item, driver, world, lane_id, onboard).run()
         self.statuses[status] = self.statuses.get(status, 0) + 1
