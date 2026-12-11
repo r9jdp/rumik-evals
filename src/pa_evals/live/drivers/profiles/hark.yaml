@@ -1,27 +1,28 @@
-# Hark Pro through its web app (fallback route; route 1 is its Slack app). Field reference: the Profile model in
-# drivers/browser.py. The web app's address is not known yet: calibrate with --url, then set new_chat_url and route.
-#   python -m pa_evals.live.drivers.browser calibrate --profile hark --user-data-dir <dir> --url <hark web app> --wait-enter
-# Every TODO-calibrate value makes the driver refuse to run until it is filled.
+# Hark Pro through its web app (hark.com/chat), calibrated live on 12 Dec 2026. Field reference: the Profile model
+# in drivers/browser.py. One continuous chat; Hark also posts on its own into it.
 name: hark
-route: "web:hark"                     # set to web:<host> once the URL is known
-new_chat_url: TODO-calibrate
+route: "web:hark.com"
+new_chat_url: "https://hark.com/chat"
 send_with: enter
 headless: false
 caps:
-  new_chat_per_case: true
+  new_chat_per_case: false
   parallel_chats: 1
-  proactive: false
+  proactive: true
 selectors:
-  input: TODO-calibrate
+  input: '[data-testid="chat-input"]'
   send_button: null
-  assistant_messages: TODO-calibrate
-  generating: TODO-calibrate
-  new_chat: TODO-calibrate            # null if the URL alone opens a fresh chat
-  logged_in: TODO-calibrate
-  logged_out: TODO-calibrate
+  # assistant bubbles carry a bubble-wrap-host; the user's own bubbles carry data-flight-holder instead
+  assistant_messages: '[data-testid="message-bubble"]:has([data-testid="bubble-wrap-host"])'
+  generating: []                      # none seen in the live test; stable_s decides
+  new_chat: null
+  logged_in: '[data-testid="chat-input"]'
+  logged_out: ['input[type="email"]']
   agent_error: null
 after_load: []
 pre_send: []
-extract: {}
+extract:
+  selector: '[data-testid="message-text"]'
+  message_id_attr: data-bubble-id
 timing:
-  stable_s: 3
+  stable_s: 8

@@ -26,7 +26,7 @@ PRODUCTS = ["ira", "claude", "chatgpt", "hark", "whatsapp"]
 
 # ---------------------------------------------------------------- no browser needed
 
-CALIBRATED = {"ira", "claude", "chatgpt"}  # filled from live calibration on 12 Dec 2026
+CALIBRATED = {"ira", "claude", "chatgpt", "hark"}  # filled from live calibration on 12 Dec 2026
 
 
 def test_shipped_profiles_parse_and_calibration_state():
@@ -47,7 +47,7 @@ def test_shipped_profiles_parse_and_calibration_state():
 
 
 def test_uncalibrated_profile_is_a_setup_error(tmp_path):
-    d = B.make("hark-1", {"profile": "hark", "user_data_dir": str(tmp_path)}, tmp_path, tmp_path)
+    d = B.make("wa-1", {"profile": "whatsapp", "user_data_dir": str(tmp_path)}, tmp_path, tmp_path)
     with pytest.raises(SetupError, match="not calibrated|no URL"):
         d.preflight()
 
