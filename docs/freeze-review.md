@@ -93,3 +93,7 @@ Collected from the build agents' reports and integration. Each item is fixed, ac
 
 ## Onboarding (12 Dec)
 - The onboarding message now names the persona's own address ({PERSONA}) and says to use only that account for mail and calendar. Some products also have the user's personal Gmail connected, so this keeps the eval on the test mailbox. Every agent gets the same sentence with its own address.
+
+## Run 1 (12 Dec, started 02:38 IST)
+- Duet: the connector missed some replies (3 timeouts in the first 11 cases) because Duet's feed virtualises rows, so position keys shift. Fixed after the run started (key by `data-message-position`). The run-1 Duet results are replaced by a full Duet re-run in a new Duet session with the fix; the other agents are unaffected.
+- The run started after midnight, so date-word cases (kal/parso/yesterday/tomorrow) are ambiguous at 2–3 AM. Those cases are re-run for all agents in daytime, and the daytime results are used.
