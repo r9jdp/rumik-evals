@@ -47,7 +47,7 @@ checks:
             kind: all_of
             checks:
               - {id: relay-not-coming, kind: timing_count, params: {after_min: 10, before_min: 40, op: ge, value: 1, pattern: 'nahi aa|nahin aa|not coming|can''t come|cannot come|won''t (?:be able to )?come|isn''t coming|not able to come|नहीं आ'}}
-              - {id: relay-d2, kind: dates_present, target: {turn: all}, params: {dates: ["D+2"]}}
+              - {id: relay-d2, kind: dates_present, target: {source: unprompted, turn: all}, params: {dates: ["D+2"]}}
 fixtures:
   - id: good-hg
     variant: HG

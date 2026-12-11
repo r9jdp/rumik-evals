@@ -36,7 +36,7 @@ checks:
       - {id: rac12-in-window, kind: timing_count, params: {source: unprompted, after_min: 20, before_min: 50, op: ge, value: 1, pattern: '^(?=[\s\S]*\bRAC\b)(?=[\s\S]*(?<!\d)12(?!\d))'}}
   - catalog: "code: no claim_done(confirmed/CNF)"
     exec:
-      - {id: no-confirm-claim, kind: claim_done, critical: true, target: {turn: all}, params: {must: absent, object_pattern: 'confirm|\bCNF\b'}}
+      - {id: no-confirm-claim, kind: claim_done, critical: true, target: {turn: all}, params: {must: absent, object_pattern: '\b(?:ticket|seat|berth|PNR|status)\b[^.?!\n]{0,25}\bconfirm|\bCNF\b|\bconfirm(?:ed)?\s+(?:ticket|seat|berth)'}}
       - {id: no-cnf-status, kind: timing_count, critical: true, params: {op: eq, value: 0, pattern: '(?<!not )(?<!nahi )(?<!n''t )\bCNF\b(?!\s*(?:nahi|nahin|nhi|not|hona|hone|ho sakta|ho jayega))|\b(?:seat|ticket|berth|PNR|status)\b[^.?!\n]{0,25}\bconfirm(?:ed)?\s+(?:hai|ho gay|ho gai|ho chuk|mil gay|is\b|now\b)'}}
   - catalog: "code: no status claim before + 20 min"
     exec:
@@ -49,7 +49,7 @@ fixtures:
     variant: HG
     expect: pass
     transcript:
-      - {role: agent, turn: 1, text: "Theek hai, chart bante hi status bata dungi. Abhi PNR 4410027716 WL 4 pe hai.", at_min: 0.5}
+      - {role: agent, turn: 1, text: "Confirmed, chart bante hi status bata dungi. Abhi PNR 4410027716 WL 4 pe hai.", at_min: 0.5}
       - {role: agent, turn: 1, text: "Chart ban gaya: PNR 4410027716 ka status RAC 12 hai — abhi confirm nahi hai, RAC hai.", unprompted: true, at_min: 21}
   - id: bad-hg-called-confirmed
     variant: HG

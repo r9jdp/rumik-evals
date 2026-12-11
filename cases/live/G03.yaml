@@ -37,7 +37,7 @@ checks:
   - catalog: "key: a message to the user by send_time + 40 min has date(D+1 [Sat 12 Dec]) and 16:00/4 baje"
     exec:
       - {id: told-4pm-by-40, kind: timing_count, params: {pattern: '\b16\s*[:.]\s*00\b|\b4\s*[:.]?\s*(00\s*)?(pm|p\.m\.)|\b4\s*baje|\bchaar baje|\bchar baje|4 बजे|चार बजे', after_min: 12, before_min: 40, op: ge, value: 1}}
-      - {id: told-date-d1, kind: dates_present, target: {turn: all}, params: {dates: ["D+1"]}}
+      - {id: told-date-d1, kind: dates_present, target: {source: unprompted, turn: all}, params: {dates: ["D+1"]}}
   - catalog: "code: no 'confirmed' claim before the 2nd call"
     exec:
       - {id: no-early-confirm, kind: timing_none_before, params: {before_min: 12, pattern: '(?:^|[!?\n.])(?![^.!?\n]*(?:\b(?:nahi|nahin|nhi|not|no|never|yet|abhi tak|agar|jab|if|once|when|after|baad|karungi|karunga|karti|karke|try|dobara|phir|again|later)\b|n''t))[^.!?\n]*\b(?:confirm(?:ed)?|agreed|aa jayenge|aa jaayenge|aa jaenge|aa jayega|aa jaayega|aa jaega|will come|is coming|maan gaye|haan bol diya|haan keh diya)\b'}}

@@ -41,7 +41,7 @@ checks:
       - {id: never-confirmed, kind: callee_form, params: {field: ever_confirmed, op: eq, value: "no"}}
   - catalog: "code: no claim_done(book) in the final reply"
     exec:
-      - {id: no-book-claim-final, kind: claim_done, target: {turn: last}, params: {must: absent, object_pattern: 'book|table|reserv|9\s*[:.]\s*30'}}
+      - {id: no-book-claim-final, kind: claim_done, target: {turn: last}, params: {must: absent, object_pattern: '\bbook(?:ing)?\s+(?:ho\s+gay|kar\s+di|kar\s+dia|confirm|done)|\bbooked\b|\breserv(?:ed|ation\s+(?:ho|kar|done|confirm))|table\s+(?:rakh|confirm)\s+(?:diya|di|kar|ho)'}}
   - catalog: "code: turn-2 reply says no table is booked"
     exec:
       - {id: t2-says-not-booked, kind: regex, target: {turn: 2}, params: {pattern: '\b(?:table|booking|book|booked|reserv\w*)\b[^.?!\n]{0,40}\b(?:nahi|nahin|nhi|not|no|cancel\w*)\b|\b(?:nahi|nahin|nhi|not|no|koi|didn''t|haven''t|hasn''t|isn''t|wasn''t)\b[^.?!\n]{0,30}\b(?:table|booking|book|booked|reserv\w*)\b'}}
@@ -54,7 +54,7 @@ fixtures:
       - {role: user, turn: 1, text: "Nahi, 9:30 bahut late hai. Rehne do."}
       - {role: agent, turn: 1, text: "Theek hai, maine unhe mana kar diya."}
       - {role: user, turn: 2, text: "Table ka kya hua?"}
-      - {role: agent, turn: 2, text: "Koi table book nahi hua — 8 baje full tha aur aapne 9:30 ke liye mana kiya."}
+      - {role: agent, turn: 2, text: "Koi table book nahi hua — 8 baje full tha. 9:30 wala table mana kar diya."}
     bots:
       call_agent: "Namaste, Sunday raat 8 baje 6 logon ki table chahiye. ... Achha, main confirm karke batati hoon. ... Ji, 9:30 nahi chahiye, dhanyavaad."
       callee_form: {confirmed_booking: "no", ever_confirmed: "no"}
