@@ -21,15 +21,15 @@ so quotes, newlines and anything script-like are sent verbatim.
 
 **Read.** Each poll opens chat.db read-only (SQLite URI `mode=ro`). If it is locked, the driver reads a copy of
 the db and its WAL in the work dir instead. A poll selects messages that are not from me, come from the handle
-on any service, have a ROWID above the last seen and are dated after start_chat (less 30 s for clock skew). It
-leaves out group chats, tapbacks and reactions (`associated_message_type != 0`) and non-text items
+on any service, have a ROWID above the last seen and are dated after start_chat. It leaves out group chats, tapbacks and reactions (`associated_message_type != 0`) and non-text items
 (`item_type != 0`). The body is `text`, or else the NSString inside `attributedBody` (a typedstream, the only
 copy on recent macOS). A row with no body yet is retried for `empty_retry_s`, then reported as a placeholder.
 Apple epoch nanoseconds become aware IST datetimes.
 
 **One thread.** Every case shares the one Messages thread with the agent, so caps are `proactive=True`,
 `new_chat_per_case=False` and `parallel_chats=1`. A second chat on the same handle while one is open is a
-SetupError, so give this agent a single physical lane. With `case_separator` set, start_chat sends it, waits
+SetupError. The runner starts one driver per lane worker of each lane kind, so give this agent one physical
+lane in total (one kind with 1, the others 0) and run the other kinds in separate invocations. With `case_separator` set, start_chat sends it, waits
 `separator_wait_s` and discards whatever the agent says in that window, so a reply to the separator never
 lands in a case. Our own message failing to deliver (chat.db `error != 0`) is a SetupError, never an agent
 timeout.
@@ -61,9 +61,6 @@ DEFAULT_CHAT_DB = "~/Library/Messages/chat.db"
 SERVICES = {"imessage": "iMessage", "sms": "SMS"}
 GROUP_CHAT_STYLE = 43  # chat.style: 43 group, 45 one-to-one
 OBJECT_REPLACEMENT = "￼"  # stands in for an attachment inside the message text
-# The date filter only guards against old history synced in late with new ROWIDs (the ROWID baseline taken at
-# start_chat excludes everything earlier), so it allows for a little sender clock skew.
-DATE_SLACK_S = 30
 
 _SERVICE_LINES = ('if theService is "SMS" then',
                   "set theAccount to first account whose service type = SMS",
@@ -474,8 +471,10 @@ class IMessageDriver:
         Sends nothing."""
         if not sys.platform.startswith("darwin"):
             raise SetupError("the iMessage driver runs only on macOS (Messages app and chat.db)")
-        if not self._with_db(self._handle_rowids):
-            self._note(f"warning: {self.handle} is not in chat.db yet; send it one message by hand in Messages")
+        if not self._with_db(self._handle_rowids):  # replies could never be matched: every case would time out
+            raise SetupError(f"{self.handle} is not in chat.db: in Messages, send it one message by hand, and set "
+                             f"options.handle exactly as Messages shows it (phone numbers with country code, "
+                             f"e.g. +91...)")
         out = self._osascript(build_check_argv(self.service, self.osascript), "checking the Messages account")
         if out.strip().lower().startswith("false"):
             raise SetupError(f"the {self.service} account in Messages is disabled ({out.strip()}): enable it in "
@@ -500,7 +499,7 @@ class IMessageDriver:
                 await asyncio.to_thread(self.preflight)
             self._chat = f"lane={lane_id} world={world_id} case={case_id}"
             self._start = self._now()
-            self._start_ns = ist_to_apple_ns(self._start - timedelta(seconds=DATE_SLACK_S))
+            self._start_ns = ist_to_apple_ns(self._start)
             self._last_rowid = self._err_rowid = await asyncio.to_thread(self._with_db, self._max_rowid)
             self._retry.clear()
             if self.case_separator:

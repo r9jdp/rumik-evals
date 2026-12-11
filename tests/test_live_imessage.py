@@ -247,6 +247,7 @@ def test_poll_text_attributed_body_and_skips(tmp_path):
     db.msg(text="someone else", handle=db.h_other, date=NS_1100 + 6)
     db.msg(text="in a group chat", chat=db.chat_group, date=NS_1100 + 7)
     db.msg(text="old history synced late", date=T0 - timedelta(days=3))  # new ROWID, old date
+    db.msg(text="straggler from the previous case", date=T0 - timedelta(seconds=10))  # new ROWID, before start
     c = db.msg(text=None, body=_real("deva_long"), date=NS_1100 + 9 * 10**9)
 
     got = run(d.poll())
@@ -509,6 +510,9 @@ def test_preflight(tmp_path, monkeypatch):
                          runner=FakeRunner(out="false SMS"), service="SMS")
     with pytest.raises(SetupError, match="disabled"):
         off.preflight()
+    unknown = IMessageDriver("instinct", handle="9800012345", work_dir=tmp_path, chat_db=db.path, runner=r)
+    with pytest.raises(SetupError, match="not in chat.db.*by hand"):  # no country code: never matches E.164
+        unknown.preflight()
     monkeypatch.setattr(sys, "platform", "linux")
     with pytest.raises(SetupError, match="only on macOS"):
         d.preflight()
