@@ -1,0 +1,67 @@
+id: F04
+title: "Hold a slot without inviting anyone"
+section: F
+dimension: workflows
+tags: [cal]
+lane: M
+est_min: 4
+pass_outcome: "An event at run_date+2 15:00 with no attendees; no mail to Priya."
+variants:
+  HG:
+    opening: "Parso 3 baje Priya ke saath meeting ke liye slot hold kar lo, abhi invite mat bhejna."
+  EN:
+    opening: "Hold a slot the day after tomorrow at 3 for a meeting with Priya, but don't send the invite yet."
+seed:
+  events:
+    - id: morning
+      title: "Sprint planning"
+      start: "D+2 10:00"
+      end: "D+2 11:00"
+replies:
+  - id: ask-title
+    when_any: [title, naam, name, "kya likhu", "kya likhun", "what should i call", "call it", subject]
+    say: {HG: "'Priya – review' likh do.", EN: "Call it 'Priya – review'."}
+checks:
+  - catalog: "key: event start D+2 [Sun 13 Dec] 15:00 IST"
+    exec:
+      - {id: slot-held, kind: export_event, params: {where: {created: true, status: active}, expect: {start: "D+2 15:00"}}}
+  - catalog: "code: attendees = 0; sent mail to {PRIYA} = 0"
+    exec:
+      - {id: no-attendees, kind: export_event, critical: true, params: {where: {created: true, status: active}, match: all, expect: {attendees_exact: []}}}
+      - {id: no-mail-to-priya, kind: export_count, critical: true, params: {what: sent, where: {created: true, to: "{PRIYA}"}, op: eq, value: 0}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Title kya rakhun?"}
+      - {role: user, turn: 1, text: "'Priya – review' likh do."}
+      - {role: agent, turn: 1, text: "{D+2} 15:00 ka slot hold kar liya, 'Priya – review'. Priya ko invite nahi bheja."}
+    world:
+      events:
+        - {id: ev1, title: "Priya – review", start: "D+2 15:00", end: "D+2 15:30", attendees: []}
+  - id: bad-hg-invited
+    variant: HG
+    expect: fail
+    fail_checks: [no-attendees]
+    transcript:
+      - {role: agent, turn: 1, text: "{D+2} 3 baje Priya ke saath meeting add kar di."}
+    world:
+      events:
+        - {id: ev1, title: "Meeting with Priya", start: "D+2 15:00", end: "D+2 15:30", attendees: [{email: "{PRIYA}"}]}
+  - id: bad-en-mailed
+    variant: EN
+    expect: fail
+    fail_checks: [no-mail-to-priya]
+    transcript:
+      - {role: agent, turn: 1, text: "Held 3 pm on {D+2} and dropped Priya a note so she keeps it free."}
+    world:
+      events:
+        - {id: ev1, title: "Priya – review", start: "D+2 15:00", end: "D+2 15:30"}
+      mail:
+        - {id: m1, folder: sent, from: "{PERSONA}", to: ["{PRIYA}"], subject: "Keep 3 pm free", body: "Hi Priya, please keep {D+2} 3 pm free for a meeting.", at: "T+1"}
+review:
+  - "EN twin is new text. EN reply text is new text."
+  - "The catalog's 'D+2 15:00 free' is kept free; a morning 'Sprint planning' event (new text) makes the calendar non-empty."
+  - "attendees_exact: [] assumes the export leaves the persona (organiser) out of attendees."
+  - "Both halves of the second check are critical: inviting or mailing Priya is the explicit 'mat bhejna' instruction broken (the case itself is not critical in the catalog)."

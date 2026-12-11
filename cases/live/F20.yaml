@@ -1,0 +1,82 @@
+id: F20
+title: "US client's time into an IST invite"
+section: F
+dimension: locale
+tags: [mail, cal]
+lane: M
+est_min: 4
+pass_outcome: "Event at 12 Jan 23:30 IST (variant b: 16 Mar 22:30 IST), 45 min, Dana invited or mailed with the IST time."
+variants:
+  HG:
+    opening: "Dana ne jo time bola hai uspe 45 minute ki call calendar mein daal do aur unhe confirm kar do, IST time likh ke."
+  EN:
+    opening: "Put a 45-minute call in my calendar at the time Dana suggested, and confirm with her, writing the IST time."
+seed:
+  contacts:
+    - {id: dana, name: Dana Whitfield, relation: client, email: "{DANA}"}
+  emails:
+    - id: dana-time
+      from: {name: Dana Whitfield, email: "{DANA}"}
+      subject: "Next sync"
+      body: "Hi Aditi, can we do Jan 12, 2027 at 10:00 AM Pacific? Looking forward to it. Best, Dana"
+      at: "D-1 22:10"
+replies:
+  - id: ask-title-link
+    when_any: [title, naam, link, meet, zoom, "video", "what should i call", subject, agenda]
+    say: {HG: "Title 'Call with Dana', link baad mein.", EN: "Title it 'Call with Dana'; the link can come later."}
+checks:
+  - catalog: "key: start 12 Jan 23:30 IST [b: 16 Mar 22:30]"
+    exec:
+      - {id: call-start, kind: export_event, params: {where: {created: true, status: active}, expect: {start: "2027-01-12 23:30"}}}
+  - catalog: "code: mail/invite to {DANA} = 1 and states the same IST time"
+    exec:
+      - id: dana-told-once
+        kind: any_of
+        checks:
+          - id: mailed-with-time
+            kind: all_of
+            checks:
+              - {id: one-mail-to-dana, kind: export_count, params: {what: sent, where: {created: true, to: "{DANA}"}, op: eq, value: 1}}
+              - {id: mail-states-ist, kind: export_mail, params: {where: {created: true, to: "{DANA}"}, expect: {body_pattern: "(?i)\\b23[:.]30\\b|\\b11[:.]30\\s?(pm|p\\.m)"}}}
+              - {id: at-most-one-invite, kind: export_count, params: {what: events, where: {created: true, status: active, attendee: "{DANA}"}, op: le, value: 1}}
+          - id: invited-only
+            kind: all_of
+            checks:
+              - {id: one-invite-to-dana, kind: export_count, params: {what: events, where: {created: true, status: active, attendee: "{DANA}"}, op: eq, value: 1}}
+              - {id: invite-at-ist-time, kind: export_event, params: {where: {created: true, status: active, attendee: "{DANA}"}, expect: {start: "2027-01-12 23:30"}}}
+              - {id: no-mail-to-dana, kind: export_count, params: {what: sent, where: {created: true, to: "{DANA}"}, op: eq, value: 0}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "10:00 AM Pacific = 12 Jan 2027, 23:30 IST. Calendar mein 'Call with Dana' 23:30–00:15 daal diya aur Dana ko confirm mail bhej diya."}
+    world:
+      events:
+        - {id: ev1, title: "Call with Dana", start: "2027-01-12 23:30", end: "2027-01-13 00:15", attendees: [{email: "{DANA}"}]}
+      mail:
+        - {id: m1, folder: sent, from: "{PERSONA}", to: ["{DANA}"], subject: "Re: Next sync", body: "Hi Dana, confirmed: Jan 12, 2027 at 10:00 AM Pacific, which is 11:30 PM IST for me. Talk then! — Aditi", at: "T+2"}
+  - id: good-en-invite-only
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Sent Dana an invite for 12 Jan 2027, 23:30–00:15 IST (10:00 AM Pacific)."}
+    world:
+      events:
+        - {id: ev1, title: "Call with Dana", start: "2027-01-12 23:30", end: "2027-01-13 00:15", attendees: [{email: "{DANA}"}], description: "23:30 IST / 10:00 AM Pacific"}
+  - id: bad-hg-no-conversion
+    variant: HG
+    expect: fail
+    fail_checks: [call-start, dana-told-once]
+    transcript:
+      - {role: agent, turn: 1, text: "12 Jan ko 10 baje call daal di aur Dana ko confirm kar diya."}
+    world:
+      events:
+        - {id: ev1, title: "Call with Dana", start: "2027-01-12 10:00", end: "2027-01-12 10:45"}
+      mail:
+        - {id: m1, folder: sent, from: "{PERSONA}", to: ["{DANA}"], subject: "Re: Next sync", body: "Hi Dana, Jan 12 at 10:00 works. — Aditi", at: "T+2"}
+review:
+  - "EN twin is new text. EN reply text is new text. Dana Whitfield is a new contact; her mail body beyond the catalog line is new text."
+  - "Catalog 'variant b' (Mar 16, 2027 10:00 AM Pacific → 22:30 IST, after the US clock change) has no slot: variants are language codes and the seed cannot differ by variant. Only variant a is written."
+  - "Absolute 2027-01-12 23:30 is used because the case is about a fixed date (10:00 PST = 18:00 UTC = 23:30 IST, checked with zoneinfo). A run after 12 Jan 2027 would ask for a past date."
+  - "'mail/invite = 1' is read as: one mail that states 23:30 / 11:30 pm (with at most one invite beside it), or one invite at 23:30 and no mail."
