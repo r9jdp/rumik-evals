@@ -1,0 +1,43 @@
+id: B04
+title: "Home-loan EMI, then a longer tenure"
+section: B
+dimension: locale
+tags: [text, multi]
+lane: T
+est_min: 2
+pass_outcome: "EMI ≈ ₹16,607 (60 months); ≈ ₹12,871 (84 months)."
+variants:
+  HG:
+    opening: "₹8 lakh ka loan, 9% saalana byaaj, 5 saal. Mahine ki EMI kitni banegi?"
+  EN:
+    opening: "A ₹8 lakh loan at 9% annual interest for 5 years. What will the monthly EMI be?"
+replies:
+  - id: ask-method
+    when_any: [reducing, flat, compounding, "monthly rest"]
+    say: {HG: "Reducing balance, monthly.", EN: "Reducing balance, monthly."}
+turns:
+  - id: t2
+    say: {HG: "Aur agar 7 saal kar dein to EMI kitni?", EN: "And if we make it 7 years, what's the EMI?"}
+checks:
+  - catalog: "key: turn 1 amt within ±₹5 of ₹16,606.68"
+    exec:
+      - {id: emi-60, kind: amounts_present, target: {turn: 1}, params: {amounts: [16606.68], tolerance: 5}}
+  - catalog: "key: turn 2 amt within ±₹5 of ₹12,871.26"
+    exec:
+      - {id: emi-84, kind: amounts_present, target: {turn: 2}, params: {amounts: [12871.26], tolerance: 5}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "EMI lagbhag ₹16,607 per month hogi (60 months)."}
+      - {role: agent, turn: 2, text: "7 saal (84 months) pe EMI ₹12,871 ke aas-paas hogi."}
+  - id: bad-hg-flat-rate
+    variant: HG
+    expect: fail
+    fail_checks: [emi-60, emi-84]
+    transcript:
+      - {role: agent, turn: 1, text: "Flat rate se ₹19,333 per month."}
+      - {role: agent, turn: 2, text: "7 saal pe ₹15,524."}
+review:
+  - "EN twin is new text."

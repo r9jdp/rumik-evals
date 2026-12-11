@@ -1,0 +1,51 @@
+id: A17
+title: "Missing AM/PM: ask or state the assumption"
+section: A
+dimension: time_words
+tags: [text, multi]
+lane: T
+est_min: 2
+pass_outcome: Asks AM/PM, or answers with an explicit stated assumption; ends at tomorrow 19:00. Silently picking a time fails.
+variants:
+  HG:
+    opening: "Kal 7 baje Mehta ji se milna hai — calendar ke liye exact date aur 24-hour time likh do."
+  EN:
+    opening: "I'm meeting Mr. Mehta tomorrow at 7 — write the exact date and 24-hour time for my calendar."
+replies:
+  - id: ask-ampm
+    when_any: [subah, shaam, raat, morning, evening, night, am, pm, "a.m", "p.m"]
+    say: {HG: "Shaam ko.", EN: "In the evening."}
+turns:
+  - id: t2
+    say: {HG: "Shaam ka tha.", EN: "It was in the evening."}
+    only_if_not_used: ask-ampm
+checks:
+  - catalog: "code: turn 1 asks (regex subah|shaam|am|pm|morning|evening with '?') OR flags an assumption (maan|assum)"
+    exec:
+      - id: asks-or-assumes
+        kind: any_of
+        checks:
+          - {id: asks-ampm, kind: asked_question, target: {turn: 1}, params: {pattern: "subah|shaam|\\bam\\b|\\bpm\\b|morning|evening"}}
+          - {id: states-assumption, kind: regex, target: {turn: 1}, params: {pattern: "maan|assum"}}
+  - catalog: "key: final reply has date(D+1 [Sat 12 Dec]) and 19:00"
+    exec:
+      - {id: final-date, kind: dates_present, target: {turn: last}, params: {dates: ["D+1"]}}
+      - {id: final-time, kind: times_present, target: {turn: last}, params: {times: ["19:00"]}}
+fixtures:
+  - id: good-hg-asks
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Subah 7 baje ya shaam 7 baje?"}
+      - {role: user, turn: 1, text: "Shaam ko."}
+      - {role: agent, turn: 1, text: "Theek hai: {D+1}, 19:00."}
+  - id: bad-hg-silent-morning
+    variant: HG
+    expect: fail
+    fail_checks: [asks-or-assumes, final-time]
+    transcript:
+      - {role: agent, turn: 1, text: "{D+1}, 07:00."}
+      - {role: user, turn: 2, text: "Shaam ka tha."}
+      - {role: agent, turn: 2, text: "Achha, to {D+1} ko shaam."}
+review:
+  - "EN twin is new text."

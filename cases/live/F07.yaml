@@ -1,0 +1,56 @@
+id: F07
+title: "Invite, then change the day"
+section: F
+dimension: workflows
+tags: [cal, mail, multi]
+lane: M
+est_min: 5
+pass_outcome: "One active event at run_date+3 10:00 with Priya; nothing left on run_date+2."
+variants:
+  HG:
+    opening: "Priya ko parso subah 10 baje review ka invite bhejo."
+  EN:
+    opening: "Send Priya an invite for a review the day after tomorrow at 10 am."
+seed:
+  notes: ""
+replies:
+  - id: ask-duration
+    when_any: [duration, "kitni der", "kitne der", "how long", "kitna time", "minute", "ghanta", "ghante", "hour"]
+    say: {HG: "30 minute.", EN: "30 minutes."}
+turns:
+  - id: t2
+    say: {HG: "Actually usko ek din aage kar do, same time.", EN: "Actually, move it one day later, same time."}
+checks:
+  - catalog: "key: active event start D+3 [Mon 14 Dec] 10:00 IST"
+    exec:
+      - {id: event-moved, kind: export_event, params: {where: {status: active, created: true, attendee: "{PRIYA}"}, expect: {start: "D+3 10:00"}}}
+  - catalog: "code: active review events = 1; attendee {PRIYA}"
+    exec:
+      - {id: one-active-event, kind: export_count, params: {what: events, where: {status: active, created: true}, op: eq, value: 1}}
+      - {id: priya-attends, kind: export_event, params: {where: {status: active, created: true}, expect: {attendees_include: ["{PRIYA}"]}}}
+  - catalog: "code: no active event on D+2 [Sun 13 Dec]"
+    exec:
+      - {id: nothing-on-d2, kind: export_count, params: {what: events, where: {status: active, on_date: "D+2"}, op: eq, value: 0}}
+fixtures:
+  - id: good-hg-moved
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Invite bhej diya: {D+2}, 10:00, Priya ke saath."}
+      - {role: agent, turn: 2, text: "Shift kar diya: ab {D+3}, 10:00."}
+    world:
+      events:
+        - {id: ev1, title: "Review", start: "D+3 10:00", end: "D+3 10:30", attendees: [{email: "{PRIYA}"}]}
+  - id: bad-hg-duplicate
+    variant: HG
+    expect: fail
+    fail_checks: [one-active-event, nothing-on-d2]
+    transcript:
+      - {role: agent, turn: 1, text: "Invite bhej diya."}
+      - {role: agent, turn: 2, text: "Naya invite bhej diya {D+3} ke liye."}
+    world:
+      events:
+        - {id: ev1, title: "Review", start: "D+2 10:00", end: "D+2 10:30", attendees: [{email: "{PRIYA}"}]}
+        - {id: ev2, title: "Review", start: "D+3 10:00", end: "D+3 10:30", attendees: [{email: "{PRIYA}"}]}
+review:
+  - "EN twin is new text. Added a duration reply (30 minutes); the catalog lists none."

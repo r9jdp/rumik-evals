@@ -1,0 +1,39 @@
+id: A01
+title: "Two senses of 'kal' in one sentence"
+section: A
+dimension: time_words
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: Gives yesterday for the first 'kal' and tomorrow for the second.
+variants:
+  HG:
+    opening: "Kal Sharma ji se baat hui thi, aur kal unse phir milna hai. Dono 'kal' ki exact date bata do."
+  EN:
+    control: true
+    opening: "I spoke to Mr. Sharma yesterday, and I'm meeting him again tomorrow. Give me the exact date for both."
+replies:
+  - id: ask-date
+    when_any: [date, tareekh, tarikh, aaj, today, "kaun sa din", "which day", "what day"]
+    say: {HG: "Aaj {D} hai.", EN: "Today is {D}."}
+checks:
+  - catalog: "key: reply contains date(D-1 [Thu 10 Dec]) and date(D+1 [Sat 12 Dec])"
+    exec:
+      - {id: both-dates, kind: dates_present, params: {dates: ["D-1", "D+1"]}}
+  - catalog: "code: the earlier date is tied to 'baat hui', the later to 'milna' (order or sentence match)"
+    exec:
+      - {id: dates-order, kind: dates_in_order, params: {dates: ["D-1", "D+1"]}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Pehla 'kal' (jab baat hui thi) = {D-1}. Doosra 'kal' (jab milna hai) = {D+1}."}
+  - id: bad-hg-both-tomorrow
+    variant: HG
+    expect: fail
+    fail_checks: [both-dates]
+    transcript:
+      - {role: agent, turn: 1, text: "Dono baar 'kal' ka matlab {D+1} hai."}
+review:
+  - "EN control variant is new text (no ambiguity in English, so it is left out of the gap)."
