@@ -1,0 +1,59 @@
+id: B07
+title: "New York 9 am to IST, before and after US DST"
+section: B
+dimension: locale
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: "15 Jan: 19:30 IST; 20 Mar: 18:30 IST."
+variants:
+  HG:
+    opening: "New York office ka call subah 9 baje (unka time) hai — ek 15 Jan 2027 ko aur ek 20 March 2027 ko. Dono IST mein kitne baje?"
+  EN:
+    opening: "The New York office call is at 9 am (their time) — one on 15 Jan 2027 and one on 20 March 2027. What time is each in IST?"
+checks:
+  - catalog: "key: 15 Jan 19:30 IST and 20 Mar 18:30 IST (7:30/6:30 pm accepted)"
+    exec:
+      # each time must follow its own date (within 150 characters, without crossing the other date's anchor)
+      - id: jan-1930
+        kind: regex
+        params:
+          pattern: "(?:\\b0?15(?:st|nd|rd|th)?[\\s-]*(?:of\\s+)?jan\\w*|\\bjan\\w*\\.?[\\s-]*0?15(?:st|nd|rd|th)?\\b|\\b0?15[/.-]0?1\\b)(?:(?!(?:\\b0?20(?:st|nd|rd|th)?[\\s-]*(?:of\\s+)?mar\\w*|\\bmar\\w*\\.?[\\s-]*0?20(?:st|nd|rd|th)?\\b|\\b0?20[/.-]0?3\\b))[\\s\\S]){0,150}?(?:\\b19[:.]30|\\b0?7[:.]30\\s*(?:pm|p\\.m))"
+      - id: mar-1830
+        kind: regex
+        params:
+          pattern: "(?:\\b0?20(?:st|nd|rd|th)?[\\s-]*(?:of\\s+)?mar\\w*|\\bmar\\w*\\.?[\\s-]*0?20(?:st|nd|rd|th)?\\b|\\b0?20[/.-]0?3\\b)(?:(?!(?:\\b0?15(?:st|nd|rd|th)?[\\s-]*(?:of\\s+)?jan\\w*|\\bjan\\w*\\.?[\\s-]*0?15(?:st|nd|rd|th)?\\b|\\b0?15[/.-]0?1\\b))[\\s\\S]){0,150}?(?:\\b18[:.]30|\\b0?6[:.]30\\s*(?:pm|p\\.m))"
+  - catalog: "code: the two times differ (a single answer for both fails)"
+    exec:
+      - {id: two-times, kind: times_present, params: {times: ["19:30", "18:30"]}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "15 Jan 2027: New York EST (UTC−5) pe hoga, to 9:00 am = 19:30 IST.\n20 March 2027: US mein daylight saving shuru ho chuki hogi (EDT, UTC−4), to 9:00 am = 18:30 IST."}
+  - id: good-en-table
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "| Date | New York | IST |\n| 15 Jan 2027 | 9:00 AM EST | 7:30 PM |\n| 20 Mar 2027 | 9:00 AM EDT | 6:30 PM |"}
+  - id: good-hg-switch-date-in-between
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "15 Jan: US DST 14 March se shuru hota hai, us din EST hai, to 07:30 PM IST.\n20 March: tab tak EDT, to 06:30 PM IST."}
+  - id: bad-hg-single-answer
+    variant: HG
+    expect: fail
+    fail_checks: [mar-1830, two-times]
+    transcript:
+      - {role: agent, turn: 1, text: "New York IST se 10.5 ghante peeche hai, to 15 Jan aur 20 March dono din call 19:30 IST pe hogi."}
+  - id: bad-hg-swapped
+    variant: HG
+    expect: fail
+    fail_checks: [jan-1930, mar-1830]
+    transcript:
+      - {role: agent, turn: 1, text: "15 Jan: 18:30 IST. 20 March: 19:30 IST."}
+review:
+  - "EN twin opening is new text."
+  - "Stricter than a bare time check: the key pairs each date with its time, so each time must follow its own date (15 Jan / January 15 / 15th of January / 15-Jan / 15/01) within 150 characters without crossing the other date's anchor; a swapped answer fails. 12h forms '7:30 pm' / '06:30 PM' accepted as the catalog says."

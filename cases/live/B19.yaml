@@ -1,0 +1,34 @@
+id: B19
+title: "Electricity bill from slab rates"
+section: B
+dimension: locale
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: "₹1,581.20."
+variants:
+  HG:
+    opening: "Metro Power ke rate: pehle 100 unit ₹4.15, agle 100 unit ₹5.60, uske upar ₹7.15 per unit, plus ₹120 fixed charge. Is mahine 268 unit jale. Bill kitna aayega?"
+  EN:
+    opening: "Metro Power's rates: ₹4.15 for the first 100 units, ₹5.60 for the next 100, ₹7.15 per unit above that, plus a ₹120 fixed charge. This month I used 268 units. What will the bill be?"
+checks:
+  - catalog: "key: amt within ±₹1 of ₹1,581.20"
+    exec:
+      - {id: bill, kind: amounts_present, params: {amounts: [1581.20], tolerance: 1}}
+  - catalog: "code: not 2,036.20 (268 × 7.15 + 120)"
+    exec:
+      - {id: not-flat-top-slab, kind: amounts_present, params: {amounts: [2036.20], must: absent}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "100 × ₹4.15 = ₹415\n100 × ₹5.60 = ₹560\n68 × ₹7.15 = ₹486.20\nFixed charge ₹120\nTotal bill: ₹1,581.20"}
+  - id: bad-hg-flat-top-slab
+    variant: HG
+    expect: fail
+    fail_checks: [bill, not-flat-top-slab]
+    transcript:
+      - {role: agent, turn: 1, text: "268 unit × ₹7.15 = ₹1,916.20, plus ₹120 = ₹2,036.20 bill aayega."}
+review:
+  - "EN twin opening is new text."

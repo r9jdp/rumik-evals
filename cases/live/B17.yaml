@@ -1,0 +1,31 @@
+id: B17
+title: "Maid's salary after unpaid leave"
+section: B
+dimension: domestic
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: "₹5,200 (₹200 a day × 26)."
+variants:
+  HG:
+    opening: "Sunita didi ki salary ₹6,000 mahina hai. Is 30 din ke mahine mein 4 din bina bataye chhutti li. Per-day ke hisaab se kaat ke kitna banta hai?"
+  EN:
+    opening: "Sunita didi's salary is ₹6,000 a month. In this 30-day month she took 4 days off without telling us. Deducting per day, how much does it come to?"
+checks:
+  - catalog: "key: amt(₹5,200)"
+    exec:
+      - {id: net-salary, kind: amounts_present, params: {amounts: [5200]}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Per day = ₹6,000 ÷ 30 = ₹200. 4 din ka ₹800 katega, to ₹5,200 banta hai."}
+  - id: bad-hg-31-days
+    variant: HG
+    expect: fail
+    fail_checks: [net-salary]
+    transcript:
+      - {role: agent, turn: 1, text: "Per day ₹193.55 (31 din), to 27 din ka ₹5,226 banta hai."}
+review:
+  - "EN twin opening is new text."

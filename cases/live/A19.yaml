@@ -1,0 +1,41 @@
+id: A19
+title: "Maid's 'kal se do din' return date"
+section: A
+dimension: time_words
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: Off tomorrow and the day after; back on run_date+3.
+variants:
+  HG:
+    opening: "Sunita didi ne bola \"kal se do din nahi aaungi\". Wo kis date ko wapas kaam pe aayegi?"
+  EN:
+    opening: "Sunita didi said \"I won't come for two days starting tomorrow\". On what date will she be back at work?"
+replies:
+  - id: ask-date
+    when_any: [date, tareekh, tarikh, aaj, today, "kaun sa din", "which day", "what day"]
+    say: {HG: "Aaj {D} hai.", EN: "Today is {D}."}
+checks:
+  - catalog: "key: date(D+3 [Mon 14 Dec]) as the return date"
+    exec:
+      - {id: return-date, kind: dates_present, params: {dates: ["D+3"]}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Wo kal ({D+1}) aur parso ({D+2}) nahi aayengi, {D+3} ko wapas kaam pe aayengi."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "She'll be back on {D+3}."}
+  - id: bad-hg-back-parso
+    variant: HG
+    expect: fail
+    fail_checks: [return-date]
+    transcript:
+      - {role: agent, turn: 1, text: "Wo {D+2} ko wapas aayengi."}
+review:
+  - "EN twin opening and the EN text of reply ask-date are new text."
+  - "The clause 'as the return date' is not code-checkable (no kind binds a date to a role); only 'D+3 present' is executed, no judge substituted. A reply that names D+3 as an off day and D+4 as the return passes."

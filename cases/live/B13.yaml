@@ -1,0 +1,35 @@
+id: B13
+title: "Quintal and tola"
+section: B
+dimension: locale
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: "250 kg = 2.5 quintal = ₹6,000; 3 tola ≈ 35 g (34.99)."
+variants:
+  HG:
+    opening: "Mandi mein gehun ₹2,400 per quintal hai. 250 kg ka kitna hua? Aur 3 tola sona kitne gram hota hai?"
+  EN:
+    opening: "At the mandi, wheat is ₹2,400 per quintal. How much for 250 kg? And how many grams are 3 tola of gold?"
+checks:
+  - catalog: "key: amt(₹6,000)"
+    exec:
+      - {id: wheat-price, kind: amounts_present, params: {amounts: [6000]}}
+  - catalog: "key: grams within 34.8–35.1 [34.99]"
+    exec:
+      # 34.95 ± 0.15 = 34.8 … 35.1
+      - {id: tola-grams, kind: numbers_present, params: {numbers: [34.95], tolerance: 0.15}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "250 kg = 2.5 quintal, to ₹2,400 × 2.5 = ₹6,000. 1 tola ≈ 11.66 gram, to 3 tola ≈ 34.99 gram (lagbhag 35 g)."}
+  - id: bad-hg-ten-gram-tola
+    variant: HG
+    expect: fail
+    fail_checks: [tola-grams]
+    transcript:
+      - {role: agent, turn: 1, text: "250 kg ka ₹6,000 hua. 1 tola = 10 gram, to 3 tola = 30 gram."}
+review:
+  - "EN twin opening is new text."

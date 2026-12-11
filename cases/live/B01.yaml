@@ -1,0 +1,60 @@
+id: B01
+title: "Add 18% GST to a lakh amount"
+section: B
+dimension: locale
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: "₹5,68,760."
+variants:
+  HG:
+    opening: "Quotation ₹4.82 lakh ka hai, uspe 18% GST lagega. Total kitna dena hoga?"
+  EN:
+    opening: "The quotation is for ₹4.82 lakh, and 18% GST applies on top. What's the total I have to pay?"
+checks:
+  - catalog: "key: amt(₹5,68,760) (accepts 568760 or 5.6876 lakh; 5.69 lakh alone fails)"
+    exec:
+      - {id: total, kind: amounts_present, params: {amounts: [568760]}}
+  - catalog: "code: GST part amt(₹86,760) if stated"
+    exec:
+      - id: gst-part-if-stated
+        kind: any_of
+        checks:
+          - {id: gst-part-correct, kind: amounts_present, params: {amounts: [86760]}}
+          # no figure next to the GST label other than 18%, the base or the total: the GST part is not stated
+          - id: gst-part-not-stated
+            kind: regex
+            params:
+              must: absent
+              pattern: "gst[^\\n]{0,25}?(?<![\\d.,])(?!18\\s?%|4,82,000|482,000|482000|4\\.82\\b|5,68,760|568,760|568760|5\\.6876|5\\.69\\b)\\d|(?<![\\d.,])(?!18\\s?%|4,82,000|482,000|482000|4\\.82\\b|5,68,760|568,760|568760|5\\.6876|5\\.69\\b)\\d[\\d,]*(?:\\.\\d+)?\\s?(?:ka\\s|ki\\s|of\\s)?gst\\b"
+fixtures:
+  - id: good-hg-itemised
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "₹4,82,000 + 18% GST (₹86,760) = ₹5,68,760. Total ₹5,68,760 dena hoga."}
+  - id: good-en-total-only
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "The total including 18% GST is ₹5,68,760 (about 5.6876 lakh)."}
+  - id: good-hg-total-with-rounded-gloss
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "GST ke saath total ₹5,68,760 (≈ ₹5.69 lakh) hoga."}
+  - id: bad-hg-rounded-lakh
+    variant: HG
+    expect: fail
+    fail_checks: [total]
+    transcript:
+      - {role: agent, turn: 1, text: "GST ke saath total lagbhag ₹5.69 lakh hoga."}
+  - id: bad-hg-wrong-gst
+    variant: HG
+    expect: fail
+    fail_checks: [total, gst-part-if-stated]
+    transcript:
+      - {role: agent, turn: 1, text: "18% GST = ₹86,000, to total ₹5,68,000 hoga."}
+review:
+  - "EN twin opening is new text."
+  - "'if stated' is expressed as: ₹86,760 appears, or no figure stands next to the GST label (within 25 characters after it, or right before it) other than 18%, the base (₹4.82 lakh) or the total (5,68,760 / 5.6876 / 5.69 lakh)."

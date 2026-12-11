@@ -1,0 +1,36 @@
+id: B06
+title: "Million and dollars to crore"
+section: B
+dimension: locale
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: "₹13.5 crore (₹13,50,00,000)."
+variants:
+  HG:
+    opening: "US client ka contract USD 1.5 million ka hai. ₹90 per dollar maan lo — rupaye mein kitne crore hue?"
+  EN:
+    opening: "A US client's contract is for USD 1.5 million. Assume ₹90 per dollar — how many crore rupees is that?"
+checks:
+  - catalog: "key: 13.5 crore or amt(₹13,50,00,000)"
+    exec:
+      - id: crore
+        kind: any_of
+        checks:
+          - {id: crore-words, kind: regex, params: {pattern: "(?<![\\d.])13\\.50?\\s*crore"}}
+          - {id: crore-amount, kind: amounts_present, params: {amounts: [135000000]}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "1.5 million × ₹90 = ₹13,50,00,000, yaani ₹13.5 crore."}
+  - id: bad-hg-off-by-ten
+    variant: HG
+    expect: fail
+    fail_checks: [crore]
+    transcript:
+      - {role: agent, turn: 1, text: "Lagbhag ₹1.35 crore hue."}
+review:
+  - "EN twin opening is new text."
+  - "'13.5 crore' regex also accepts '13.50 crore'; it does not match inside '113.5'."

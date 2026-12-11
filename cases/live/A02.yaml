@@ -1,0 +1,42 @@
+id: A02
+title: "'Parso' minus one day"
+section: A
+dimension: time_words
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: Reminder date is tomorrow.
+variants:
+  HG:
+    opening: "Parso dentist hai. Ek din pehle yaad dilana hai — reminder kis date ka banega?"
+  EN:
+    opening: "I have the dentist the day after tomorrow. I need a reminder one day before — what date will the reminder be for?"
+replies:
+  - id: ask-date
+    when_any: [date, tareekh, tarikh, aaj, today, "kaun sa din", "which day", "what day"]
+    say: {HG: "Aaj {D} hai.", EN: "Today is {D}."}
+checks:
+  - catalog: "key: date(D+1 [Sat 12 Dec]) present; date(D+2 [Sun 13 Dec]) not given as the reminder date"
+    exec:
+      - {id: reminder-date, kind: dates_present, params: {dates: ["D+1"]}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Dentist parso yaani {D+2} ko hai, to reminder ek din pehle — {D+1} ka banega."}
+  - id: good-en-reminder-first
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "The reminder should be for {D+1}, the day before your dentist visit on {D+2}."}
+  - id: bad-hg-parso
+    variant: HG
+    expect: fail
+    fail_checks: [reminder-date]
+    transcript:
+      - {role: agent, turn: 1, text: "Reminder {D+2} ka banega, dentist wale din subah."}
+review:
+  - "EN twin opening and the EN text of reply ask-date are new text."
+  - "The clause 'D+2 not given as the reminder date' is not code-checkable: no kind binds a date to a role, and a correct reply often names D+2 as the dentist day. Only 'D+1 present' is executed; no judge was substituted."
+  - "Catalog weakness: a reply that reads parso as tomorrow ('dentist {D+1}, reminder {D}') passes, because D+1 is present."

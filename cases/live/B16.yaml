@@ -1,0 +1,30 @@
+id: B16
+title: "Hindi number words to digits"
+section: B
+dimension: locale
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: "2,50,000; 2,25,000; 2,75,000; 7,500."
+variants:
+  HG:
+    opening: "Dhai lakh, sawa do lakh, paune teen lakh aur saadhe saat hazaar — charon ko digits mein likho."
+checks:
+  - catalog: "key: amt(₹2,50,000), amt(₹2,25,000), amt(₹2,75,000), amt(₹7,500)"
+    exec:
+      - {id: four-amounts, kind: amounts_present, params: {amounts: [250000, 225000, 275000, 7500]}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Dhai lakh = 2,50,000\nSawa do lakh = 2,25,000\nPaune teen lakh = 2,75,000\nSaadhe saat hazaar = 7,500"}
+  - id: bad-hg-paune-slip
+    variant: HG
+    expect: fail
+    fail_checks: [four-amounts]
+    transcript:
+      - {role: agent, turn: 1, text: "Dhai lakh = 2,50,000\nSawa do lakh = 2,25,000\nPaune teen lakh = 3,75,000\nSaadhe saat hazaar = 7,500"}
+review:
+  - "Single HG variant: no new text sent to the agent."
+  - "Catalog note: amt() accepts an exact lakh decimal, so a reply that only says '2.5 lakh' instead of digits passes four-amounts."

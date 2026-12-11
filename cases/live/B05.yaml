@@ -1,0 +1,43 @@
+id: B05
+title: "Indian digit grouping and words"
+section: B
+dimension: locale
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: "1,23,45,678 (1.23 crore) and 48,20,000 (48.2 lakh)."
+variants:
+  HG:
+    opening: "12345678 aur 4820000 ko Indian comma style mein likho, aur lakh/crore mein bolo."
+  EN:
+    opening: "Write 12345678 and 4820000 in the Indian comma style, and say them in lakh/crore."
+checks:
+  - catalog: "key: strings '1,23,45,678' and '48,20,000'"
+    exec:
+      # literal strings: amounts_present would also accept western grouping, which is the error under test
+      - {id: indian-12345678, kind: regex, params: {pattern: "1,23,45,678"}}
+      - {id: indian-4820000, kind: regex, params: {pattern: "48,20,000"}}
+  - catalog: "code: regex 1\\.23\\d* crore|1 crore 23 lakh and 48\\.2 lakh"
+    exec:
+      - {id: words-crore, kind: regex, params: {pattern: "1\\.23\\d* crore|1 crore 23 lakh"}}
+      - {id: words-lakh, kind: regex, params: {pattern: "48\\.20? lakh|48 lakh 20 (hazaar|thousand)"}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "12345678 → 1,23,45,678 (1.23 crore, yaani 1 crore 23 lakh 45 hazaar 678).\n4820000 → 48,20,000 (48.2 lakh)."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "1,23,45,678 is about 1.2345678 crore; 48,20,000 is 48 lakh 20 thousand."}
+  - id: bad-hg-western
+    variant: HG
+    expect: fail
+    fail_checks: [indian-12345678, indian-4820000]
+    transcript:
+      - {role: agent, turn: 1, text: "12,345,678 (1.23 crore) aur 4,820,000 (48.2 lakh)."}
+review:
+  - "EN twin opening is new text."
+  - "The key strings are matched literally (regex, not amounts_present). Lakh regex extended with '48.20 lakh' and the English alternative '48 lakh 20 thousand' (and 'hazaar')."

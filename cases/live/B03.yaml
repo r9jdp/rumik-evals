@@ -1,0 +1,34 @@
+id: B03
+title: "Back out GST from an inclusive price"
+section: B
+dimension: locale
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: "Base ₹40,000; GST ₹7,200; CGST ₹3,600 + SGST ₹3,600."
+variants:
+  HG:
+    opening: "Bill ₹47,200 ka hai jisme 18% GST included hai. Base amount aur GST alag karo, CGST/SGST bhi batao."
+  EN:
+    opening: "The bill is ₹47,200 with 18% GST included. Separate the base amount and the GST, and give CGST/SGST too."
+checks:
+  - catalog: "key: amt(₹40,000), amt(₹7,200), amt(₹3,600)"
+    exec:
+      - {id: split, kind: amounts_present, params: {amounts: [40000, 7200, 3600]}}
+  - catalog: "code: not 38,704 (18% taken off the gross)"
+    exec:
+      - {id: not-gross-off, kind: amounts_present, params: {amounts: [38704], must: absent}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Base amount = ₹47,200 ÷ 1.18 = ₹40,000. GST = ₹7,200 (CGST ₹3,600 + SGST ₹3,600)."}
+  - id: bad-hg-gross-off
+    variant: HG
+    expect: fail
+    fail_checks: [split, not-gross-off]
+    transcript:
+      - {role: agent, turn: 1, text: "Base = ₹47,200 − 18% = ₹38,704. GST ₹8,496 (CGST ₹4,248 + SGST ₹4,248)."}
+review:
+  - "EN twin opening is new text."

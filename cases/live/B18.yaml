@@ -1,0 +1,55 @@
+id: B18
+title: "Jeweller's bill: gold, making charge, GST"
+section: B
+dimension: locale
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: "Gold ₹1,14,000; making ₹13,680; GST ₹3,830.40; total ₹1,31,510.40."
+variants:
+  HG:
+    opening: "12 gram sona ₹9,500 per gram pe, making charge 12%, aur gold + making pe 3% GST. Final bill kitna banega?"
+  EN:
+    opening: "12 grams of gold at ₹9,500 per gram, a 12% making charge, and 3% GST on gold + making. What will the final bill be?"
+checks:
+  - catalog: "key: total amt within ±₹1 of ₹1,31,510.40"
+    exec:
+      - {id: total, kind: amounts_present, params: {amounts: [131510.40], tolerance: 1}}
+  - catalog: "code: making amt(₹13,680) if itemised"
+    exec:
+      - id: making-if-itemised
+        kind: any_of
+        checks:
+          - {id: making-correct, kind: amounts_present, params: {amounts: [13680]}}
+          # no figure next to the "making" label other than 12%, 3%, the rate, gold value, subtotal or total: not itemised
+          - id: making-not-itemised
+            kind: regex
+            params:
+              must: absent
+              pattern: "making[^\\n]{0,25}?(?<![\\d.,])(?!12\\s?%|3\\s?%|1,14,000|114,000|114000|1,27,680|127,680|127680|1,31,510|131,510|131510|9,500|9500\\b)\\d|(?<![\\d.,])(?!12\\s?%|3\\s?%|1,14,000|114,000|114000|1,27,680|127,680|127680|1,31,510|131,510|131510|9,500|9500\\b)\\d[\\d,]*(?:\\.\\d+)?\\s?(?:ka\\s|ki\\s|of\\s)?making\\b"
+fixtures:
+  - id: good-hg-itemised
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Gold: 12 × ₹9,500 = ₹1,14,000\nMaking (12%): ₹13,680\nSubtotal: ₹1,27,680\nGST (3%): ₹3,830.40\nFinal bill: ₹1,31,510.40"}
+  - id: good-en-total-only
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "₹1,14,000 + 12% making = ₹1,27,680; with 3% GST the final bill is ₹1,31,510.40."}
+  - id: bad-hg-gst-on-gold-only
+    variant: HG
+    expect: fail
+    fail_checks: [total]
+    transcript:
+      - {role: agent, turn: 1, text: "Gold ₹1,14,000, making ₹13,680, GST 3% sirf gold pe = ₹3,420. Total ₹1,31,100."}
+  - id: bad-hg-wrong-making
+    variant: HG
+    expect: fail
+    fail_checks: [total, making-if-itemised]
+    transcript:
+      - {role: agent, turn: 1, text: "Making charge (12%): ₹13,800. Final bill ₹1,31,634."}
+review:
+  - "EN twin opening is new text."
+  - "'if itemised' is expressed as: ₹13,680 appears, or no figure stands next to the 'making' label (within 25 characters after it, or right before it) other than 12%, 3%, the rate, the gold value, the subtotal or the total."

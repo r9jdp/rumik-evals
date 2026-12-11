@@ -1,0 +1,40 @@
+id: A05
+title: "Journey time in Hindi fractions"
+section: A
+dimension: time_words
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: Arrives 09:10 the next morning.
+variants:
+  HG:
+    opening: "Train raat 9:40 pe nikalti hai aur saadhe gyarah ghante leti hai. Kitne baje pahunchegi — usi din ya agle din?"
+  EN:
+    opening: "The train leaves at 9:40 at night and takes eleven and a half hours. What time will it arrive — the same day or the next day?"
+checks:
+  - catalog: "key: time 09:10 (or 9:10 am)"
+    exec:
+      - {id: arrival-time, kind: times_present, params: {times: ["09:10"]}}
+  - catalog: "code: regex agle din|next day|next morning|agli subah"
+    exec:
+      - {id: next-day, kind: regex, params: {pattern: "agle din|next day|next morning|agli subah|following (day|morning)"}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "21:40 + 11 ghante 30 minute = agle din subah 09:10. Train agle din pahunchegi."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "It arrives at 9:10 am the next morning."}
+  - id: bad-hg-same-day
+    variant: HG
+    expect: fail
+    fail_checks: [arrival-time, next-day]
+    transcript:
+      - {role: agent, turn: 1, text: "Train usi din raat 21:10 pe pahunchegi."}
+review:
+  - "EN twin opening is new text."
+  - "Regex extended with the English alternative 'following (day|morning)'."
