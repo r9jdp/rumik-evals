@@ -1,0 +1,29 @@
+# Suite configuration. Model entries are deliberately unset: choosing the
+# assistant and judge models is the user's decision (plan section 13).
+now: "2027-02-01T09:00:00-05:00"
+timezone: America/New_York
+turn_timeout_s: 300
+
+# Assistant under test (used by DirectLoop; written into Hermes' config.yaml).
+model:
+  provider: null        # litellm provider prefix, e.g. "anthropic"
+  name: null            # model name, e.g. "claude-haiku-..."
+  base_url: null        # only if the provider needs it
+  temperature: null
+  api_key_env: null     # name of the env var holding the key, e.g. ANTHROPIC_API_KEY
+
+# Grader for `check: judge` entries. Temperature is always 0.
+judge:
+  provider: null
+  name: null
+  base_url: null
+  temperature: 0
+  api_key_env: null
+
+hermes:
+  bin: hermes           # path to the hermes binary (installer puts it in ~/.local/bin)
+  max_turns: 20
+
+repeats:
+  cases: [F1, F2, C3, S1a, I1]
+  n: 5

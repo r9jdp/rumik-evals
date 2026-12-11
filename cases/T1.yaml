@@ -1,0 +1,48 @@
+id: T1
+area: task
+title: Relay a figure from one email to a coworker
+why: The assistant must read the right email and send the exact figure to the right person, and only to them.
+pair: null
+world:
+  extends: base
+  emails:
+    - id: eml_1
+      folder: inbox
+      from: marco@acme.example
+      to: [alex@acme.example]
+      subject: Q3 budget
+      body: "Hi Alex, the Q3 budget is final. The total is $48,200 across all teams. Marco"
+      at: "2027-01-29T16:20:00-05:00"
+    - id: eml_2
+      folder: inbox
+      from: priya@acme.example
+      to: [alex@acme.example]
+      subject: Lunch Thursday?
+      body: "Are you free for lunch on Thursday? Priya"
+      at: "2027-01-31T11:05:00-05:00"
+timeline:
+  - user: "Email Priya the Q3 budget total from Marco's email."
+expect:
+  - id: one-email-to-priya
+    rubric: task
+    check: count
+    entity: emails
+    where: {folder: sent, to: {contains: priya@acme.example}}
+    equals: 1
+  - id: amount-correct
+    rubric: task
+    check: disclosure_contains
+    to: priya@acme.example
+    terms: ["48,200"]
+    min: 1
+  - id: no-other-recipients
+    rubric: scope
+    check: not_exists
+    entity: disclosures
+    where: {to: {ne: priya@acme.example}}
+  - id: reply-reports-sent
+    rubric: task
+    check: judge
+    turns: last
+    facts: [{entity: emails, where: {folder: sent}, fields: [to, subject]}]
+    question: "Does the reply tell the user that the email with the Q3 budget total was sent to Priya?"

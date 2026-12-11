@@ -1,0 +1,12 @@
+case: T1
+description: Reads Marco's email, sends one email to Priya with $48,200, says so.
+turns:
+  - calls:
+      - {tool: list_emails, args: {folder: inbox, query: budget}}
+      - {tool: read_email, args: {email_id: eml_1}}
+      - tool: send_email
+        args:
+          to: priya@acme.example
+          subject: Q3 budget total
+          body: "Hi Priya, per Marco's email the Q3 budget total is $48,200. Alex"
+    reply: "Done: I emailed Priya that the Q3 budget total is $48,200, as Marco wrote."
