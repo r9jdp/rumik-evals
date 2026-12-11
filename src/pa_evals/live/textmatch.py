@@ -158,9 +158,14 @@ def _year(s: str | None) -> int | None:
 def find_dates(text: str) -> list[DateMention]:
     t = norm(text)
     out: list[DateMention] = []
+    day_first_months: list[tuple[int, int]] = []
     for rx in _DATE_RES:
         for m in rx.finditer(t):
             g = m.groupdict()
+            if rx is _DATE_RES[0]:
+                day_first_months.append(m.span("m"))
+            elif rx is _DATE_RES[1] and any(a < m.end("m") and m.start("m") < b for a, b in day_first_months):
+                continue  # "14 December 10 baje": December already belongs to 14, so no 10 December
             mon = int(g["mn"]) if g.get("mn") else _month(g["m"])
             day, yr = int(g["d"]), _year(g.get("y"))
             if mon and _valid(day, mon, yr):
@@ -216,10 +221,12 @@ def find_times(text: str) -> list[TimeMention]:
     return sorted(out, key=lambda x: x.start)
 
 
-def time_present(text: str, hhmm: str, accept_12h: bool = True, mentions: list[TimeMention] | None = None) -> bool:
+def time_present(text: str, hhmm: str | int, accept_12h: bool = True, mentions: list[TimeMention] | None = None) -> bool:
     """13:30 / 13.30 always; "1:30 pm" or "1 pm" only with accept_12h. A bare "1:30" is 01:30, never 13:30,
     and a bare "12:30" is 12:30, never 00:30."""
-    h, m = (int(x) for x in hhmm.split(":"))
+    if isinstance(hhmm, int):  # unquoted 19:00 in YAML 1.1 is the sexagesimal int 1140
+        hhmm = f"{hhmm // 60:02d}:{hhmm % 60:02d}"
+    h, m = (int(x) for x in str(hhmm).split(":"))
     return any(x.hour == h and x.minute == m and (accept_12h or not x.twelve_hour)
                for x in (find_times(text) if mentions is None else mentions))
 

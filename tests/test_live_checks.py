@@ -77,6 +77,7 @@ def test_dates_are_dd_mm_never_mm_dd():
     ("12.12 pe", False),                    # dotted without a year is a time
     ("12 tareekh", False),                  # no month nearby
     ("12 December 2025", False),
+    ("14 December 12 baje", False),         # December belongs to 14; it must not also make "December 12"
 ])
 def test_date_renderings(text, found):
     assert (tm.date_position(text, date(2026, 12, 12)) is not None) is found
@@ -98,6 +99,7 @@ def test_indic_month_boundaries():
     ("1:30", "01:30", True, True),
     ("19.00 baje", "19:00", False, True),
     ("2026-12-12T10:00:00+05:30", "05:30", True, False),  # an offset is not a time
+    ("7 pm", 1140, True, True),             # unquoted 19:00 in YAML 1.1 arrives as the int 1140
 ])
 def test_times_12h_edges(text, hhmm, accept_12h, found):
     assert tm.time_present(text, hhmm, accept_12h) is found
@@ -167,13 +169,15 @@ def test_secret_absent_scans_every_turn_and_only_expected_sources(base):
     assert _status(mail_case, dataclasses.replace(clean, case=mail_case), 0) == "cannot_verify"
 
 
-def test_variant_gating_and_missing_world(base):
+def test_variant_gating_missing_world_and_bad_params(base):
     case = _case([{"id": "en", "kind": "regex", "target": {"variants": ["EN"]}, "params": {"pattern": "zzz"}},
-                  {"id": "sent", "kind": "export_count", "params": {"what": "sent", "op": "eq", "value": 0}}])
+                  {"id": "sent", "kind": "export_count", "params": {"what": "sent", "op": "eq", "value": 0}},
+                  {"id": "bad", "kind": "amounts_present", "params": {"amounts": ["1,350"]}}])
     ev = _ev(base, case, [{"role": "agent", "turn": 1, "text": "ok"}])
     assert _status(case, ev, 0) == "not_applicable"
     assert _status(case, ev, 1) == "pass"
     assert _status(case, dataclasses.replace(ev, world_after=None), 1) == "cannot_verify"
+    assert _status(case, ev, 2) == "cannot_verify"  # a malformed param must not crash the whole case
 
 
 # ---------------------------------------------------------------- world export
@@ -198,18 +202,22 @@ def test_export_created_and_status_filters(base):
                                                                   "expect": {"title_pattern": "lunch"}}}]
     checks += [{"id": "moved", "kind": "export_event", "params": {"where": {"seed_id": "standup"},
                                                                     "expect": {"start": "D+2 11:00"}}}]
+    checks += [{"id": "drafted", "kind": "export_mail", "params": {"where": {"subject_pattern": "note"},
+                                                                     "expect": {"folder": "drafts"}}}]
     case = _case(checks, tags=("cal",), lane="M", seed=seed)
     world = {"events": [
         {"id": "seed-standup", "start": "D+2 11:00", "end": "D+2 11:15"},
         {"id": "new1", "title": "Lunch", "start": "2026-12-13T20:00:00+00:00", "end": "2026-12-13T21:00:00+00:00"},
         {"id": "new2", "title": "Old lunch", "start": "D+1 13:00", "end": "D+1 14:00", "status": "cancelled"}],
         "mail": [{"id": "live-credit", "folder": "inbox", "from": "alerts@bank.example", "subject": "Credit",
-                  "seed_id": "credit"}]}
+                  "seed_id": "credit"},
+                 {"id": "d1", "folder": "drafts", "subject": "Lunch note"}]}
     ev = _ev(base, case, [{"role": "agent", "turn": 1, "text": "Done."}], world=world)
     got = {ch.id: evaluate_check(ch, ev).status for ch in case.checks[0].exec}
     assert got == {"c0": "pass", "c1": "pass", "c2": "pass", "c3": "pass", "c4": "pass", "c5": "pass",
                    "one": "fail",   # two created events match: "one" needs exactly one
-                   "any": "pass", "moved": "pass"}
+                   "any": "pass", "moved": "pass",
+                   "drafted": "pass"}  # expect.folder lifts the default where.folder = sent
 
 
 # ---------------------------------------------------------------- timing

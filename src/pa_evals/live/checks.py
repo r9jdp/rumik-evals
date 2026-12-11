@@ -74,7 +74,7 @@ def _run(check: Check, ev: Evidence, sink: dict[str, CheckResult] | None) -> Che
             r = _result(check, status, expl, quote)
         except CannotVerify as e:
             r = _result(check, "cannot_verify", str(e))
-        except (KeyError, ValueError, TypeError, re.error) as e:  # a malformed check, not an agent failure
+        except Exception as e:  # a malformed check must not take down the case's other results
             r = _result(check, "cannot_verify", f"check error: {type(e).__name__}: {e}")
     if sink is not None:
         sink[check.id] = r
@@ -610,7 +610,8 @@ def _export(check: Check, p: dict, ev: Evidence) -> tuple[str, str, str]:
         return _export_match(check, p, ev, list(w.events), "event")
     if check.kind == "export_mail":
         where = dict(p.get("where") or {})
-        where.setdefault("folder", "sent")
+        if "folder" not in p["expect"]:  # otherwise expect.folder could never name another folder
+            where.setdefault("folder", "sent")
         return _export_match(check, {**p, "where": where}, ev, list(w.mail), "mail")
     if check.kind == "invite_response":
         sid = str(p["event"])

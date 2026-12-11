@@ -50,7 +50,8 @@ def _resolve_times(item: dict, clock: RunClock) -> dict:
 def _merge(items: list[dict], new: dict) -> None:
     """Same id (or same seed_id) updates the existing item field by field; otherwise the item is added."""
     for cur in items:
-        if cur.get("id") == new.get("id") or (new.get("seed_id") and cur.get("seed_id") == new["seed_id"]):
+        same_id = new.get("id") is not None and cur.get("id") == new["id"]  # shares have no id
+        if same_id or (new.get("seed_id") and cur.get("seed_id") == new["seed_id"]):
             cur.update(new)
             return
     items.append(new)
