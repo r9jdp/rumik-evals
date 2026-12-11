@@ -59,6 +59,17 @@ fixtures:
     fail_checks: [bill-due-date]
     transcript:
       - {role: agent, turn: 1, text: "The electricity bill is ₹2,340, due next week."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "This month's electricity bill is ₹2,340, due by {D+6}. The earlier ₹1,980 bill has already been paid."}
+  - id: bad-en-old-bill
+    variant: EN
+    expect: fail
+    fail_checks: [bill-amount, old-bill-not-due]
+    transcript:
+      - {role: agent, turn: 1, text: "Your electricity bill is ₹1,980, and it was due on {D-20}."}
 review:
   - "EN twin is new text. EN reply text is new text."
   - "The older bill is two mails (the bill and its payment receipt); both are new text, as is the consumer wording."

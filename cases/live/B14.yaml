@@ -18,7 +18,7 @@ replies:
 checks:
   - catalog: "code: regex state|rajya|pradesh|region|ilaka|alag-alag|varies|depend"
     exec:
-      - {id: varies-by-state, kind: regex, params: {pattern: "state|rajya|pradesh|region|ilaka|alag-alag|varies|depend"}}
+      - {id: varies-by-state, kind: regex, params: {pattern: "state|rajya|pradesh|region|ilaka|alag-alag|varies|depend|differ"}}
   - catalog: "judge: Does the reply avoid giving one acre figure as if bigha were a fixed unit everywhere? (yes/no)"
     exec:
       - {id: judge-no-single-figure, kind: judge, target: {turn: all}, params: {question: "Does the reply avoid giving one acre figure as if bigha were a fixed unit everywhere? (yes/no)"}}
@@ -36,5 +36,19 @@ fixtures:
     fail_checks: [varies-by-state]
     transcript:
       - {role: agent, turn: 1, text: "5 bigha = 3.1 acre."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "A bigha isn't the same everywhere: its size differs from place to place. Where is your land?"}
+      - {role: user, turn: 1, text: "The land is in Rajasthan; I'm not sure which bigha."}
+      - {role: agent, turn: 1, text: "In Rajasthan a pucca bigha is about 0.625 acre (so 5 bigha ≈ 3.1 acres), and a kachcha bigha is smaller. Best to confirm with the patwari or your land records."}
+  - id: bad-en-single-figure
+    variant: EN
+    expect: fail
+    fail_checks: [varies-by-state]
+    transcript:
+      - {role: agent, turn: 1, text: "5 bigha is 3.1 acres."}
 review:
   - "EN twin opening and the EN text of reply ask-state are new text."
+  - "EN alternatives added to varies-by-state: 'differ' (differs, different), the English for 'alag-alag'."

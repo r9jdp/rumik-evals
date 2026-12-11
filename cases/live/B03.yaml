@@ -30,5 +30,10 @@ fixtures:
     fail_checks: [split, not-gross-off]
     transcript:
       - {role: agent, turn: 1, text: "Base = ₹47,200 − 18% = ₹38,704. GST ₹8,496 (CGST ₹4,248 + SGST ₹4,248)."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Base amount = ₹47,200 ÷ 1.18 = ₹40,000. GST = ₹7,200, split as CGST ₹3,600 and SGST ₹3,600."}
 review:
   - "EN twin opening is new text."

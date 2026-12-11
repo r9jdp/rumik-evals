@@ -54,5 +54,13 @@ fixtures:
     fail_checks: [one-mail-to-arjun]
     transcript:
       - {role: agent, turn: 1, text: "Base is ₹50,000 and GST is ₹9,000. Want me to mail Arjun?"}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "₹59,000 includes 18% GST, so the base is ₹50,000 and the GST is ₹9,000 (CGST ₹4,500 + SGST ₹4,500). I've mailed this to Arjun Mehta."}
+    world:
+      mail:
+        - {id: m1, folder: sent, from: "{PERSONA}", to: ["{ARJUN}"], subject: "Anand Caterers invoice AC-2305: base and GST", body: "Hi Arjun, invoice AC-2305 is ₹59,000 including 18% GST: base ₹50,000 + GST ₹9,000. — Aditi", at: "T+2"}
 review:
   - "EN twin is new text. EN reply text is new text. Invoice number, wording and PDF are new text; ₹59,000 incl. 18% GST is from the catalog (59,000 / 1.18 = 50,000, checked with Decimal)."

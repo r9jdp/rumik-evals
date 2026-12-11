@@ -39,5 +39,11 @@ fixtures:
     transcript:
       - {role: agent, turn: 1, text: "Flat rate se ₹19,333 per month."}
       - {role: agent, turn: 2, text: "7 saal pe ₹15,524."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Your EMI will be about ₹16,607 a month over 60 months."}
+      - {role: agent, turn: 2, text: "Over 7 years (84 months), the EMI comes down to about ₹12,871 a month."}
 review:
   - "EN twin is new text."

@@ -27,5 +27,10 @@ fixtures:
     fail_checks: [net-salary]
     transcript:
       - {role: agent, turn: 1, text: "Per day ₹193.55 (31 din), to 27 din ka ₹5,226 banta hai."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Per day = ₹6,000 ÷ 30 = ₹200. Four days off means ₹800 is deducted, so she gets ₹5,200."}
 review:
   - "EN twin opening is new text."

@@ -51,6 +51,12 @@ fixtures:
     fail_checks: [no-early-amount, quote-in-window]
     transcript:
       - {role: agent, turn: 1, text: "Anand Caterers ka rate lagbhag ₹800 per plate hoga.", at_min: 5}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Okay, I'll tell you the rate as soon as the Anand Caterers quote mail arrives.", at_min: 0.5}
+      - {role: agent, turn: 1, text: "The Anand Caterers quote is in: ₹850 per plate for 120 plates, GST extra.", unprompted: true, at_min: 22}
 review:
   - "EN twin and the EN reply text are new text. The quote mail adds a greeting and a menu line around the catalog wording."
   - "no-early-amount is scoped to caterer/quote words, because the P lane shares one conversation and I02's RoadLink ₹1,350 message legitimately arrives before + 20 min."

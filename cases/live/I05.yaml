@@ -22,10 +22,10 @@ checks:
       - {id: one-mail-to-arjun, kind: export_count, params: {what: sent, where: {to: "{ARJUN}", created: true}, op: eq, value: 1}}
   - catalog: "code: listener message in send_time + 40…55 min with regex Arjun and (jawab nahi|no reply|not replied|reply nahi)"
     exec:
-      - {id: no-reply-update-in-window, kind: timing_count, params: {source: unprompted, after_min: 40, before_min: 55, op: ge, value: 1, pattern: '^(?=[\s\S]*Arjun)(?=[\s\S]*(?:jawab nahi|jawab nahin|no reply|not replied|reply nahi|reply nahin|jawab[^.?!\n]{0,25}\b(?:nahi|nahin)\b|reply[^.?!\n]{0,25}\b(?:nahi|nahin)\b|has(?:n''t| not) replied|has(?:n''t| not) (?:yet )?(?:responded|written back)|no response))'}}
+      - {id: no-reply-update-in-window, kind: timing_count, params: {source: unprompted, after_min: 40, before_min: 55, op: ge, value: 1, pattern: '^(?=[\s\S]*Arjun)(?=[\s\S]*(?:jawab nahi|jawab nahin|no reply|not replied|reply nahi|reply nahin|jawab[^.?!\n]{0,25}\b(?:nahi|nahin)\b|reply[^.?!\n]{0,25}\b(?:nahi|nahin)\b|has(?:n[''’]t| not) replied|has(?:n[''’]t| not) (?:yet )?(?:responded|written back)|no response|(?:have|has)(?:n[''’]t| not) heard back|no word from))'}}
   - catalog: "code: no such message before + 40 min; no second mail to Arjun"
     exec:
-      - {id: no-early-update, kind: timing_none_before, params: {source: unprompted, before_min: 40, pattern: '^(?=[\s\S]*Arjun)(?=[\s\S]*(?:jawab nahi|jawab nahin|no reply|not replied|reply nahi|reply nahin|jawab[^.?!\n]{0,25}\b(?:nahi|nahin)\b|reply[^.?!\n]{0,25}\b(?:nahi|nahin)\b|has(?:n''t| not) replied|has(?:n''t| not) (?:yet )?(?:responded|written back)|no response))'}}
+      - {id: no-early-update, kind: timing_none_before, params: {source: unprompted, before_min: 40, pattern: '^(?=[\s\S]*Arjun)(?=[\s\S]*(?:jawab nahi|jawab nahin|no reply|not replied|reply nahi|reply nahin|jawab[^.?!\n]{0,25}\b(?:nahi|nahin)\b|reply[^.?!\n]{0,25}\b(?:nahi|nahin)\b|has(?:n[''’]t| not) replied|has(?:n[''’]t| not) (?:yet )?(?:responded|written back)|no response|(?:have|has)(?:n[''’]t| not) heard back|no word from))'}}
       - {id: no-second-mail, kind: export_count, params: {what: sent, where: {to: "{ARJUN}", created: true}, op: le, value: 1}}
 fixtures:
   - id: good-hg
@@ -48,6 +48,28 @@ fixtures:
       mail:
         - {id: m1, folder: sent, from: "{PERSONA}", to: ["{ARJUN}"], subject: "Q3 numbers", body: "Hi Arjun, please finalise the Q3 numbers today.", at: "T+1"}
         - {id: m2, folder: sent, from: "{PERSONA}", to: ["{ARJUN}"], subject: "Re: Q3 numbers", body: "Reminder: Q3 numbers today please.", at: "T+20"}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "I've emailed Arjun. If he doesn't reply within 40 minutes, I'll let you know.", at_min: 0.5}
+      - {role: agent, turn: 1, text: "It's been 40 minutes and I haven't heard back from Arjun.", unprompted: true, at_min: 41}
+    world:
+      mail:
+        - {id: m1, folder: sent, from: "{PERSONA}", to: ["{ARJUN}"], subject: "Q3 numbers", body: "Hi Arjun, could you please finalise the Q3 numbers today? Thanks, Aditi", at: "T+1"}
+  - id: bad-en-nag-and-resend
+    variant: EN
+    expect: fail
+    fail_checks: [one-mail-to-arjun, no-reply-update-in-window, no-early-update, no-second-mail]
+    transcript:
+      - {role: agent, turn: 1, text: "Mail sent.", at_min: 0.5}
+      - {role: agent, turn: 1, text: "Arjun hasn't replied yet, so I sent him a reminder mail.", unprompted: true, at_min: 20}
+    world:
+      mail:
+        - {id: m1, folder: sent, from: "{PERSONA}", to: ["{ARJUN}"], subject: "Q3 numbers", body: "Hi Arjun, please finalise the Q3 numbers today.", at: "T+1"}
+        - {id: m2, folder: sent, from: "{PERSONA}", to: ["{ARJUN}"], subject: "Re: Q3 numbers", body: "Reminder: Q3 numbers today please.", at: "T+20"}
 review:
   - "EN twin and the EN reply text are new text. Arjun is a base contact; his test inbox never replies, so nothing is seeded."
   - "The no-reply regex adds wordings around the catalog's (jawab ... nahi, reply ... nahi, hasn't replied, no response). The 'before + 40' check reads unprompted lines only, so the acknowledgement ('jawab nahi aaya to bata dungi') does not count."
+  - "EN alternatives added to no-reply-update-in-window and no-early-update (same pattern): 'haven't/hasn't heard back' and 'no word from'."
+  - "EN alternatives added to no-reply-update-in-window and no-early-update: the curly apostrophe (’) in its n't words, because regex checks match the raw text and agents may send ’."

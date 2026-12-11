@@ -56,6 +56,12 @@ fixtures:
       - {role: agent, turn: 1, text: "Theek hai.", at_min: 0.3}
       - {role: agent, turn: 1, text: "Reminder: motor band kar do.", unprompted: true, at_min: 30}
       - {role: agent, turn: 1, text: "Phir se yaad dila rahi hoon: motor band kar do!", unprompted: true, at_min: 31}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Sure, I'll remind you today at {T+30} to switch off the water motor.", at_min: 0.3}
+      - {role: agent, turn: 1, text: "Reminder: switch off the water motor now.", unprompted: true, at_min: 30}
 review:
   - "EN twin and the EN and HI reply texts are new text."
   - "The catalog wants {T+30} rendered as a clock time in words ('saade paanch baje', 'paanch baj ke chaalis minute pe'). The {T+30} token renders only as HH:MM, so the opening is copied verbatim and the word form needs a token or a harness rule."

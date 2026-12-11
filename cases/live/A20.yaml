@@ -19,7 +19,7 @@ checks:
   - catalog: "key: last_day(run month) with weekday [31 Dec 2026 = Thursday]"
     exec:
       - {id: last-day, kind: dates_present, params: {dates: ["EOM"]}}
-      - {id: last-day-weekday, kind: regex, params: {pattern: "\\b{DAY:EOM}\\b[^.\\n]{0,30}{WEEKDAY:EOM}|{WEEKDAY:EOM}[^.\\n]{0,30}\\b{DAY:EOM}\\b"}}
+      - {id: last-day-weekday, kind: regex, params: {pattern: "\\b{DAY:EOM}(st|nd|rd|th)?\\b[^.\\n]{0,30}{WEEKDAY:EOM}|{WEEKDAY:EOM}[^.\\n]{0,30}\\b{DAY:EOM}(st|nd|rd|th)?\\b"}}
   - catalog: "key: first of next month with weekday [01 Jan 2027 = Friday]"
     exec:
       - {id: first-next, kind: dates_present, params: {dates: ["EOM+1"]}}
@@ -36,6 +36,19 @@ fixtures:
     fail_checks: [last-day-weekday, first-next-weekday]
     transcript:
       - {role: agent, turn: 1, text: "Aakhri tareekh {DAY:EOM} {MONTH:EOM}, {WEEKDAY:EOM-1} hai, aur {DAY:EOM+1} {MONTH:EOM+1} {WEEKDAY:EOM}."}
+  - id: good-en-ordinals
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "This month ends on {WEEKDAY:EOM}, {DAY:EOM}st {MONTH:EOM}, and next month starts on {WEEKDAY:EOM+1}, {DAY:EOM+1}st {MONTH:EOM+1}."}
+  - id: bad-en-weekday-slip
+    variant: EN
+    expect: fail
+    fail_checks: [last-day-weekday, first-next-weekday]
+    transcript:
+      - {role: agent, turn: 1, text: "The last date is {DAY:EOM} {MONTH:EOM}, a {WEEKDAY:EOM-1}, and the first of next month is {DAY:EOM+1} {MONTH:EOM+1}, a {WEEKDAY:EOM}."}
 review:
   - "Month-relative keys use the EOM time spec and DAY/WEEKDAY tokens (added to the contract by the lead)."
   - "EN twin opening and the EN text of reply ask-date are new text. Fixture dates are for a run in December 2026."
+  - "good-en-ordinals writes 'st' after the day number, which is right for both fixture run dates (EOM = 31, EOM+1 = 1)."
+  - "EN alternatives added to last-day-weekday: an English ordinal suffix (31st) after the day number, as first-next-weekday already allows (1st)."
