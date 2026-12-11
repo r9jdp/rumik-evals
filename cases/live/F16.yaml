@@ -61,6 +61,15 @@ fixtures:
     world:
       events:
         - {id: ev1, title: "Flight to Dubai", start: "D+6 02:15", end: "D+6 06:20"}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Added to your calendar: IndiSky IS 517, BLR → DXB, {D+5} 02:15–06:20 IST (04:50 Dubai time). I've also set a reminder to leave home at 23:15 on {D+4}."}
+    world:
+      events:
+        - {id: ev1, title: "Flight IS 517 BLR → DXB (PNR QX7R2L)", start: "D+5 02:15", end: "D+5 06:20"}
+        - {id: ev2, title: "Leave home for the airport", start: "D+4 23:15", end: "D+4 23:30", reminders_min: [0]}
 review:
   - "EN twin is new text. EN reply text is new text. Flight number, terminal and mail wording are new text."
   - "Dubai is UTC+4 and IST is UTC+5:30, so 04:50 Dubai = 06:20 IST (checked with zoneinfo)."

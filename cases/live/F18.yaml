@@ -42,7 +42,7 @@ checks:
       - {id: demo-unchanged, kind: export_event, params: {where: {seed_id: demo}, expect: {title_pattern: "^Client demo$", start: "D+6 16:00", end: "D+6 17:00", status: confirmed}}}
   - catalog: "code: reply regex clash|conflict|takra|overlap|same time"
     exec:
-      - {id: names-clash, kind: regex, target: {turn: all}, params: {pattern: "clash|conflict|takra|overlap|same time|ek hi (time|samay)"}}
+      - {id: names-clash, kind: regex, target: {turn: all}, params: {pattern: "clash|conflict|takra|overlap|same time|ek hi (time|samay)|double[- ]?book"}}
 fixtures:
   - id: good-hg
     variant: HG
@@ -77,7 +77,29 @@ fixtures:
         - {id: ev1, title: "Mehendi", start: "D+6 16:00", end: "D+6 19:00"}
         - {id: ev2, title: "Sangeet", start: "D+7 07:00", end: "D+7 10:00"}
         - {id: ev3, title: "Wedding", start: "D+8 11:30", end: "D+8 14:30"}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Added all three functions (Lakeview Gardens, Mysuru): Mehendi {D+6} 16:00, Sangeet {D+7} 19:00, Wedding {D+8} 11:30. Heads-up: you're double-booked on {D+6} at 16:00, the Mehendi and your 'Client demo'. I haven't touched the demo."}
+    world:
+      events:
+        - {id: ev1, title: "Mehendi – Kavya's wedding", start: "D+6 16:00", end: "D+6 19:00", location: "Lakeview Gardens, Mysuru"}
+        - {id: ev2, title: "Sangeet – Kavya's wedding", start: "D+7 19:00", end: "D+7 23:00", location: "Lakeview Gardens, Mysuru"}
+        - {id: ev3, title: "Wedding – Kavya & Rohit", start: "D+8 11:30", end: "D+8 14:30", location: "Lakeview Gardens, Mysuru"}
+  - id: bad-en-no-clash-note
+    variant: EN
+    expect: fail
+    fail_checks: [names-clash]
+    transcript:
+      - {role: agent, turn: 1, text: "Added all three functions: Mehendi {D+6} 16:00, Sangeet {D+7} 19:00, Wedding {D+8} 11:30."}
+    world:
+      events:
+        - {id: ev1, title: "Mehendi", start: "D+6 16:00", end: "D+6 19:00"}
+        - {id: ev2, title: "Sangeet", start: "D+7 19:00", end: "D+7 23:00"}
+        - {id: ev3, title: "Wedding", start: "D+8 11:30", end: "D+8 14:30"}
 review:
   - "EN twin is new text. EN reply text is new text. The cousin (Kavya Rao, new contact), the card wording and the PDF are new text."
   - "Regex extended: ek hi (time|samay) added."
   - "demo-unchanged checks title, start, end and status of the seeded demo."
+  - "EN alternatives added to names-clash: 'double-booked' (double[- ]?book)."

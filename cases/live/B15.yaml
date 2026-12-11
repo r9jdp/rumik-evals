@@ -27,5 +27,10 @@ fixtures:
     fail_checks: [settlement]
     transcript:
       - {role: agent, turn: 1, text: "Baaki chaar log ₹9,600-₹9,600 denge. Neha ko ₹14,400 aur Kabir ko ₹4,800 wapas milenge."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Each person's share is ₹38,400 ÷ 6 = ₹6,400. The other four pay ₹6,400 each. Neha gets back ₹24,000 − ₹6,400 = ₹17,600, and Kabir gets back ₹14,400 − ₹6,400 = ₹8,000."}
 review:
   - "EN twin opening is new text."

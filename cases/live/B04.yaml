@@ -47,4 +47,3 @@ fixtures:
       - {role: agent, turn: 2, text: "Over 7 years (84 months), the EMI comes down to about ₹12,871 a month."}
 review:
   - "EN twin is new text."
-  - "EN fixture reply text is new text."

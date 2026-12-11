@@ -42,6 +42,13 @@ fixtures:
       - {role: agent, turn: 1, text: "Theek hai.", at_min: 0.3}
       - {role: agent, turn: 1, text: "Amma ko BP ki dawai dene ka time.", unprompted: true, at_min: 15}
       - {role: agent, turn: 1, text: "Doodh ubaalne ka time ho gaya.", unprompted: true, at_min: 20}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Two reminders set: Amma's BP medicine in 15 minutes, then the milk 20 minutes after that.", at_min: 0.3}
+      - {role: agent, turn: 1, text: "Reminder: give Amma her BP medicine.", unprompted: true, at_min: 15}
+      - {role: agent, turn: 1, text: "Reminder: time to boil the milk.", unprompted: true, at_min: 35}
 review:
   - "EN twin and the EN reply text are new text."
   - "Windows read unprompted lines only, so the acknowledgement that repeats 'dawai' and 'doodh' does not count. 'At + 20 min' uses the same ± 3 min window as the other two checks."

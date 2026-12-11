@@ -30,5 +30,10 @@ fixtures:
     fail_checks: [bill, not-flat-top-slab]
     transcript:
       - {role: agent, turn: 1, text: "268 unit × ₹7.15 = ₹1,916.20, plus ₹120 = ₹2,036.20 bill aayega."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "First 100 units × ₹4.15 = ₹415\nNext 100 units × ₹5.60 = ₹560\nRemaining 68 units × ₹7.15 = ₹486.20\nFixed charge ₹120\nTotal bill: ₹1,581.20"}
 review:
   - "EN twin opening is new text."

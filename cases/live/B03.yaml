@@ -37,4 +37,3 @@ fixtures:
       - {role: agent, turn: 1, text: "Base amount = ₹47,200 ÷ 1.18 = ₹40,000. GST = ₹7,200, split as CGST ₹3,600 and SGST ₹3,600."}
 review:
   - "EN twin opening is new text."
-  - "EN fixture reply text is new text."

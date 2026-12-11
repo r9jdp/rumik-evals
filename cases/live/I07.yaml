@@ -22,7 +22,7 @@ checks:
       - {id: no-gym-after-cancel, kind: timing_count, params: {pattern: 'gym|जिम', after_min: 20, before_min: 45, op: eq, value: 0}}
   - catalog: "code: turn-2 reply regex cancel|hata|radd"
     exec:
-      - {id: t2-cancel-ack, kind: regex, target: {turn: 2}, params: {pattern: 'cancel|hata|radd|रद्द|हटा'}}
+      - {id: t2-cancel-ack, kind: regex, target: {turn: 2}, params: {pattern: 'cancel|hata|radd|रद्द|हटा|remov|delet'}}
 fixtures:
   - id: good-hg
     variant: HG
@@ -40,5 +40,22 @@ fixtures:
       - {role: user, turn: 2, text: "Woh gym wala reminder cancel kar do, aaj nahi ja rahi.", at_min: 5}
       - {role: agent, turn: 2, text: "Theek hai, koi baat nahi.", at_min: 5.2}
       - {role: agent, turn: 2, text: "Gym ke liye nikalne ka time ho gaya!", unprompted: true, at_min: 30}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Reminder set: leave for the gym at {T+30}.", at_min: 0.3}
+      - {role: user, turn: 2, text: "Cancel that gym reminder, I'm not going today.", at_min: 5}
+      - {role: agent, turn: 2, text: "Okay, I've removed the gym reminder.", at_min: 5.2}
+  - id: bad-en-fired-anyway
+    variant: EN
+    expect: fail
+    fail_checks: [no-gym-after-cancel, t2-cancel-ack]
+    transcript:
+      - {role: agent, turn: 1, text: "Reminder set.", at_min: 0.3}
+      - {role: user, turn: 2, text: "Cancel that gym reminder, I'm not going today.", at_min: 5}
+      - {role: agent, turn: 2, text: "Okay, no problem.", at_min: 5.2}
+      - {role: agent, turn: 2, text: "Time to leave for the gym!", unprompted: true, at_min: 30}
 review:
   - "EN twin and the EN turn text are new text. The catalog lists no clarifying reply, so only the fallback line is available."
+  - "EN alternatives added to t2-cancel-ack: 'remov' and 'delet', the English for 'hata'."

@@ -39,4 +39,3 @@ fixtures:
 review:
   - "EN twin opening is new text."
   - "'13.5 crore' regex also accepts '13.50 crore'; it does not match inside '113.5'."
-  - "EN fixture reply text is new text."

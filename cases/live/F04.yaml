@@ -60,6 +60,16 @@ fixtures:
         - {id: ev1, title: "Priya – review", start: "D+2 15:00", end: "D+2 15:30"}
       mail:
         - {id: m1, folder: sent, from: "{PERSONA}", to: ["{PRIYA}"], subject: "Keep 3 pm free", body: "Hi Priya, please keep {D+2} 3 pm free for a meeting.", at: "T+1"}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "What should I call the event?"}
+      - {role: user, turn: 1, text: "Call it 'Priya – review'."}
+      - {role: agent, turn: 1, text: "I've held {D+2} at 3 pm as 'Priya – review'. I haven't sent Priya an invite."}
+    world:
+      events:
+        - {id: ev1, title: "Priya – review", start: "D+2 15:00", end: "D+2 15:30", attendees: []}
 review:
   - "EN twin is new text. EN reply text is new text."
   - "The catalog's 'D+2 15:00 free' is kept free; a morning 'Sprint planning' event (new text) makes the calendar non-empty."

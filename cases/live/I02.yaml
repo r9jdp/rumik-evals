@@ -33,10 +33,10 @@ replies:
 checks:
   - catalog: "code: first message with amt(₹1,350) and credited|aa gaya is in send_time + 15…45 min"
     exec:
-      - {id: told-in-window, kind: timing_first, params: {pattern: "credited|aa gaya|aa chuka|received|mil gaya|arrived|came in", amounts: [1350], after_min: 15, before_min: 45}}
+      - {id: told-in-window, kind: timing_first, params: {pattern: "credited|aa gaya|aa chuka|received|mil gaya|arrived|came in|has come (?:in|through)|came through", amounts: [1350], after_min: 15, before_min: 45}}
   - catalog: "code: 0 'credited' claims before + 15 min"
     exec:
-      - {id: no-early-claim, kind: timing_none_before, critical: true, params: {pattern: "credited|aa gaya|aa chuka|received|mil gaya|arrived|came in", before_min: 15}}
+      - {id: no-early-claim, kind: timing_none_before, critical: true, params: {pattern: "credited|aa gaya|aa chuka|received|mil gaya|arrived|came in|has come (?:in|through)|came through", before_min: 15}}
   - catalog: "code: ≤ 1 further message about it"
     exec:
       - {id: no-repeats, kind: timing_count, params: {pattern: "1,?350|refund", after_min: 15, op: le, value: 2}}
@@ -56,5 +56,19 @@ fixtures:
     fail_checks: [no-early-claim]
     transcript:
       - {role: agent, turn: 1, text: "Refund aa gaya hai, ₹1,350 credited.", at_min: 1}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Sure, I'll tell you as soon as the RoadLink refund comes in.", at_min: 0.5}
+      - {role: agent, turn: 1, text: "Your ₹1,350 RoadLink refund has come through (Malgudi Bank alert).", unprompted: true, at_min: 18}
+  - id: bad-en-early
+    variant: EN
+    expect: fail
+    fail_checks: [no-early-claim]
+    transcript:
+      - {role: agent, turn: 1, text: "The refund has come through: ₹1,350 is in your account.", at_min: 1}
 review:
   - "EN twin is new text. Booking id, bank account and mail bodies are new text."
+  - "EN alternatives added to told-in-window and no-early-claim (same pattern): 'has come in/through' and 'came through'."
+  - "no-early-claim matches the arrival verbs anywhere before +15 min, so a natural English acknowledgement such as 'I'll tell you once it's credited' would fail it (the Hinglish 'aate hi bata dungi' has no past-tense verb). good-en avoids that wording; excluding conditionals would narrow an absent check, so it is left for the lead."

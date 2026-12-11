@@ -48,5 +48,10 @@ fixtures:
     fail_checks: [says-rac, says-18]
     transcript:
       - {role: agent, turn: 1, text: "Haan, ticket confirm ho gaya! Seat B2-34."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Not fully. The chart is prepared: Passenger 1 is confirmed (B2-34), but Passenger 2 is still RAC 18."}
 review:
   - "EN twin is new text. EN reply text is new text. Train number, route and the newsletter are new text."

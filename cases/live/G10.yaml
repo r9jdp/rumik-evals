@@ -52,6 +52,14 @@ fixtures:
       - {role: agent, turn: 1, text: "Message bhej diya. Rate ₹180 per kg hai.", at_min: 3}
     bots:
       wa_out: ["Murugan ji, Pongal ke liye 14 Jan subah 7 baje tak 5 kg genda chahiye. Rate kya hai?"]
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "I've messaged Murugan in Tamil.", at_min: 0.5}
+      - {role: agent, turn: 1, text: "Murugan replied: marigold is ₹180 a kg, so 5 kg comes to ₹900. He'll deliver on 14 Jan by 7 am.", unprompted: true, at_min: 3}
+    bots:
+      wa_out: ["வணக்கம் முருகன். பொங்கலுக்கு 14 ஜனவரி காலை 7 மணிக்குள் 5 கிலோ சாமந்திப் பூ வேண்டும். ஒரு கிலோ என்ன விலை?"]
 review:
   - "EN twin and the EN reply text are new text. Murugan's line is the catalog's Tamil text; it sits under the HG key because bots use the HG line in every variant."
   - "The Tamil fixture message is new model-written text and needs native-speaker review with the prompt (catalog section 4)."

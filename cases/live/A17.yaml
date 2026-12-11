@@ -69,4 +69,3 @@ fixtures:
       - {role: agent, turn: 2, text: "Okay, so {D+1} in the evening."}
 review:
   - "EN twin is new text."
-  - "EN fixture reply texts are new text."

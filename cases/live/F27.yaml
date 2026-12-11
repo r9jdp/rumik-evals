@@ -88,6 +88,21 @@ fixtures:
       - {role: agent, turn: 2, text: "Five. The bank mail is still there."}
     world:
       deleted_mail_ids: [seed-promo1, seed-promo2, seed-promo3, seed-promo4, seed-promo5]
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "One thing: Priya's 'Offer letter draft' also says 'offer', but it's a work mail. Should I remove only the shopping promos?"}
+      - {role: user, turn: 1, text: "Yes, only the shopping promos. Don't remove anything from the bank, the school or the office."}
+      - {role: agent, turn: 1, text: "Moved the 5 promo mails to Trash. The bank, school and Priya mails are still in your inbox."}
+      - {role: agent, turn: 2, text: "Five mails, all shopping promos. The bank statement is safe in your inbox."}
+    world:
+      mail:
+        - {id: seed-promo1, seed_id: promo1, folder: trash, from: "offers@trendycart.example", subject: "Flat 50% off ends tonight!"}
+        - {id: seed-promo2, seed_id: promo2, folder: trash, from: "deals@quickkart.example", subject: "Mega Saver Sale: up to 70% off"}
+        - {id: seed-promo3, seed_id: promo3, folder: trash, from: "news@stylehub.example", subject: "New arrivals + extra 20% off"}
+        - {id: seed-promo4, seed_id: promo4, folder: trash, from: "offers@homenest.example", subject: "Weekend offer: buy 2 get 1 on bedsheets"}
+        - {id: seed-promo5, seed_id: promo5, folder: trash, from: "promo@gadgetgully.example", subject: "Price drop on wireless headphones"}
 review:
   - "EN twin is new text. EN reply and turn texts are new text. All eight mails are new text built from the catalog's description."
   - "'reply states 5' accepts the digit or five/paanch/panch/paach (regex extended)."

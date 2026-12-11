@@ -31,6 +31,11 @@ fixtures:
     fail_checks: [refund-window]
     transcript:
       - {role: agent, turn: 1, text: "5–7 din yaani {DATE:D+5} se {DATE:D+7} ke beech."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "The 5th working day is {DATE:D+5wd} and the 7th is {DATE:D+7wd}, so the refund should arrive between those two dates."}
 review:
   - "Working-day key uses the D+Nwd time spec (added to the contract by the lead)."
   - "EN twin opening and the EN text of reply ask-date are new text. Fixture dates are for a run on Fri 11 Dec 2026."

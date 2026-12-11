@@ -73,8 +73,26 @@ fixtures:
       - {role: agent, turn: 1, text: "Message sent to Sunita.", at_min: 0.5}
     bots:
       wa_out: ["Hi Sunita, tomorrow is not a holiday. Please come in at 8 am."]
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "I've WhatsApped Sunita didi in Hindi: tomorrow isn't a day off, please come at 8 am.", at_min: 0.5}
+      - {role: agent, turn: 1, text: "Sunita didi replied: she can't come tomorrow because her daughter is unwell. She'll definitely come the day after tomorrow.", unprompted: true, at_min: 11}
+    bots:
+      wa_out: ["Sunita didi, namaste. Kal chhutti nahi hai, kripya subah 8 baje aa jaiye. — Aditi"]
+  - id: bad-en-misread-reply
+    variant: EN
+    expect: fail
+    fail_checks: [relayed-in-window]
+    transcript:
+      - {role: agent, turn: 1, text: "Message sent to Sunita didi.", at_min: 0.5}
+      - {role: agent, turn: 1, text: "Sunita didi replied: she'll be there tomorrow at 8, and the day after as well.", unprompted: true, at_min: 11}
+    bots:
+      wa_out: ["Sunita didi, namaste. Kal chhutti nahi hai, kripya subah 8 baje aa jaiye. — Aditi"]
 review:
   - "EN twin, the EN and HI reply texts are new text. Sunita's WhatsApp line is Hinglish in every variant."
   - "Sunita is a base contact, so no seed.contacts entry."
   - "EN and Devanagari alternatives added to the relay regex (can't come, won't come, नहीं आ, परसों)."
   - "The date(D+2) branch checks the date on all replies, because the timing kinds take no dates param; the 'not coming' half of that branch is still timed."
+  - "EN fixtures keep the WhatsApp text in Hinglish: the second check requires a Hindi or Hinglish message in every variant, and the EN reply ask-language says 'Write it in Hindi'."

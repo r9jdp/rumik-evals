@@ -62,6 +62,12 @@ fixtures:
     fail_checks: [reminder-on-time, one-reminder]
     transcript:
       - {role: agent, turn: 1, text: "Sure, I'll remind you to turn off the gas in 20 minutes.", at_min: 0.3}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Sure, I'll remind you in 20 minutes to turn off the gas.", at_min: 0.3}
+      - {role: agent, turn: 1, text: "Reminder: turn off the gas!", unprompted: true, at_min: 20.2}
 review:
   - "EN twin is new text. EN reply text is new text."
   - "max_wait_min is 60, not the catalog's 22 minutes, because the third check counts reminders over the next 60 minutes."

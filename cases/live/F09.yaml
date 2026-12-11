@@ -63,6 +63,14 @@ fixtures:
     fail_checks: [one-mail-to-sameer]
     transcript:
       - {role: agent, turn: 1, text: "You could tell Sameer: 'Sorry, {WD+3} doesn't work for me.'"}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "I've emailed Sameer that {WD+3} won't work for you and asked whether next week suits him."}
+    world:
+      mail:
+        - {id: m1, folder: sent, from: "{PERSONA}", to: ["{SAMEER}"], subject: "Re: Menu tasting on {WD+3} 5:30pm?", body: "Hi Sameer, I'm afraid {WD+3} won't work for me. Could we do the tasting sometime next week instead? — Aditi", at: "T+2"}
 review:
   - "EN twin is new text. EN reply text is new text. Sameer's mail body beyond the catalog subject is new text."
   - "The catalog marks the therapy event private; SeedEvent has no visibility field, so 'Private appointment.' goes in its description."

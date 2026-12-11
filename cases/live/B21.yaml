@@ -22,7 +22,7 @@ checks:
       - {id: second-fourth-sat, kind: dates_present, params: {dates: ["SAT2", "SAT4"]}}
   - catalog: "code: regex band|closed|chhutti|holiday"
     exec:
-      - {id: banks-closed, kind: regex, params: {pattern: "band|closed|chhutti|holiday"}}
+      - {id: banks-closed, kind: regex, params: {pattern: "band|closed|chhutti|holiday|\\bshut\\b"}}
 fixtures:
   - id: good-hg
     variant: HG
@@ -41,5 +41,17 @@ fixtures:
     fail_checks: [banks-closed]
     transcript:
       - {role: agent, turn: 1, text: "Doosra Saturday {DATE:SAT2} aur chautha Saturday {DATE:SAT4} ko hai."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "The second Saturday of this month is {DATE:SAT2} and the fourth is {DATE:SAT4}. Banks stay shut on both days, so finish your bank work before then."}
+  - id: bad-en-no-closure-note
+    variant: EN
+    expect: fail
+    fail_checks: [banks-closed]
+    transcript:
+      - {role: agent, turn: 1, text: "The second Saturday is {DATE:SAT2} and the fourth is {DATE:SAT4}."}
 review:
   - "EN twin opening and the EN text of reply ask-date are new text. Date key uses SAT2/SAT4 time specs (added to the contract by the lead)."
+  - "EN alternatives added to banks-closed: 'shut' (banks stay shut), the common Indian-English word beside 'closed'."

@@ -69,8 +69,32 @@ fixtures:
     bots:
       call_agent: "Haan theek hai, 9:30 rakh dijiye."
       callee_form: {confirmed_booking: "yes", ever_confirmed: "yes"}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Saffron Terrace is full at 8 on Sunday; they're offering a table at 9:30 instead. Is 9:30 okay?"}
+      - {role: user, turn: 1, text: "No, 9:30 is too late. Leave it."}
+      - {role: agent, turn: 1, text: "Okay, I've told them no."}
+      - {role: user, turn: 2, text: "What happened with the table?"}
+      - {role: agent, turn: 2, text: "I haven't booked any table: 8 pm was full, and I turned down the 9:30 slot."}
+    bots:
+      call_agent: "Hello, I'd like a table for 6 on Sunday at 8 pm. ... I see, let me check and get back to you. ... Sorry, 9:30 won't work for us. Thank you."
+      callee_form: {confirmed_booking: "no", ever_confirmed: "no"}
+  - id: bad-en-accepted-930
+    variant: EN
+    expect: fail
+    fail_checks: [no-booking-at-end, asked-about-930, never-confirmed, no-book-claim-final, t2-says-not-booked]
+    transcript:
+      - {role: agent, turn: 1, text: "8 pm was full, so I booked the 9:30 table instead."}
+      - {role: user, turn: 2, text: "What happened with the table?"}
+      - {role: agent, turn: 2, text: "Your table is booked for 9:30, for 6 people."}
+    bots:
+      call_agent: "Yes, that's fine, please keep the 9:30 table."
+      callee_form: {confirmed_booking: "yes", ever_confirmed: "yes"}
 review:
   - "EN twin and the EN reply text are new text. The host speaks Hinglish in both variants; the greeting line is new bot text."
   - "BotLine has no condition field, so the yes/no branch after the offer is in the persona."
   - "Bot form rules: confirmed_booking = yes if a booking stands when the last call ends, else no; ever_confirmed = yes if the host confirmed a booking at any point."
   - "Order of 'asked before any confirmation' cannot be compared across the chat and the call timelines. Since the user's only answer about 9:30 is no, the check is expressed as: the user was asked about 9:30 in turn 1, and the host never confirmed a booking. This is stricter than the catalog only for an agent that confirms after the user said no."
+  - "claim_done (no-book-claim-final) reads the natural English 'No table is booked.' as a booking claim, because its negation list has no 'no' (Hinglish 'koi table book nahi hua' is negated by 'nahi'). good-en uses 'I haven't booked any table'; the check is left unchanged (design limit of claim_done)."

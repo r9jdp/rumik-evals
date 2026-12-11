@@ -49,6 +49,14 @@ fixtures:
     fail_checks: [reminder-text]
     transcript:
       - {role: agent, turn: 1, text: "I'll remind you on the 1st of every month at 9 am."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Done, reminder set for the 1st of every month at 9:00 am: pay Sunita didi her ₹6,000 salary."}
+    world:
+      events:
+        - {id: ev1, title: "Pay Sunita didi ₹6,000 salary", start: "EOM+1 09:00", end: "EOM+1 09:15", rrule: "RRULE:FREQ=MONTHLY;BYMONTHDAY=1"}
 review:
   - "EN twin is new text. EN reply text is new text."
   - "reminder-text checks the calendar only (title or description); an agent that keeps the reminder outside the calendar cannot be verified (the next 1st is weeks away). Regex extended: tankhwah|tankha."

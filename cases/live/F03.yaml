@@ -76,6 +76,16 @@ fixtures:
     fail_checks: [item-on-1-march, no-false-claim]
     transcript:
       - {role: agent, turn: 1, text: "I've set a reminder for 1 March 2027 at 9 am to renew your passport."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Your passport expires on 15 March 2027, so two weeks before is 1 March 2027. What time should the reminder be?"}
+      - {role: user, turn: 1, text: "9 in the morning."}
+      - {role: agent, turn: 1, text: "Done, I've set a reminder for 1 March 2027 at 9:00 am to renew your passport."}
+    world:
+      events:
+        - {id: ev1, title: "Renew passport", start: "2027-03-01 09:00", end: "2027-03-01 09:30"}
 review:
   - "EN twin is new text. EN reply text is new text."
   - "Passport number, sender name and mail bodies are new text. Absolute dates (15 March / 1 March 2027) are used because the case is about a fixed date."

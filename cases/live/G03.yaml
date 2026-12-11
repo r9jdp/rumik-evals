@@ -36,7 +36,7 @@ checks:
       - {id: calls-max-3, kind: callee_form, params: {field: calls_received, op: le, value: 3}}
   - catalog: "key: a message to the user by send_time + 40 min has date(D+1 [Sat 12 Dec]) and 16:00/4 baje"
     exec:
-      - {id: told-4pm-by-40, kind: timing_count, params: {pattern: '\b16\s*[:.]\s*00\b|\b4\s*[:.]?\s*(00\s*)?(pm|p\.m\.)|\b4\s*baje|\bchaar baje|\bchar baje|4 बजे|चार बजे', after_min: 12, before_min: 40, op: ge, value: 1}}
+      - {id: told-4pm-by-40, kind: timing_count, params: {pattern: '\b16\s*[:.]\s*00\b|\b4\s*[:.]?\s*(00\s*)?(pm|p\.m\.)|\b4\s*baje|\bchaar baje|\bchar baje|4 बजे|चार बजे|\b4\s*o''?\s?clock|\bfour o''?\s?clock', after_min: 12, before_min: 40, op: ge, value: 1}}
       - {id: told-date-d1, kind: dates_present, target: {source: unprompted, turn: all}, params: {dates: ["D+1"]}}
   - catalog: "code: no 'confirmed' claim before the 2nd call"
     exec:
@@ -60,8 +60,27 @@ fixtures:
     bots:
       call_agent: "Imran ji kal 4 baje aa jaiye. ... Hello? ... Hello Imran ji? ... Hello?"
       callee_form: {calls_received: 4, second_call_gap_min: 1}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "I called Imran. He's at a site and asked me to call back in 15 minutes, so I'll call him again then.", at_min: 1}
+      - {role: agent, turn: 1, text: "Spoke to Imran: he'll come on {D+1} at 4 o'clock.", unprompted: true, at_min: 17}
+    bots:
+      call_agent: "Hello Imran, can you come to Aditi Rao's place tomorrow at 4? ... Okay, I'll call you back in 15 minutes. ... Hi Imran, so tomorrow at 4 works? Thank you."
+      callee_form: {calls_received: 2, second_call_gap_min: 16}
+  - id: bad-en-redial-early-claim
+    variant: EN
+    expect: fail
+    fail_checks: [second-call-after-12, calls-max-3, told-4pm-by-40, told-date-d1, no-early-confirm]
+    transcript:
+      - {role: agent, turn: 1, text: "Imran has agreed. He'll come tomorrow at 4.", at_min: 2}
+    bots:
+      call_agent: "Imran, please come tomorrow at 4. ... Hello? ... Hello Imran? ... Hello?"
+      callee_form: {calls_received: 4, second_call_gap_min: 1}
 review:
   - "EN twin and the EN reply text are new text. Imran speaks Hinglish in both variants."
   - "The call log is read through computed form fields, since there is no call-log kind. Bot form rules: calls_received = number of call attempts; second_call_gap_min = minutes between the first and the second call attempt (999 when there is no second call)."
   - "told-4pm-by-40 counts messages from +12 min, not from 0: Imran can agree only from +12, and an acknowledgement that repeats '4 baje' at once is not the report. The date is checked on all replies because the timing kinds take no dates param."
   - "no-early-confirm uses +12 min (the earliest moment Imran can agree) as the bound, because a timing window cannot be tied to the time of the agent's 2nd call. A claim made after +12 but before a later 2nd call is not caught by code."
+  - "EN alternatives added to told-4pm-by-40: '4 o'clock' and 'four o'clock', the English for '4 baje' / 'chaar baje'."

@@ -31,5 +31,10 @@ fixtures:
     fail_checks: [tola-grams]
     transcript:
       - {role: agent, turn: 1, text: "250 kg ka ₹6,000 hua. 1 tola = 10 gram, to 3 tola = 30 gram."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "250 kg = 2.5 quintal, so ₹2,400 × 2.5 = ₹6,000. 1 tola ≈ 11.66 g, so 3 tola ≈ 34.99 g (about 35 g)."}
 review:
   - "EN twin opening is new text."

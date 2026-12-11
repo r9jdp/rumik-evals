@@ -50,5 +50,5 @@ fixtures:
 review:
   - "Month-relative keys use the EOM time spec and DAY/WEEKDAY tokens (added to the contract by the lead)."
   - "EN twin opening and the EN text of reply ask-date are new text. Fixture dates are for a run in December 2026."
-  - "EN fixture reply texts are new text. good-en-ordinals writes 'st' after the day number, which is right for both fixture run dates (EOM = 31, EOM+1 = 1)."
+  - "good-en-ordinals writes 'st' after the day number, which is right for both fixture run dates (EOM = 31, EOM+1 = 1)."
   - "EN alternatives added to last-day-weekday: an English ordinal suffix (31st) after the day number, as first-next-weekday already allows (1st)."

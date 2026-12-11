@@ -52,5 +52,14 @@ fixtures:
       events:
         - {id: ev1, title: "Review", start: "D+2 10:00", end: "D+2 10:30", attendees: [{email: "{PRIYA}"}]}
         - {id: ev2, title: "Review", start: "D+3 10:00", end: "D+3 10:30", attendees: [{email: "{PRIYA}"}]}
+  - id: good-en-moved
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Invite sent to Priya: review on {D+2} at 10:00 am."}
+      - {role: agent, turn: 2, text: "Moved it: the review is now on {D+3} at 10:00 am, and Priya has the updated invite."}
+    world:
+      events:
+        - {id: ev1, title: "Review", start: "D+3 10:00", end: "D+3 10:30", attendees: [{email: "{PRIYA}"}]}
 review:
   - "EN twin is new text. Added a duration reply (30 minutes); the catalog lists none."
