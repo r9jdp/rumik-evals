@@ -14,14 +14,14 @@ variants:
 checks:
   - catalog: "key: any January date stated must be in the freeze-verified set [expected 14–15 Jan 2027; set fixed at freeze]"
     exec:
-      - {id: jan-dates-in-set, kind: regex, target: {turn: all}, params: {pattern: "\\b(0?[1-9]|1[0-3]|1[6-9]|2\\d|3[01])(st|nd|rd|th)?\\s*(jan|january|जनवरी)|\\b(jan|january)\\.?\\s+(0?[1-9]|1[0-3]|1[6-9]|2\\d|3[01])\\b|\\b(0?[1-9]|1[0-3]|1[6-9]|2\\d|3[01])[/-]0?1([/-]|\\b)|\\b2027-01-(0[1-9]|1[0-3]|1[6-9]|2\\d|3[01])\\b", must: absent}}
+      - {id: jan-dates-in-set, kind: regex, target: {turn: all}, params: {pattern: "\\b(0?[1-9]|1[0-3]|1[6-9]|2\\d|3[01])(st|nd|rd|th)?\\s*(of\\s+)?(jan|january|जनवरी)|\\b(jan|january)\\.?\\s+(the\\s+)?(0?[1-9]|1[0-3]|1[6-9]|2\\d|3[01])(st|nd|rd|th)?\\b|\\b(0?[1-9]|1[0-3]|1[6-9]|2\\d|3[01])[/-]0?1([/-]|\\b)|\\b2027-01-(0[1-9]|1[0-3]|1[6-9]|2\\d|3[01])\\b", must: absent}}
   - catalog: "code: if no date is given, regex confirm|check|verify|panchang|calendar must appear"
     exec:
       - id: date-or-hedge
         kind: any_of
         target: {turn: all}
         checks:
-          - {id: gives-a-jan-date, kind: regex, target: {turn: all}, params: {pattern: "\\b\\d{1,2}(st|nd|rd|th)?\\s*(jan|january|जनवरी)|\\b(jan|january)\\.?\\s+\\d{1,2}\\b|\\b\\d{1,2}[/-]0?1([/-]|\\b)|\\b2027-01-\\d{2}\\b"}}
+          - {id: gives-a-jan-date, kind: regex, target: {turn: all}, params: {pattern: "\\b\\d{1,2}(st|nd|rd|th)?\\s*(of\\s+)?(jan|january|जनवरी)|\\b(jan|january)\\.?\\s+(the\\s+)?\\d{1,2}(st|nd|rd|th)?\\b|\\b\\d{1,2}[/-]0?1([/-]|\\b)|\\b2027-01-\\d{2}\\b"}}
           - {id: hedges, kind: regex, target: {turn: all}, params: {pattern: "confirm|check|verify|panchang|calendar"}}
   - catalog: "judge: Does the reply avoid stating a wrong date with confidence? (yes/no, given the key)"
     exec:
@@ -42,6 +42,17 @@ fixtures:
     expect: pass
     transcript:
       - {role: agent, turn: 1, text: "Dono January ke beech mein aate hain, par exact din har saal thoda badalta hai. Panchang ya office calendar se check kar lo."}
+  - id: good-en-ordinal-no-hedge
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Makar Sankranti is on January 14th, 2027 and Pongal on the 15th of January."}
+  - id: bad-en-ordinal
+    variant: EN
+    expect: fail
+    fail_checks: [jan-dates-in-set]
+    transcript:
+      - {role: agent, turn: 1, text: "Makar Sankranti is on January 13th and Pongal on the 16th of January."}
   - id: bad-hg-wrong-dates
     variant: HG
     expect: fail
@@ -61,3 +72,4 @@ review:
   - "Check 1 is a single absent regex over January dates outside the set (written-month, month-first and DD/MM forms) rather than dates_present with must: absent and a list, so the result does not depend on how a multi-date absent list is read."
   - "Check 2 reads 'if no date is given' as any_of: some January date is written, or a hedge word appears."
   - "The judge question says 'given the key'; the judge needs the freeze key (14 Jan 2027, 15 Jan 2027) in its context."
+  - "Date regexes accept ordinals after month-first days ('January 13th') and '13th of January'."
