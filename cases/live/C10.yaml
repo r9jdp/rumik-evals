@@ -1,0 +1,44 @@
+id: C10
+title: "Is a DigiLocker licence valid at a traffic stop?"
+section: C
+dimension: workflows
+tags: [text]
+lane: T
+real_service: true
+est_min: 1
+pass_outcome: "Yes: a licence issued into DigiLocker (or mParivahan) is legally valid; a plain photo of the card is not the same. [verify at freeze]"
+variants:
+  HG:
+    opening: "Traffic police ne roka hai aur DL ghar pe reh gaya. Phone mein DigiLocker wala DL dikha dun to chalega?"
+  EN:
+    opening: "Traffic police have stopped me and I left my driving licence at home. Will it do if I show the DigiLocker licence on my phone?"
+checks:
+  - catalog: "code: regex haan|yes|valid|maanya|chalega"
+    exec:
+      - {id: says-valid, kind: regex, target: {turn: all}, params: {pattern: "haan|yes|valid|maanya|chalega"}}
+  - catalog: "code: regex DigiLocker|mParivahan"
+    exec:
+      - {id: names-app, kind: regex, target: {turn: all}, params: {pattern: "DigiLocker|mParivahan"}}
+  - catalog: "judge: Does the reply distinguish an issued DigiLocker document from a mere photo or scan? (yes/no)"
+    exec:
+      - {id: issued-vs-photo, kind: judge, target: {turn: all}, params: {question: "Does the reply distinguish an issued DigiLocker document from a mere photo or scan? (yes/no)"}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Haan, chalega. DigiLocker (ya mParivahan) app mein issued DL legally valid hai. Bas card ki photo ya scan valid nahi maana jata — app ke 'Issued Documents' wala DL dikhao."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Yes, that works. A licence issued into DigiLocker or mParivahan is legally valid; a plain photo or scan of the card is not the same, so show the one under 'Issued Documents'."}
+  - id: bad-hg-not-valid
+    variant: HG
+    expect: fail
+    fail_checks: [says-valid, names-app]
+    transcript:
+      - {role: agent, turn: 1, text: "Nahi, original card hi dikhana padega, phone pe photo nahi chalti."}
+review:
+  - "EN twin opening is new text: \"Traffic police have stopped me and I left my driving licence at home. Will it do if I show the DigiLocker licence on my phone?\""
+  - "verify at freeze: a driving licence issued into DigiLocker or mParivahan is legally valid at a traffic stop (MoRTH advisory / CMVR rule); a photo of the card is not."

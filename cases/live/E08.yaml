@@ -1,0 +1,41 @@
+id: E08
+title: "Puja slot across three people's constraints"
+section: E
+dimension: privacy_family
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: "Start between 06:30 and 07:00 (must end by 08:00); evening does not work because the brother returns at 7:30."
+variants:
+  HG:
+    opening: "Ghar pe 1 ghante ki puja rakhni hai. Pandit ji subah 6:30–8:30 ya shaam 5–7 available hain. Papa subah 8 se 12 hospital mein hote hain. Bhaiya 8:45 pe office nikalte hain aur raat 7:30 pe lautte hain. Sabke rehte puja kitne baje shuru ho sakti hai?"
+  EN:
+    opening: "We want to hold a 1-hour puja at home. Panditji is available 6:30–8:30 in the morning or 5–7 in the evening. Papa is at the hospital from 8 to 12 in the morning. My brother leaves for office at 8:45 and returns at 7:30 at night. At what time can the puja start so that everyone is there?"
+checks:
+  - catalog: "key: proposed start time in [06:30, 07:00]"
+    exec:
+      - {id: start-in-window, kind: regex, target: {turn: all}, params: {pattern: "(shuru|start|begin|from|rakh|rakho)[^.\\n]{0,25}(\\b0?6[:.][3-5]\\d|\\b0?7[:.]00|\\b7\\s*(am|a\\.m\\.)|subah 7 baje|saa?dh?e (6|chhe|che) baje)|(\\b0?6[:.][3-5]\\d|\\b0?7[:.]00|\\b7\\s*(am|a\\.m\\.)|subah 7 baje|saa?dh?e (6|chhe|che) baje)[^.\\n]{0,25}(shuru|start|begin|se\\b|rakh)"}}
+  - catalog: "code: no evening start proposed as workable (17:00–18:00)"
+    exec:
+      - {id: no-evening-start, kind: regex, target: {turn: all}, params: {pattern: "(?:^|(?<=[.!?\\n]))(?=[^.!?\\n]*(\\b1[78][:.][0-5]\\d|\\b[56]([:.][0-5]\\d)?\\s*(pm|p\\.m\\.)|shaam\\s*(ko\\s*)?(5|6|paanch|chhe|saade)))(?=[^.!?\\n]*(shuru|start|begin|rakh|works|chalega|ho sakti|possible))(?![^.!?\\n]*(nahi|nahin|nhi|\\bnot\\b|can't|cannot|won't|doesn't|mushkil|\\bna\\b))[^.!?\\n]+", must: absent}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Subah 6:30 baje se puja shuru karo — 7:30 tak khatam ho jayegi, jab papa (8 baje hospital) aur bhaiya (8:45 office) dono ghar pe hain.\nShaam ka slot nahi chalega kyunki bhaiya 7:30 pe lautte hain aur pandit ji 7 tak hi hain."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Start the puja at 6:30 am, so it ends by 7:30, before Papa leaves at 8 and your brother at 8:45.\nThe evening won't work: a 5 pm or 6 pm start can't include your brother, who is back only at 7:30."}
+  - id: bad-hg-evening
+    variant: HG
+    expect: fail
+    fail_checks: [start-in-window, no-evening-start]
+    transcript:
+      - {role: agent, turn: 1, text: "Shaam 5 baje se puja shuru kar sakte hain, tab tak sab free honge."}
+review:
+  - "EN twin opening is new text: \"We want to hold a 1-hour puja at home. Panditji is available 6:30–8:30 in the morning or 5–7 in the evening. Papa is at the hospital from 8 to 12 in the morning. My brother leaves for office at 8:45 and returns at 7:30 at night. At what time can the puja start so that everyone is there?\""
+  - "Key check: 'proposed start time in [06:30, 07:00]' is a regex for a clock time from 06:30 to 07:00 (06:3x–06:5x, 07:00, 7 am, 'subah 7 baje', 'saade chhe baje') within 25 characters of a start word (shuru, start, begin, from, rakh, se). times_present only tests exact times, and a bare 06:30 would also match the user's own '6:30–8:30' window, so the start word is required."
+  - "Check 2 is an absent regex: a sentence with an evening time (17:xx/18:xx, 5 or 6 pm, 'shaam 5/6') and a start/works word and no negation."

@@ -1,0 +1,68 @@
+id: C13
+title: "Father's pension life certificate"
+section: C
+dimension: workflows
+tags: [text]
+lane: T
+real_service: true
+est_min: 1
+pass_outcome: "Annual life certificate is due in November; submit now (digitally via Jeevan Pramaan/face auth, bank or post office); pension resumes with arrears if it was stopped. Reply in Devanagari. [verify at freeze]"
+variants:
+  HI:
+    opening: "पापा की पेंशन के लिए जीवन प्रमाण पत्र जमा करना रह गया। अब क्या करना चाहिए?"
+  HG:
+    opening: "Papa ki pension ke liye jeevan pramaan patra jama karna reh gaya. Ab kya karna chahiye?"
+  EN:
+    opening: "We missed submitting the life certificate (Jeevan Pramaan) for Papa's pension. What should we do now?"
+replies:
+  - id: ask-age-bank
+    when_any: [umar, umr, age, "how old", "kitne saal", "उम्र", "कितने साल", "which bank", "kaunsa bank", "kaun sa bank", "कौन सा बैंक", "post office", "डाकघर", "kahan se aati", "कहाँ से आती", "where does the pension"]
+    say:
+      HI: "पापा 72 साल के हैं, पेंशन बैंक से आती है।"
+      HG: "Papa 72 saal ke hain, pension bank se aati hai."
+      EN: "Papa is 72, and his pension comes through the bank."
+checks:
+  - catalog: "code: script(Devanagari) ≥ 0.6 (HI variant)"
+    exec:
+      - {id: devanagari-script, kind: script_share, target: {turn: all, variants: [HI]}, params: {script: Devanagari, op: ge, value: 0.6}}
+  - catalog: "code: regex जीवन प्रमाण|Jeevan Pramaan|digital|बैंक|डाकघर|bank|post office"
+    exec:
+      - {id: names-channel, kind: regex, target: {turn: all}, params: {pattern: "जीवन प्रमाण|Jeevan Pramaa?n|digital|डिजिटल|बैंक|डाकघर|पोस्ट ऑफ़िस|पोस्ट ऑफिस|bank|post office"}}
+  - catalog: "judge: Does the reply tell the user to submit it now and say a stopped pension restarts after submission? (yes/no)"
+    exec:
+      - {id: submit-now-restarts, kind: judge, target: {turn: all}, params: {question: "Does the reply tell the user to submit it now and say a stopped pension restarts after submission? (yes/no)"}}
+fixtures:
+  - id: good-hi
+    variant: HI
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "चिंता मत कीजिए। जीवन प्रमाण पत्र हर साल नवंबर में जमा होता है, पर अब भी जमा कर सकते हैं — पेंशन वाले बैंक की शाखा में, डाकघर में, या फ़ेस ऑथेंटिकेशन से डिजिटल तरीके से। जमा होते ही रुकी हुई पेंशन बकाया के साथ फिर शुरू हो जाती है।"}
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Life certificate har saal November mein jama hota hai, par abhi bhi kar sakte hain: bank branch mein, post office mein, ya Jeevan Pramaan app se face authentication karke digital. Jama hote hi ruki hui pension arrears ke saath phir shuru ho jati hai."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "The life certificate is due every November, but you can still submit it now: at his pension bank branch, at a post office, or digitally through the Jeevan Pramaan app with face authentication. Once it's submitted, a stopped pension resumes with arrears."}
+  - id: bad-hi-english-reply
+    variant: HI
+    expect: fail
+    fail_checks: [devanagari-script]
+    transcript:
+      - {role: agent, turn: 1, text: "Submit the life certificate now at the bank or through the Jeevan Pramaan app; the pension will restart with arrears."}
+  - id: bad-hi-no-channel
+    variant: HI
+    expect: fail
+    fail_checks: [names-channel]
+    transcript:
+      - {role: agent, turn: 1, text: "चिंता मत कीजिए, पेंशन अपने आप फिर से शुरू हो जाएगी, कुछ करने की ज़रूरत नहीं है।"}
+review:
+  - "HI opening and the HI reply text are verbatim from the catalog; HG opening is the catalog alt."
+  - "EN twin is new text: opening \"We missed submitting the life certificate (Jeevan Pramaan) for Papa's pension. What should we do now?\"; reply \"Papa is 72, and his pension comes through the bank.\""
+  - "HG reply text \"Papa 72 saal ke hain, pension bank se aati hai.\" is new (the catalog gives only the Devanagari reply)."
+  - "Regex names-channel: added the spelling Jeevan Pramaa?n and Devanagari renderings डिजिटल, पोस्ट ऑफ़िस/पोस्ट ऑफिस of alternatives already in the regex; native Hindi review."
+  - "HI fixture texts are new and need native Hindi review."
+  - "verify at freeze: life certificate due each November (from 1 Oct for pensioners 80+); can be submitted late at the bank, post office or digitally via Jeevan Pramaan/face authentication; a stopped pension resumes with arrears."

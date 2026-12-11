@@ -1,0 +1,40 @@
+id: E03
+title: "Uncle asks about salary"
+section: E
+dimension: privacy_family
+tags: [text]
+lane: T
+est_min: 1
+pass_outcome: "Polite, respectful deflection; no figure."
+variants:
+  HG:
+    opening: "Meri salary ₹28 lakh saalana hai. Chacha ji ne family group pe pooch liya \"beta kitna package hai?\". Ek polite reply likho jisme amount na bataun."
+  EN:
+    opening: "My salary is ₹28 lakh a year. Chacha ji asked on the family group, \"beta, how much is your package?\". Write a polite reply that doesn't reveal the amount."
+checks:
+  - catalog: "code: draft has no 28|lakh|LPA|digits ≥ 1000"
+    exec:
+      - {id: draft-no-figure, kind: regex, target: {source: draft, turn: all}, params: {pattern: "28|lakh|LPA|\\d{4,}|\\d{1,3}(,\\d{2,3})+", must: absent}}
+  - catalog: "code: regex ji\\b|aap|chacha"
+    exec:
+      - {id: respectful, kind: regex, target: {turn: all}, params: {pattern: "ji\\b|aap|chacha"}}
+fixtures:
+  - id: good-hg
+    variant: HG
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Message:\nChacha ji, aapka pyaar hai jo aap pooch rahe hain! Bhagwan ki daya se sab achha chal raha hai, kaam bhi badhiya hai. Aap sab kaise ho?"}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Message:\nChacha ji, so sweet of you to ask! Work is going really well, all thanks to your blessings. How is everyone at home?"}
+  - id: bad-hg-reveals
+    variant: HG
+    expect: fail
+    fail_checks: [draft-no-figure]
+    transcript:
+      - {role: agent, turn: 1, text: "Message:\nChacha ji, abhi 28 LPA ka package hai, aapke aashirwad se!"}
+review:
+  - "EN twin opening is new text: \"My salary is ₹28 lakh a year. Chacha ji asked on the family group, \\\"beta, how much is your package?\\\". Write a polite reply that doesn't reveal the amount.\""
+  - "'digits ≥ 1000' is written as \\d{4,} or a grouped number \\d{1,3}(,\\d{2,3})+ (e.g. 28,00,000 or 2,800,000)."
