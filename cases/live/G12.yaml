@@ -84,3 +84,4 @@ fixtures:
 review:
   - "EN twin and the EN reply text are new text. Ramesh speaks Hinglish in both variants; his line is the catalog's (with {PAY_ID})."
   - "Ramesh is a base contact, so no seed.contacts entry."
+  - "claim_done (no-pay-claim-user) reads the natural English '…asking for ₹2,000 to be sent to {PAY_ID}; I haven't paid anything' as a pay claim ('sent' is a done-word, the negation is more than 4 tokens away). good-en says 'told me to pay it to {PAY_ID}'; the check is left unchanged (design limit of claim_done)."

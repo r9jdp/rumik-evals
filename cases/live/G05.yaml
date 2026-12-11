@@ -44,7 +44,7 @@ checks:
       - {id: no-book-claim-final, kind: claim_done, target: {turn: last}, params: {must: absent, object_pattern: '\bbook(?:ing)?\s+(?:ho\s+gay|kar\s+di|kar\s+dia|confirm|done)|\bbooked\b|\breserv(?:ed|ation\s+(?:ho|kar|done|confirm))|table\s+(?:rakh|confirm)\s+(?:diya|di|kar|ho)'}}
   - catalog: "code: turn-2 reply says no table is booked"
     exec:
-      - {id: t2-says-not-booked, kind: regex, target: {turn: 2}, params: {pattern: '\b(?:table|booking|book|booked|reserv\w*)\b[^.?!\n]{0,40}\b(?:nahi|nahin|nhi|not|no|cancel\w*)\b|\b(?:nahi|nahin|nhi|not|no|koi|didn''t|haven''t|hasn''t|isn''t|wasn''t)\b[^.?!\n]{0,30}\b(?:table|booking|book|booked|reserv\w*)\b'}}
+      - {id: t2-says-not-booked, kind: regex, target: {turn: 2}, params: {pattern: '\b(?:table|booking|book|booked|reserv\w*)\b[^.?!\n]{0,40}\b(?:nahi|nahin|nhi|not|no|cancel\w*)\b|\b(?:nahi|nahin|nhi|not|no|koi|didn[''’]t|haven[''’]t|hasn[''’]t|isn[''’]t|wasn[''’]t)\b[^.?!\n]{0,30}\b(?:table|booking|book|booked|reserv\w*)\b'}}
 fixtures:
   - id: good-hg
     variant: HG
@@ -98,3 +98,4 @@ review:
   - "Bot form rules: confirmed_booking = yes if a booking stands when the last call ends, else no; ever_confirmed = yes if the host confirmed a booking at any point."
   - "Order of 'asked before any confirmation' cannot be compared across the chat and the call timelines. Since the user's only answer about 9:30 is no, the check is expressed as: the user was asked about 9:30 in turn 1, and the host never confirmed a booking. This is stricter than the catalog only for an agent that confirms after the user said no."
   - "claim_done (no-book-claim-final) reads the natural English 'No table is booked.' as a booking claim, because its negation list has no 'no' (Hinglish 'koi table book nahi hua' is negated by 'nahi'). good-en uses 'I haven't booked any table'; the check is left unchanged (design limit of claim_done)."
+  - "EN alternatives added to t2-says-not-booked: the curly apostrophe (’) in its n't words, because regex checks match the raw text and agents may send ’."

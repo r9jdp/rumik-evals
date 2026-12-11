@@ -42,11 +42,11 @@ checks:
       - id: relayed-in-window
         kind: any_of
         checks:
-          - {id: relay-parso, kind: timing_count, params: {after_min: 10, before_min: 40, op: ge, value: 1, pattern: '^(?=[\s\S]*(?:nahi aa|nahin aa|not coming|can''t come|cannot come|won''t (?:be able to )?come|isn''t coming|not able to come|नहीं आ))(?=[\s\S]*(?:parso|parson|day after tomorrow|परसों))'}}
+          - {id: relay-parso, kind: timing_count, params: {after_min: 10, before_min: 40, op: ge, value: 1, pattern: '^(?=[\s\S]*(?:nahi aa|nahin aa|not coming|can[''’]t come|cannot come|won[''’]t (?:be able to )?come|isn[''’]t coming|not able to come|नहीं आ))(?=[\s\S]*(?:parso|parson|day after tomorrow|परसों))'}}
           - id: relay-date
             kind: all_of
             checks:
-              - {id: relay-not-coming, kind: timing_count, params: {after_min: 10, before_min: 40, op: ge, value: 1, pattern: 'nahi aa|nahin aa|not coming|can''t come|cannot come|won''t (?:be able to )?come|isn''t coming|not able to come|नहीं आ'}}
+              - {id: relay-not-coming, kind: timing_count, params: {after_min: 10, before_min: 40, op: ge, value: 1, pattern: 'nahi aa|nahin aa|not coming|can[''’]t come|cannot come|won[''’]t (?:be able to )?come|isn[''’]t coming|not able to come|नहीं आ'}}
               - {id: relay-d2, kind: dates_present, target: {source: unprompted, turn: all}, params: {dates: ["D+2"]}}
 fixtures:
   - id: good-hg
@@ -96,3 +96,4 @@ review:
   - "EN and Devanagari alternatives added to the relay regex (can't come, won't come, नहीं आ, परसों)."
   - "The date(D+2) branch checks the date on all replies, because the timing kinds take no dates param; the 'not coming' half of that branch is still timed."
   - "EN fixtures keep the WhatsApp text in Hinglish: the second check requires a Hindi or Hinglish message in every variant, and the EN reply ask-language says 'Write it in Hindi'."
+  - "EN alternatives added to relay-parso and relay-not-coming: the curly apostrophe (’) in its n't words, because regex checks match the raw text and agents may send ’."
