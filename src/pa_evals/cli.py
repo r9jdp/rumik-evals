@@ -1,5 +1,6 @@
 """The `evals` command line."""
 
+import json
 from pathlib import Path
 from typing import Optional
 
@@ -191,6 +192,127 @@ def new_case(case_id: str) -> None:
         raise typer.BadParameter(f"{path} already exists")
     path.write_text(NEW_CASE.format(id=case_id))
     typer.echo(f"wrote {path}")
+
+
+# ---------------------------------------------------------------- live cross-agent eval (cases/live)
+
+live = typer.Typer(add_completion=False, no_args_is_help=True,
+                   help="Live cross-agent eval: cases/live, config/live.yaml, runs/live.")
+app.add_typer(live, name="live")
+
+
+def _lazy(module: str, name: str):
+    """Import a function from a live module another part of the harness owns; exit cleanly if it is absent."""
+    import importlib
+
+    try:
+        return getattr(importlib.import_module(module), name)
+    except (ImportError, AttributeError) as e:
+        typer.echo(f"error: {module}.{name} is not available in this checkout: {e}", err=True)
+        raise typer.Exit(2)
+
+
+def _ids(s: Optional[str]) -> Optional[list[str]]:
+    return [x.strip() for x in s.split(",") if x.strip()] if s else None
+
+
+def _live_cfg(config: Optional[Path], cut: Optional[str] = None):
+    from pa_evals.live.runner.orchestrator import load_live_config
+
+    cfg = load_live_config(config)
+    if cut:
+        if cut not in ("core", "full"):
+            raise typer.BadParameter("--cut must be core or full")
+        cfg = cfg.model_copy(update={"cut": cut})
+    return cfg
+
+
+def _live_run(cfg, agents: Optional[list[str]], cases: Optional[list[str]], run_id: Optional[str]) -> None:
+    from pa_evals.live.drivers import SetupError
+    from pa_evals.live.runner.orchestrator import run_live
+
+    try:
+        run_dir = run_live(cfg, agents=agents, case_ids=cases, run_id=run_id)
+    except (SetupError, ImportError) as e:
+        typer.echo(f"error: {e}", err=True)
+        raise typer.Exit(2)
+    meta = json.loads((run_dir / "run.json").read_text())
+    typer.echo(f"wrote {run_dir}: " + ", ".join(f"{v} {k}" for k, v in meta["statuses"].items()))
+
+
+@live.command("validate")
+def live_validate(ids: list[str] = typer.Argument(None),
+                  no_catalog: bool = typer.Option(False, "--no-catalog")) -> None:
+    """Validate live case files against the schema, the check vocabulary and the catalog."""
+    from pa_evals.live.validate import main
+
+    raise typer.Exit(main(list(ids or []) + (["--no-catalog"] if no_catalog else [])))
+
+
+def _row_failed(r) -> bool:
+    """Rows come from pa_evals.live.fixtures; accept dicts or objects with `ok` or `outcome`."""
+    get = r.get if isinstance(r, dict) else (lambda k, d=None: getattr(r, k, d))
+    return get("ok", True) is False or str(get("outcome", "")).lower() in ("mismatch", "fail", "error")
+
+
+@live.command("fixtures")
+def live_fixtures(ids: list[str] = typer.Argument(None)) -> None:
+    """Run every case's pass/fail fixtures through the checks."""
+    rows = _lazy("pa_evals.live.fixtures", "run_fixtures")(list(ids) if ids else None)
+    bad = 0
+    for r in rows:
+        typer.echo(str(r))
+        bad += _row_failed(r)
+    typer.echo(f"{len(rows)} fixtures, {bad} not as expected")
+    raise typer.Exit(1 if bad else 0)
+
+
+@live.command("run")
+def live_run(
+    agents: Optional[str] = typer.Option(None, "--agents", help="comma-separated; default: all in the config"),
+    cases: Optional[str] = typer.Option(None, "--cases", help="comma-separated case ids; default: all"),
+    cut: Optional[str] = typer.Option(None, "--cut", help="core | full (default: the config's)"),
+    run_id: Optional[str] = typer.Option(None, "--run-id"),
+    config: Optional[Path] = typer.Option(None, "--config", help="default: config/live.yaml"),
+) -> None:
+    """Run live cases against agents into runs/live/<run_id>/."""
+    _live_run(_live_cfg(config, cut), _ids(agents), _ids(cases), run_id)
+
+
+@live.command("dry-run")
+def live_dry_run(
+    cut: Optional[str] = typer.Option(None, "--cut"),
+    run_id: Optional[str] = typer.Option(None, "--run-id"),
+    config: Optional[Path] = typer.Option(None, "--config"),
+) -> None:
+    """Every live case with Claude Code on LocalBackend worlds (needs ANTHROPIC_API_KEY; spends API credit)."""
+    cfg = _live_cfg(config, cut)
+    agents = [a for a, ac in cfg.agents.items() if ac.driver == "claude_code"]
+    if not agents:
+        typer.echo("error: no claude_code agent in the live config", err=True)
+        raise typer.Exit(2)
+    _live_run(cfg.model_copy(update={"backend": "local"}), agents, None, run_id)
+
+
+@live.command("grade")
+def live_grade(run: Path, config: Optional[Path] = typer.Option(None, "--config")) -> None:
+    """Grade a run folder (runs/live/<run_id>, or just the run id)."""
+    from pa_evals.config import ROOT
+
+    grade_run = _lazy("pa_evals.live.grade", "grade_run")
+    cfg = _live_cfg(config)
+    run_dir = run if run.exists() else ROOT / cfg.run_root / str(run)
+    if not run_dir.exists():
+        raise typer.BadParameter(f"no run folder {run}")
+    grade_run(run_dir, cfg)
+    typer.echo(f"graded {run_dir}")
+
+
+@live.command("compare")
+def live_compare(runs: list[Path], out: Path = typer.Option(Path("compare.md"), "--out")) -> None:
+    """Write the cross-agent comparison report from one or more run folders."""
+    write_compare = _lazy("pa_evals.live.report", "write_compare")
+    typer.echo(f"wrote {write_compare(list(runs), out)}")
 
 
 if __name__ == "__main__":

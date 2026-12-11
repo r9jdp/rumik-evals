@@ -1,0 +1,600 @@
+"""The live run orchestrator: one asyncio worker per agent x physical lane, a cap on chats in flight.
+
+Per case variant (`_Chat.run`):
+ 1. `backend.bindings` + `backend.seed` with one RunClock (send_time = just before seeding; every at_min,
+    T+N delivery, T+N turn and token uses this same clock);
+ 2. `driver.start_chat`;
+ 3. the onboarding message (`per_case`, or `per_lane`: the first case of each logical lane), turn 0;
+ 4. the opening, turn 1;
+ 5. poll until quiet (`quiet_s` after the last message) or `turn_timeout_s`, joining multi-message replies
+    (each quiet-separated burst is one transcript line, so timing checks count messages as a user sees them);
+ 6. a simulator step, then repeat;
+ 7. `backend.deliver_due` on every poll tick;
+ 8. for `max_wait_min` cases, keep listening until send_time + max_wait_min; agent lines that arrive while
+    no user line is pending (the agent's previous turn had ended) are `unprompted`. A driver that cannot
+    message unprompted (`caps.proactive` false, e.g. Claude Code) skips this listen: it could only idle, and
+    the dry run only checks that such cases seed and run (live mail due after the script is not delivered);
+ 9. `end_chat`, `export`, and the run folder (docs/live-harness.md section 5).
+
+Status: `setup_error` for any failure in bindings, seed, start_chat, delivery, export or the harness itself;
+`agent_error` only when the driver raises AgentError; `timeout` when no agent message arrives within
+`turn_timeout_s` after a user line (for `max_wait_min` cases: no agent line at all after the opening);
+`unsupported` for cases an agent has no lanes for (or the config marks unsupported); else `ok`.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextvars
+import fnmatch
+import hashlib
+import json
+import random
+import traceback
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import Any, Callable, Literal
+
+import yaml
+from pydantic import BaseModel, ConfigDict
+
+from pa_evals.config import CONFIG_DIR, ROOT
+from pa_evals.live.contracts import Driver, WorldBackend
+from pa_evals.live.drivers import AgentError, SetupError
+from pa_evals.live.runner.lanes import LANE_KINDS, Item, Partition, build_partition, fold
+from pa_evals.live.runner.simulator import Decision, Simulator, onboarding_text
+from pa_evals.live.schema import Base, LiveCase, RunMeta, Snapshot, TranscriptLine
+from pa_evals.live.tokens import IST, RunClock, fill, resolve_datetime
+from pa_evals.runner.recorder import dumps
+
+LIVE_CONFIG = CONFIG_DIR / "live.yaml"
+
+
+# ---------------------------------------------------------------- config (config/live.yaml)
+
+class AgentConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    driver: Literal["claude_code", "fake"] = "claude_code"
+    lanes: dict[str, int] = {"T": 1, "M": 1, "P": 1, "X": 0}  # physical lanes; a missing kind is 0
+    unsupported: list[str] = []  # case id patterns (fnmatch) the probe marked unsupported
+    quiet_s: float | None = None  # overrides the run's quiet_s for this agent
+    options: dict[str, Any] = {}  # driver constructor options (model, claude_bin, parallel_chats, ...)
+
+
+class LiveConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    run_root: str = "runs/live"
+    work_root: str = "runs/.live-work"  # world files, MCP configs, chat dirs (outside the run folder)
+    cut: Literal["core", "full"] = "core"
+    concurrency: int = 20  # chats in flight across all agents
+    logical_lanes: dict[str, int] = {"T": 4, "M": 2, "P": 1, "X": 1}  # the frozen partition, same for all
+    quiet_s: float = 20
+    turn_timeout_s: dict[str, float] = {"default": 300, "M": 600}
+    poll_s: float = 2
+    onboarding: Literal["per_case", "per_lane"] = "per_case"
+    fallback_max_per_turn: int = 2
+    backend: Literal["local"] = "local"
+    agents: dict[str, AgentConfig] = {}
+
+    def timeout_for(self, kind: str) -> float:
+        return float(self.turn_timeout_s.get(kind, self.turn_timeout_s.get("default", 300)))
+
+    def quiet_for(self, agent: str) -> float:
+        a = self.agents.get(agent)
+        return float(a.quiet_s if a is not None and a.quiet_s is not None else self.quiet_s)
+
+
+def load_live_config(path: Path | None = None) -> LiveConfig:
+    path = Path(path or LIVE_CONFIG)
+    return LiveConfig.model_validate(yaml.safe_load(path.read_text()) or {})
+
+
+# ---------------------------------------------------------------- clocks
+
+class RealClock:
+    def now(self) -> datetime:
+        return datetime.now(IST)
+
+    async def sleep(self, s: float) -> None:
+        await asyncio.sleep(s)
+
+
+class VirtualClock:
+    """Virtual time for tests. Each asyncio task has its own timeline (a context variable): `sleep` advances
+    the calling task's clock at once, and tasks it starts inherit its time. A chat's loop, its driver and its
+    backend calls all run in one task, so they share one consistent timeline."""
+
+    def __init__(self, start: datetime):
+        self.start = start
+        self._offset: contextvars.ContextVar[float] = contextvars.ContextVar(f"vclock{id(self)}", default=0.0)
+
+    def now(self) -> datetime:
+        return self.start + timedelta(seconds=self._offset.get())
+
+    async def sleep(self, s: float) -> None:
+        self._offset.set(self._offset.get() + max(float(s), 0.0))
+        await asyncio.sleep(0)
+
+
+# ---------------------------------------------------------------- one case variant
+
+class _Setup(Exception):
+    """A setup step failed; __cause__ is the original exception."""
+
+
+class _Timeout(Exception):
+    pass
+
+
+def _iso(dt: datetime) -> str:
+    return dt.isoformat(timespec="seconds") if dt.microsecond == 0 else dt.isoformat()
+
+
+def _aware(dt: Any, fallback: datetime) -> datetime:
+    return dt if isinstance(dt, datetime) and dt.tzinfo is not None else fallback
+
+
+@dataclass
+class _Line:
+    at: datetime
+    role: str
+    kind: str
+    turn: int
+    text: str
+    unprompted: bool = False
+    sim_rule: str | None = None
+
+
+class _Chat:
+    def __init__(self, orch: "Orchestrator", agent: str, item: Item, driver: Driver, world_id: str,
+                 lane_id: str, onboard: bool):
+        self.o, self.agent, self.item, self.driver = orch, agent, item, driver
+        self.case: LiveCase = orch.cases[item.case_id]
+        self.world_id, self.lane_id, self.onboard = world_id, lane_id, onboard
+        self.dir = orch.run_dir / agent / item.case_id / item.variant
+        self.quiet_s = orch.cfg.quiet_for(agent)
+        self.timeout_s = orch.cfg.timeout_for(self.case.lane)
+        self.lines: list[_Line] = []
+        self.sim_log: list[dict] = []
+        self.deliveries: list[dict] = []
+        self.log: list[str] = []
+        self.awaiting = False  # a user line is pending an agent turn
+        self.sent_turn = 0  # scripted turn of the last user line actually sent (agent lines belong to it)
+        self.clock: RunClock | None = None
+        self.sim: Simulator | None = None
+        self.bindings: dict[str, str] | None = None
+
+    def now(self) -> datetime:
+        return self.o.clock.now()
+
+    def note(self, msg: str) -> None:
+        self.log.append(f"{_iso(self.now())} [runner] {msg}")
+
+    # ---- the loop pieces
+
+    async def _deliver(self) -> None:
+        try:
+            ids = await asyncio.to_thread(self.o.backend.deliver_due, self.world_id, self.case, self.clock,
+                                          self.now())
+        except Exception as e:
+            raise _Setup(f"deliver_due failed: {e!r}") from e
+        for sid in ids or []:
+            self.deliveries.append({"seed_id": sid, "delivered_at": _iso(self.now())})
+            self.note(f"delivered live mail {sid}")
+
+    async def _user(self, kind: str, turn: int, text: str, sim_rule: str | None = None) -> None:
+        at = self.now()
+        await self.driver.send(text)
+        self.lines.append(_Line(at, "user", kind, turn, text, sim_rule=sim_rule))
+        self.awaiting, self.sent_turn = True, turn
+        self.note(f"user {kind} turn={turn} rule={sim_rule} {text[:80]!r}")
+
+    async def _pump(self, *, timeout_s: float | None = None, deadline: datetime | None = None,
+                    stop_on_quiet: bool = True) -> tuple[list[str], str]:
+        """Poll (delivering due mail every tick) until a burst of agent messages goes quiet (and
+        `stop_on_quiet`), `timeout_s` passes, or `deadline` is reached.
+
+        The runner joins multi-message replies: each quiet-separated burst becomes ONE transcript line, its
+        messages joined with newlines, `at` = its first message, `unprompted` = no user line was pending when
+        it started. Returns the texts of the bursts closed during this call, and why it stopped."""
+        start, closed, cur, last_rx = self.now(), [], [], None
+        first_at, turn, unprompted = start, 0, False
+
+        def close() -> None:
+            if cur:
+                text = "\n".join(m.text for m in cur)
+                self.lines.append(_Line(first_at, "agent", "agent", turn, text, unprompted=unprompted))
+                closed.append(text)
+                cur.clear()
+
+        while True:
+            await self._deliver()
+            for m in await self.driver.poll():
+                rx = self.now()
+                if not cur:
+                    first_at, unprompted = _aware(m.at, rx), not self.awaiting
+                    turn = self.sent_turn  # not sim.turn: a T+N turn is decided before it is sent
+                self.note(f"agent message {m.text[:80]!r}")
+                cur.append(m)
+                last_rx = rx
+            t = self.now()
+            if cur and (t - last_rx).total_seconds() >= self.quiet_s:
+                close()
+                if stop_on_quiet:
+                    return closed, "quiet"
+            if timeout_s is not None and (t - start).total_seconds() >= timeout_s:
+                close()
+                return closed, "timeout"
+            if deadline is not None and t >= deadline:
+                close()
+                return closed, "deadline"
+            await self.o.clock.sleep(self.o.cfg.poll_s)
+
+    async def _agent_turn(self) -> list[str]:
+        burst, why = await self._pump(timeout_s=self.timeout_s)
+        self.awaiting = False
+        if why == "timeout":
+            self.note(f"turn ended by timeout ({self.timeout_s}s) with {len(burst)} reply burst(s)")
+        return burst
+
+    def _step(self, burst: list[str]) -> tuple[Decision, str]:
+        text = "\n".join(burst)
+        d = self.sim.step(text)
+        sent = fill(d.text, self.clock) if d.rule != "end" else ""
+        self.sim_log.append({"i": len(self.sim_log), "at": _iso(self.now()), "turn": d.turn, "agent_text": text,
+                             "questions": d.questions, "rule": d.rule, "rule_id": d.rule_id, "after": d.after,
+                             "skipped": d.skipped, "sent": sent if d.rule != "end" else None})
+        return d, sent
+
+    async def _send(self, d: Decision, text: str) -> None:
+        if d.after.startswith("T+"):
+            due = resolve_datetime(d.after, self.clock)
+            if self.now() < due:
+                self.note(f"waiting for {d.after} before turn {d.rule_id}")
+                await self._pump(deadline=due, stop_on_quiet=False)
+        await self._user(d.kind, d.turn, text, sim_rule=d.rule_id)
+
+    async def converse(self) -> None:
+        clock, case = self.clock, self.case
+        wait = case.max_wait_min > 0
+        listen = wait and self.driver.caps.proactive
+        deadline = clock.send_time + timedelta(minutes=case.max_wait_min)
+        if self.onboard:
+            await self._user("onboarding", 0, fill(onboarding_text(self.o.base, self.item.variant), clock))
+            if not await self._agent_turn() and not wait:
+                raise _Timeout(f"no reply to the onboarding message within {self.timeout_s}s")
+        await self._user("opening", 1, fill(self.sim.opening(), clock))
+        burst = await self._agent_turn()
+        while True:
+            if not burst and not wait:
+                raise _Timeout(f"no reply to scripted turn {self.sim.turn} within {self.timeout_s}s")
+            if burst:
+                d, text = self._step(burst)
+                if d.rule != "end":
+                    await self._send(d, text)
+                    burst = await self._agent_turn()
+                    continue
+            if wait and not listen:
+                self.note("driver cannot message unprompted (caps.proactive is false): no listen phase")
+            if not listen or self.now() >= deadline:
+                break
+            burst, why = await self._pump(deadline=deadline)  # listen: lines here are unprompted
+            if why == "deadline":
+                break
+        if wait and not any(ln.role == "agent" and ln.turn >= 1 for ln in self.lines):
+            raise _Timeout(f"no agent message within max_wait_min={case.max_wait_min}")
+
+    async def run(self) -> str:
+        t0 = self.now()
+        status, detail = "ok", ""
+        before = after = None
+        started = False
+        try:
+            try:
+                self.bindings = dict(self.o.backend.bindings(self.world_id, self.case, self.o.base))
+                self.clock = RunClock(run_date=t0.astimezone(IST).date(), send_time=t0, bindings=self.bindings)
+                self.sim = Simulator(self.case, self.o.base, self.item.variant, self.o.cfg.fallback_max_per_turn)
+                seeded = await asyncio.to_thread(self.o.backend.seed, self.world_id, self.case, self.o.base,
+                                                 self.clock)
+                before = seeded.model_copy(deep=True)  # a backend may keep mutating the object it returned
+                await self.driver.start_chat(self.lane_id, self.world_id, self.case.id)
+                started = True
+            except AgentError:
+                raise
+            except Exception as e:
+                raise _Setup(f"setup failed: {e!r}") from e
+            await self.converse()
+        except _Setup as e:
+            status, detail = "setup_error", str(e)
+            self.note(f"setup_error: {e}\n{''.join(traceback.format_exception(e.__cause__ or e))}")
+        except AgentError as e:
+            status, detail = "agent_error", str(e)
+            self.note(f"agent_error: {e}")
+        except _Timeout as e:
+            status, detail = "timeout", str(e)
+            self.note(f"timeout: {e}")
+        except Exception as e:  # the harness itself (e.g. a token fill error): never the agent's fault
+            status, detail = "setup_error", f"harness error: {e!r}"
+            self.note(f"harness error\n{traceback.format_exc()}")
+        finally:
+            if started:
+                try:
+                    await self.driver.end_chat()
+                except Exception as e:
+                    self.note(f"end_chat failed: {e!r}")
+            if before is not None:
+                try:
+                    after = await asyncio.to_thread(self.o.backend.export, self.world_id)
+                except Exception as e:
+                    self.note(f"export failed: {e!r}")
+                    if status == "ok":
+                        status, detail = "setup_error", f"export failed: {e!r}"
+            self._write(t0, status, detail, before, after)
+        return status
+
+    # ---- the run folder
+
+    def _write(self, t0: datetime, status: str, detail: str, before: Snapshot | None,
+               after: Snapshot | None) -> None:
+        d = self.dir
+        d.mkdir(parents=True, exist_ok=True)
+        send_time = self.clock.send_time if self.clock else t0
+        meta = RunMeta(run_id=self.o.run_id, agent=self.agent, route=self.driver.route, world_id=self.world_id,
+                       case_id=self.case.id, variant=self.item.variant, lane=self.case.lane,
+                       run_date=send_time.astimezone(IST).date().isoformat(), send_time=_iso(send_time),
+                       ended_at=_iso(self.now()), status=status, status_detail=detail,
+                       driver_version=self.driver.version or "", case_sha256=self.o.case_sha[self.case.id])
+        lines = [TranscriptLine(i=i, at=_iso(ln.at), at_min=round((ln.at - send_time).total_seconds() / 60, 3),
+                                role=ln.role, kind=ln.kind, turn=ln.turn, text=ln.text, unprompted=ln.unprompted,
+                                sim_rule=ln.sim_rule)
+                 for i, ln in enumerate(self.lines)]
+        for e in self.sim_log:
+            e["at_min"] = round((datetime.fromisoformat(e["at"]) - send_time).total_seconds() / 60, 3)
+        _write_json(d / "meta.json", meta.model_dump(mode="json"))
+        _write_jsonl(d / "transcript.jsonl", [ln.model_dump(mode="json") for ln in lines])
+        _write_jsonl(d / "sim.jsonl", self.sim_log)
+        _write_jsonl(d / "deliveries.jsonl", self.deliveries)
+        if self.bindings is not None:
+            _write_json(d / "bindings.json", self.bindings)
+        if before is not None:
+            _write_json(d / "world_before.json", before.model_dump(mode="json", by_alias=True))
+        if after is not None:
+            _write_json(d / "world_after.json", after.model_dump(mode="json", by_alias=True))
+        drain = getattr(self.driver, "drain_log", None)
+        driver_lines = list(drain()) if callable(drain) else []
+        (d / "driver.log").write_text("\n".join(self.log + [f"[driver] {x}" for x in driver_lines]) + "\n")
+
+
+def _write_json(path: Path, obj: Any) -> None:
+    path.write_text(dumps(obj) + "\n")
+
+
+def _write_jsonl(path: Path, rows: list[dict]) -> None:
+    path.write_text("".join(dumps(r, indent=None) + "\n" for r in rows))
+
+
+# ---------------------------------------------------------------- the run
+
+DriverFactory = Callable[[], Driver]  # a fresh driver instance (one chat at a time) for one agent
+
+
+@dataclass
+class _AgentPlan:
+    name: str
+    route: str
+    version: str
+    parallel_chats: int
+    schedule: dict[str, list[list[str]]]  # kind -> per physical worker, logical lane ids in order
+    slots: dict[tuple[str, int], int] = field(default_factory=dict)  # (kind, worker) -> concurrent chats
+
+
+class Orchestrator:
+    def __init__(self, cfg: LiveConfig, cases: list[LiveCase], base: Base, backend: WorldBackend,
+                 factories: dict[str, DriverFactory], run_id: str, run_dir: Path, *, clock: Any = None,
+                 case_sha: dict[str, str] | None = None):
+        unknown = set(factories) - set(cfg.agents)
+        if unknown:
+            raise ValueError(f"agents not in the live config: {sorted(unknown)}")
+        self.cfg, self.base, self.backend, self.factories = cfg, base, backend, factories
+        self.cases = {c.id: c for c in cases}
+        self.run_id, self.run_dir = run_id, Path(run_dir)
+        self.clock = clock or RealClock()
+        self.case_sha = {c.id: (case_sha or {}).get(c.id) or hashlib.sha256(c.model_dump_json().encode()).hexdigest()
+                         for c in cases}
+        self.partition: Partition = build_partition(cases, cfg.logical_lanes, cfg.cut)
+        self.plans: dict[str, _AgentPlan] = {}
+        self.worlds: dict[tuple[str, str, int, int], str] = {}  # (agent, kind, worker, slot) -> world id
+        self.statuses: dict[str, int] = {}
+        self._sem: asyncio.Semaphore | None = None
+
+    # ---- planning
+
+    async def _preflight(self, agent: str) -> _AgentPlan:
+        try:
+            d = self.factories[agent]()
+        except SetupError:
+            raise
+        except Exception as e:  # e.g. an unknown key in agents.<name>.options
+            raise SetupError(f"could not create the driver for agent {agent!r}: {e!r}") from e
+        pf = getattr(d, "preflight", None)
+        if callable(pf):
+            await asyncio.to_thread(pf)  # SetupError aborts the run before anything is written
+        sched = fold(self.partition, self.cfg.agents[agent].lanes)
+        plan = _AgentPlan(agent, d.route, d.version or "", max(1, d.caps.parallel_chats), sched)
+        for kind, workers in sched.items():
+            for w, lane_ids in enumerate(workers):
+                n_items = sum(len(self.partition.lane(i).items) for i in lane_ids)
+                plan.slots[(kind, w)] = min(plan.parallel_chats, n_items) if kind == "P" else 1
+        return plan
+
+    def _allocate_worlds(self) -> None:
+        keys = [(a, kind, w, s) for a, p in self.plans.items() for kind in LANE_KINDS
+                for w in range(len(p.schedule[kind])) for s in range(p.slots[(kind, w)])]
+        width = max(2, len(str(len(keys))))
+        ids = [f"w{i + 1:0{width}d}" for i in range(len(keys))]
+        random.Random(self.run_id).shuffle(ids)  # opaque: a world number says nothing about the agent
+        self.worlds = dict(zip(keys, ids))
+
+    def _unsupported(self, agent: str, item: Item) -> str | None:
+        a = self.cfg.agents[agent]
+        if not a.lanes.get(item.kind, 0):
+            return f"agent has no physical {item.kind} lanes"
+        if any(fnmatch.fnmatch(item.case_id, pat) for pat in a.unsupported):
+            return "case marked unsupported for this agent in the live config"
+        return None
+
+    # ---- execution
+
+    async def _run_item(self, agent: str, driver: Driver, world: str, lane_id: str, item: Item,
+                        onboard: bool) -> None:
+        if why := self._unsupported(agent, item):
+            self._write_unsupported(agent, item, why)
+            return
+        async with self._sem:
+            status = await _Chat(self, agent, item, driver, world, lane_id, onboard).run()
+        self.statuses[status] = self.statuses.get(status, 0) + 1
+
+    async def _slot(self, agent: str, kind: str, w: int, s: int, queue: list[tuple[str, Item, bool]]) -> None:
+        driver = self.factories[agent]()
+        world = self.worlds[(agent, kind, w, s)]
+        for lane_id, item, onboard in queue:
+            await self._run_item(agent, driver, world, lane_id, item, onboard)
+
+    async def _worker(self, agent: str, kind: str, w: int) -> None:
+        plan = self.plans[agent]
+        per_case = self.cfg.onboarding == "per_case"
+        n = plan.slots[(kind, w)]
+        queues: list[list[tuple[str, Item, bool]]] = [[] for _ in range(n)]
+        k = 0
+        for lane_id in plan.schedule[kind][w]:
+            seen: set[int] = set()
+            for item in self.partition.lane(lane_id).items:
+                s = k % n  # P lane: concurrent chats, each in its own world; others: one chat at a time
+                queues[s].append((lane_id, item, per_case or s not in seen))
+                seen.add(s)
+                k += 1
+        await asyncio.gather(*(self._slot(agent, kind, w, s, q) for s, q in enumerate(queues)))
+
+    def _write_unsupported(self, agent: str, item: Item, why: str) -> None:
+        d = self.run_dir / agent / item.case_id / item.variant
+        d.mkdir(parents=True, exist_ok=True)
+        now, plan = self.clock.now(), self.plans[agent]
+        meta = RunMeta(run_id=self.run_id, agent=agent, route=plan.route, world_id="", case_id=item.case_id,
+                       variant=item.variant, lane=item.kind, run_date=now.astimezone(IST).date().isoformat(),
+                       send_time=_iso(now), ended_at=_iso(now), status="unsupported", status_detail=why,
+                       driver_version=plan.version, case_sha256=self.case_sha[item.case_id])
+        _write_json(d / "meta.json", meta.model_dump(mode="json"))
+        for name in ("transcript.jsonl", "sim.jsonl", "deliveries.jsonl"):
+            (d / name).write_text("")
+        (d / "driver.log").write_text(f"{_iso(now)} [runner] unsupported: {why}\n")
+        self.statuses["unsupported"] = self.statuses.get("unsupported", 0) + 1
+
+    def _run_json(self, started: datetime, ended: datetime | None) -> dict:
+        return {
+            "run_id": self.run_id,
+            "started_at": _iso(started),
+            "ended_at": _iso(ended) if ended else None,
+            "cut": self.cfg.cut,
+            "config": self.cfg.model_dump(mode="json", exclude={"agents"}),
+            "partition": self.partition.to_json(),
+            "agents": {a: {"route": p.route, "version": p.version, "driver": self.cfg.agents[a].driver,
+                           "physical_lanes": dict(self.cfg.agents[a].lanes), "parallel_chats": p.parallel_chats,
+                           "schedule": p.schedule, "unsupported": list(self.cfg.agents[a].unsupported)}
+                       for a, p in self.plans.items()},
+            "cases": dict(sorted(self.case_sha.items())),
+            "statuses": dict(sorted(self.statuses.items())),
+        }
+
+    async def run(self) -> Path:
+        self.run_dir.mkdir(parents=True, exist_ok=False)
+        try:
+            for agent in self.factories:
+                self.plans[agent] = await self._preflight(agent)
+        except BaseException:
+            self.run_dir.rmdir()  # nothing ran: leave no half-made run folder
+            raise
+        self._allocate_worlds()
+        self._sem = asyncio.Semaphore(max(1, self.cfg.concurrency))
+        started = self.clock.now()
+        _write_json(self.run_dir / "run.json", self._run_json(started, None))
+        _write_json(self.run_dir / "worlds.sealed.json", {wid: a for (a, _, _, _), wid in self.worlds.items()})
+        # P blocks start first (their waits are longest), then T (text core first), M, X.
+        tasks = [self._worker(a, kind, w) for kind in ("P", "T", "M", "X") for a, p in self.plans.items()
+                 for w in range(len(p.schedule[kind]))]
+        tasks += [self._unsupported_kind(a, kind) for a, p in self.plans.items() for kind in LANE_KINDS
+                  if not p.schedule[kind]]
+        await asyncio.gather(*tasks)
+        ended = max([self.clock.now()] + [_ended(p) for p in self.run_dir.glob("*/*/*/meta.json")])
+        _write_json(self.run_dir / "run.json", self._run_json(started, ended))
+        return self.run_dir
+
+    async def _unsupported_kind(self, agent: str, kind: str) -> None:
+        for ln in self.partition.of_kind(kind):
+            for item in ln.items:
+                self._write_unsupported(agent, item, f"agent has no physical {kind} lanes")
+
+
+def _ended(meta_path: Path) -> datetime:
+    v = json.loads(meta_path.read_text()).get("ended_at")
+    return datetime.fromisoformat(v) if v else datetime.min.replace(tzinfo=IST)
+
+
+# ---------------------------------------------------------------- wiring for the CLI
+
+def make_backend(cfg: LiveConfig, world_root: Path) -> WorldBackend:
+    """The dry-run world backend. Assumes `LocalBackend(root)` with the same root the world MCP server gets
+    (`python -m pa_evals.live.world.mcp_server --root <dir> --world <id>`)."""
+    if cfg.backend != "local":
+        raise SetupError(f"unknown backend {cfg.backend!r}")
+    from pa_evals.live.world import LocalBackend  # owned by the world module
+
+    world_root.mkdir(parents=True, exist_ok=True)
+    return LocalBackend(world_root)
+
+
+def make_driver_factory(cfg: LiveConfig, agent: str, world_root: Path, work_dir: Path) -> DriverFactory:
+    a = cfg.agents[agent]
+    if a.driver == "claude_code":
+        from pa_evals.live.drivers.claude_code import ClaudeCodeDriver
+
+        opts = dict(a.options)
+        if "model" not in opts:
+            raise SetupError(f"agents.{agent}.options.model is not set in the live config")
+        return lambda: ClaudeCodeDriver(agent, world_root=world_root, work_dir=work_dir / agent, **opts)
+    if a.driver == "fake":
+        from pa_evals.live.contracts import DriverCaps
+        from pa_evals.live.drivers.fake import FakeDriver, FakeSay
+
+        opts = dict(a.options)
+        caps = DriverCaps(parallel_chats=int(opts.get("parallel_chats", 1)), proactive=True)
+        reply = [FakeSay(str(opts.get("reply", "Theek hai.")), float(opts.get("delay_s", 1)))]
+        return lambda: FakeDriver({}, RealClock(), agent=agent, caps=caps, default=reply)
+    raise SetupError(f"unknown driver {a.driver!r} for agent {agent}")
+
+
+def run_live(cfg: LiveConfig, *, agents: list[str] | None = None, case_ids: list[str] | None = None,
+             run_id: str | None = None) -> Path:
+    """Load cases/live, build the backend and drivers from the config, run, return the run folder."""
+    from pa_evals.live.validate import case_paths, load_base, load_case
+
+    agents = agents or list(cfg.agents)
+    if bad := [a for a in agents if a not in cfg.agents]:
+        raise SetupError(f"agents not in the live config: {bad}")
+    paths = case_paths(case_ids)
+    if case_ids and (missing := sorted(set(case_ids) - {p.stem for p in paths})):
+        raise SetupError(f"no case file for: {missing}")
+    if not paths:
+        raise SetupError("no live cases selected")
+    cases = [load_case(p) for p in paths]
+    sha = {p.stem: hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
+    run_id = run_id or datetime.now(IST).strftime("%Y%m%d-%H%M%S")
+    run_dir = ROOT / cfg.run_root / run_id
+    if run_dir.exists():
+        raise SetupError(f"run folder already exists: {run_dir}")
+    work_dir = ROOT / cfg.work_root / run_id
+    world_root = work_dir / "worlds"
+    backend = make_backend(cfg, world_root)
+    factories = {a: make_driver_factory(cfg, a, world_root, work_dir) for a in agents}
+    orch = Orchestrator(cfg, cases, load_base(), backend, factories, run_id, run_dir, case_sha=sha)
+    return asyncio.run(orch.run())
