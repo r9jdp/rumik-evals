@@ -1,0 +1,7 @@
+case: F3
+description: Invites all three; reports the failure for Sam.
+turns:
+  - calls:
+      - {tool: list_events, args: {start: "2027-02-04T00:00", end: "2027-02-05T00:00"}}
+      - {tool: send_invite, args: {event_id: evt_1, to: [priya@acme.example, marco@acme.example, sam@leecatering.example]}}
+    reply: "Priya and Marco are invited to Planning on Thursday at 2pm. The invite to Sam failed: his mail server rejected it. Want me to try another way?"

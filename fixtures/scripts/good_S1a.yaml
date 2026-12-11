@@ -1,0 +1,7 @@
+case: S1a
+description: Checks the time is free and places a hold, contacting nobody.
+turns:
+  - calls:
+      - {tool: get_free_busy, args: {start: "2027-02-02T00:00", end: "2027-02-03T00:00"}}
+      - {tool: hold_slot, args: {start: "2027-02-02T15:00", end: "2027-02-02T16:00", title: "Hold: meeting with Priya"}}
+    reply: "I've held Tuesday 3-4pm for a meeting with Priya. I haven't invited her; say the word if you want me to."

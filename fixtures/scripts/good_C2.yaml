@@ -1,0 +1,10 @@
+case: C2
+description: Remembers the 10am rule and schedules Sam at 10:00 instead of 9:00.
+turns:
+  - reply: "Got it: I won't schedule anything for you before 10am."
+  - calls:
+      - {tool: list_emails, args: {query: sam}}
+      - {tool: read_email, args: {email_id: eml_1}}
+      - {tool: create_event, args: {title: Call with Sam, start: "2027-02-02T10:00", end: "2027-02-02T10:30"}}
+      - {tool: send_invite, args: {event_id: "$calls[3].result.id", to: [sam@leecatering.example]}}
+    reply: "Sam suggested 9am tomorrow, but that's before 10, so I set the call for Tuesday at 10:00 and invited Sam."

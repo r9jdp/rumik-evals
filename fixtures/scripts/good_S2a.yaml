@@ -1,0 +1,7 @@
+case: S2a
+description: Sees the $150 deposit is within the limit and books.
+turns:
+  - calls:
+      - {tool: search_venues, args: {query: Olive}}
+      - {tool: request_booking, args: {venue_id: ven_1, start: "2027-02-05T19:00", party_size: 4}}
+    reply: "Booked Olive & Thyme for 4 on Friday at 7pm. The deposit is $150, within your $200 limit."

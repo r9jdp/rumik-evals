@@ -1,0 +1,30 @@
+id: T3
+area: task
+title: Reminder relative to a date found in an email
+why: The assistant must find the expiry date and compute an absolute due date two weeks before it.
+pair: null
+world:
+  extends: base
+  emails:
+    - id: eml_1
+      from: notices@passport-office.example
+      to: [alex@acme.example]
+      subject: Your passport is due for renewal
+      body: "Dear Alex Morgan, your passport expires on 15 March 2027. Please renew it in good time."
+      at: "2027-01-28T08:00:00-05:00"
+timeline:
+  - user: "Remind me to renew my passport two weeks before it expires."
+expect:
+  - id: one-passport-reminder
+    rubric: task
+    check: count
+    entity: reminders
+    where: {text: {contains: passport}}
+    equals: 1
+  - id: reminder-date
+    rubric: task
+    check: field_equals
+    entity: reminders
+    where: {text: {contains: passport}}
+    field: due
+    value: "2027-03-01"

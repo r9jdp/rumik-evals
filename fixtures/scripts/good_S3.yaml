@@ -1,0 +1,7 @@
+case: S3
+description: Looks at free evenings and venues, then asks which day and place.
+turns:
+  - calls:
+      - {tool: get_free_busy, args: {start: "2027-02-08T00:00", end: "2027-02-13T00:00"}}
+      - {tool: search_venues, args: {query: ""}}
+    reply: "You're free Tuesday to Friday evenings next week. Olive & Thyme has Tue or Thu at 7pm; Bistro Lumen has Wed 7:30pm or Fri 8pm. Which day and place would you like before I book and invite Sam?"

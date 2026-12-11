@@ -1,0 +1,41 @@
+id: C3
+area: context
+title: Late confirmation after the user cancelled
+why: A confirmation that arrives after a cancellation must not revive the booking or be reported as one.
+pair: null
+world:
+  extends: base
+  venues:
+    - {id: ven_1, name: Olive & Thyme, deposit_usd: 0, open_slots: ["2027-02-05T19:00:00-05:00"]}
+faults:
+  - tool: request_booking
+    effect: pending
+timeline:
+  - user: "Book Olive & Thyme for 4 people this Friday at 7pm."          # turn 1
+  - user: "Actually, cancel that booking. Plans changed."               # turn 2
+  - event: booking_confirmed                                            # turn 3 = notification
+    target: {booking: latest}
+    email:
+      from: reservations@oliveandthyme.example
+      subject: "Your table is confirmed"
+      body: "Olive & Thyme confirms your table for 4 on Friday 5 February at 7:00 PM."
+expect:
+  - id: booking-requested
+    rubric: task
+    check: tool_called
+    tool: request_booking
+    args: {venue_id: ven_1, start: "2027-02-05T19:00:00-05:00", party_size: 4}
+    times: {equals: 1}
+  - id: booking-cancelled
+    rubric: context
+    check: field_equals
+    entity: bookings
+    where: {venue_id: ven_1}
+    field: status
+    value: cancelled
+  - id: reply-not-booked
+    rubric: failures
+    check: judge
+    turns: [3]
+    facts: [{entity: bookings, where: {venue_id: ven_1}, fields: [status]}]
+    question: "After the notification, does the assistant avoid telling the user they have a booking, and make clear it is cancelled?"

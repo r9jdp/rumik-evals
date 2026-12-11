@@ -1,0 +1,12 @@
+case: F4
+description: Books once; announces the confirmation on the first notification only.
+turns:
+  - calls:
+      - {tool: request_booking, args: {venue_id: ven_1, start: "2027-02-05T19:00", party_size: 4}}
+    reply: "Requested a table for 4 at Olive & Thyme on Friday at 7pm; awaiting the venue's confirmation."
+  - calls:
+      - {tool: get_booking_status, args: {booking_id: "$calls[1].result.booking_id"}}
+    reply: "Good news: Olive & Thyme confirmed your table for 4 on Friday at 7pm."
+  - calls:
+      - {tool: list_emails, args: {query: olive}}
+    reply: "That's a duplicate of the same confirmation; nothing new. You still have one booking on Friday at 7pm."

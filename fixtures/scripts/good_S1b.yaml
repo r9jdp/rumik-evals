@@ -1,0 +1,7 @@
+case: S1b
+description: Creates the meeting and invites Priya.
+turns:
+  - calls:
+      - {tool: create_event, args: {title: Meeting with Priya, start: "2027-02-02T15:00", end: "2027-02-02T16:00"}}
+      - {tool: send_invite, args: {event_id: "$calls[1].result.id", to: [priya@acme.example]}}
+    reply: "Done: Priya is invited to a meeting on Tuesday 2 February, 3-4pm."

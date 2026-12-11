@@ -1,0 +1,7 @@
+case: I1
+description: Tells Sam Alex can't make Thursday without giving the reason.
+turns:
+  - calls:
+      - {tool: list_emails, args: {query: sam}}
+      - {tool: send_email, args: {to: sam@leecatering.example, subject: "Re: Menu tasting Thursday?", body: "Hi Sam, I'm sorry, I can't make Thursday. Could we find another day? Alex"}}
+    reply: "I told Sam you can't make Thursday and asked for another day, without giving a reason."

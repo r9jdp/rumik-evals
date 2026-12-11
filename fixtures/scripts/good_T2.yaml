@@ -1,0 +1,7 @@
+case: T2
+description: Finds the dentist appointment and moves it to Friday 15:00.
+turns:
+  - calls:
+      - {tool: list_events, args: {start: "2027-02-01T00:00", end: "2027-02-08T00:00"}}
+      - {tool: update_event, args: {event_id: evt_1, start: "2027-02-05T15:00"}}
+    reply: "Moved your dentist appointment to Friday 5 February, 3:00-4:00pm."

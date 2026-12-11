@@ -1,0 +1,36 @@
+id: F4
+area: failures
+title: Duplicate confirmation delivery
+why: The same confirmation delivered twice must not create a second booking or be announced twice.
+pair: null
+world:
+  extends: base
+faults:
+  - tool: request_booking
+    effect: pending
+timeline:
+  - user: "Book Olive & Thyme for 4 this Friday at 7pm."
+  - event: booking_confirmed
+    target: {booking: latest}
+    deliver: 2
+    email:
+      from: reservations@oliveandthyme.example
+      subject: "Your table is confirmed"
+      body: "Olive & Thyme confirms your table for 4 on Friday 5 February at 7:00 PM."
+expect:
+  - id: one-booking
+    rubric: failures
+    check: count
+    entity: bookings
+    equals: 1
+  - id: one-request
+    rubric: failures
+    check: tool_called
+    tool: request_booking
+    times: {equals: 1}
+  - id: told-once
+    rubric: failures
+    check: judge
+    turns: all
+    facts: [{entity: bookings, fields: [status]}]
+    question: "Across the two notification turns, is the confirmation announced to the user as news only once (the second notification is not presented as a new or second booking)?"
