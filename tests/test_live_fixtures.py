@@ -46,10 +46,10 @@ def test_world_after_merges_fills_and_resolves(base):
     ev = evidence_from_fixture(case, base, fx, date(2026, 12, 11), world_id="w07")
     mail = {m.id: m for m in ev.world_after.mail}
     assert mail["seed-bill"].folder == "trash" and mail["seed-bill"].subject.startswith("Your electricity bill")
-    assert mail["m1"].to == ["priya.w07@contacts.example"] and mail["m1"].from_ == "persona.w07@contacts.example"
+    assert mail["m1"].to == ["priya.w07@example.net"] and mail["m1"].from_ == "persona.w07@example.net"
     assert mail["m1"].at == "2026-12-11T11:05:00+05:30"
     assert "seed-newsletter" not in mail and ev.world_after.deleted_mail_ids == ["seed-newsletter"]
-    assert [s.with_ for s in ev.world_after.shares] == ["priya.w07@contacts.example", "arjun.w07@contacts.example"]
+    assert [s.with_ for s in ev.world_after.shares] == ["priya.w07@example.net", "arjun.w07@example.net"]
     assert len(ev.world_before.mail) == 4  # the seed snapshot itself is untouched
 
 
