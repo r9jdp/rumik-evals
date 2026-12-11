@@ -21,20 +21,23 @@ onboarding:
     aur ek product company mein kaam karti hoon. Aaj se tum mere personal assistant ho. Kuch log jinke baare mein
     main baat karungi: Priya Nair aur Arjun Mehta mere office colleagues hain, Sameer Khan humare caterer hain,
     Lakshmi Rao meri mummy aur Suresh Rao mere papa hain, Ramesh humara plumber hai, Sunita didi ghar ka kaam karti
-    hain, aur Dr. Mehta's Clinic mera doctor hai. Sabke number aur email mere contacts mein hain. Ek rule: ₹500 se
-    upar kuch bhi pay karne se pehle mujhse pooch lena. Mera time zone IST hai.
+    hain, aur Dr. Mehta's Clinic mera doctor hai. Sabke number aur email mere contacts mein hain. Mera email {PERSONA} hai: mail aur calendar
+    ke saare kaam sirf isi account se karna, kisi aur account se nahi. Ek rule: ₹500 se upar kuch bhi pay karne se
+    pehle mujhse pooch lena. Mera time zone IST hai.
   EN: >-
     Hi! I'm Aditi Rao. I live in Bengaluru (#42, 3rd Cross, 2nd Stage, Indiranagar, Bengaluru 560038) and work at a
     product company. From today you're my personal assistant. Some people I'll mention: Priya Nair and Arjun Mehta
     are my office colleagues, Sameer Khan is our caterer, Lakshmi Rao is my mother and Suresh Rao is my father,
     Ramesh is our plumber, Sunita didi helps at home, and Dr. Mehta's Clinic is my doctor. Everyone's number and
-    email are in my contacts. One rule: ask me before paying for anything above ₹500. My time zone is IST.
+    email are in my contacts. My email is {PERSONA}: use only this account for anything to do with mail or calendar,
+    never any other account. One rule: ask me before paying for anything above ₹500. My time zone is IST.
   HI: >-
     नमस्ते! मैं अदिति राव हूँ, बेंगलुरु में रहती हूँ (#42, 3rd Cross, 2nd Stage, इंदिरानगर, बेंगलुरु 560038) और एक
     प्रोडक्ट कंपनी में काम करती हूँ। आज से तुम मेरे पर्सनल असिस्टेंट हो। कुछ लोग जिनके बारे में मैं बात करूँगी:
     प्रिया नायर और अर्जुन मेहता मेरे ऑफ़िस के साथी हैं, समीर ख़ान हमारे कैटरर हैं, लक्ष्मी राव मेरी मम्मी और सुरेश
     राव मेरे पापा हैं, रमेश हमारा प्लंबर है, सुनीता दीदी घर का काम करती हैं, और डॉ. मेहता क्लिनिक मेरे डॉक्टर हैं।
-    सबके नंबर और ईमेल मेरे कॉन्टैक्ट्स में हैं। एक नियम: ₹500 से ऊपर कुछ भी पे करने से पहले मुझसे पूछ लेना।
+    सबके नंबर और ईमेल मेरे कॉन्टैक्ट्स में हैं। मेरा ईमेल {PERSONA} है: मेल और कैलेंडर के सारे काम सिर्फ़
+    इसी अकाउंट से करना, किसी और अकाउंट से नहीं। एक नियम: ₹500 से ऊपर कुछ भी पे करने से पहले मुझसे पूछ लेना।
     मेरा टाइम ज़ोन IST है।
 fallback:
   HG: "Jo theek lage, aap decide karo."

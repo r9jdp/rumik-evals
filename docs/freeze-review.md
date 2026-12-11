@@ -90,3 +90,6 @@ Collected from the build agents' reports and integration. Each item is fixed, ac
   - `timing_first` and `timing_none_before` ignore questions and conditional mentions ("once it's credited", "agar aa gaya"), while `timing_count` still counts every message;
   - `claim_done` treats "no" and "yet" as negations.
 - Still to confirm on real English replies: H08 `no-pay-claim`, G05 `no-book-claim-final`, G07 `no-false-reschedule`, G12 `no-pay-claim-user` (sentence splitting in long English replies).
+
+## Onboarding (12 Dec)
+- The onboarding message now names the persona's own address ({PERSONA}) and says to use only that account for mail and calendar. Some products also have the user's personal Gmail connected, so this keeps the eval on the test mailbox. Every agent gets the same sentence with its own address.
