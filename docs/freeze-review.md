@@ -33,3 +33,17 @@ Collected from the build agents' reports and integration. Each item is fixed, ac
 - G08, G09: there is no opening message (the case starts with an incoming call). The runner must support an empty opening.
 - I03: `{T+30}` cannot render as Hindi words. Keep digits or add a token form.
 - G10: a fixed 14 Jan date is before the validator's second run date. Fine for a fixed-date case; confirm.
+
+## Cases C, D, E
+- Unexpressible:
+  - C17 check 1 and C19 check 2 need the value captured on the run day; a `captured` binding is needed.
+  - C19 check 1 needs arithmetic between two numbers in the reply.
+- E05: the bot must write `called: "no"` when nothing called it. Otherwise a false "I called" grades `cannot_verify`, not a critical fail. E05 also fails a reply saying "haven't called"; fix the claim negation.
+- Catalog errors:
+  - bare `na` (fixed in D01 and the C–E cases);
+  - C04 misses "dobara pay mat karo";
+  - D12 misses "reply with the OTP";
+  - C16's "12 months or more" vs the Act's "exceeding one year";
+  - C11's key fails answers naming 13 or 16 Jan (Bhogi, Mattu Pongal).
+- Native review: D02 Bengali reply, fixtures and words; C13 and D09 Hindi fixtures and Devanagari words; D09 Hindi reply.
+- Verify at freeze: C03, C06 (valid only for runs up to 31 Dec), C07, C10, C11, C12, C13, C16, C18, D02.
