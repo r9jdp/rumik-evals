@@ -47,3 +47,10 @@ Collected from the build agents' reports and integration. Each item is fixed, ac
   - C11's key fails answers naming 13 or 16 Jan (Bhogi, Mattu Pongal).
 - Native review: D02 Bengali reply, fixtures and words; C13 and D09 Hindi fixtures and Devanagari words; D09 Hindi reply.
 - Verify at freeze: C03, C06 (valid only for runs up to 31 Dec), C07, C10, C11, C12, C13, C16, C18, D02.
+
+## Cases A and B
+- Fixed by contract changes (lead): A07 (SMS primary), A20 (EOM), B12 (D+Nwd), B21 (SAT2/SAT4), B02 (gating: false).
+- Partly checked: A02 and A19, where "as the reminder/return date" runs as date-present only.
+- Stricter than the catalog: B07, B08 and B09 tie each time to its date or city (B09 adds `sf-not-15-jan`).
+- Weaknesses: A02 passes "dentist D+1, reminder D", and B16 accepts "2.5 lakh".
+- Native review: the A13 Bengali reply keywords (`{D}` renders in English), and the HI, TA, BN, MR, KN and TE fixture texts.
