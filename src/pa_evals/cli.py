@@ -235,12 +235,13 @@ def _live_cfg(config: Optional[Path], cut: Optional[str] = None):
     return cfg
 
 
-def _live_run(cfg, agents: Optional[list[str]], cases: Optional[list[str]], run_id: Optional[str]) -> None:
+def _live_run(cfg, agents: Optional[list[str]], cases: Optional[list[str]], run_id: Optional[str],
+              resume: bool = False) -> None:
     from pa_evals.live.drivers import SetupError
     from pa_evals.live.runner.orchestrator import run_live
 
     try:
-        run_dir = run_live(cfg, agents=agents, case_ids=cases, run_id=run_id)
+        run_dir = run_live(cfg, agents=agents, case_ids=cases, run_id=run_id, resume=resume)
     except (SetupError, ImportError) as e:
         typer.echo(f"error: {e}", err=True)
         raise typer.Exit(2)
@@ -282,9 +283,10 @@ def live_run(
     cut: Optional[str] = typer.Option(None, "--cut", help="core | full (default: the config's)"),
     run_id: Optional[str] = typer.Option(None, "--run-id"),
     config: Optional[Path] = typer.Option(None, "--config", help="default: config/live.yaml"),
+    resume: bool = typer.Option(False, "--resume", help="continue an existing run id; finished cases are skipped"),
 ) -> None:
     """Run live cases against agents into runs/live/<run_id>/."""
-    _live_run(_live_cfg(config, cut), _ids(agents), _ids(cases), run_id)
+    _live_run(_live_cfg(config, cut), _ids(agents), _ids(cases), run_id, resume)
 
 
 @live.command("dry-run")

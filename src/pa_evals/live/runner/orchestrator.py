@@ -446,7 +446,8 @@ class _AgentPlan:
 class Orchestrator:
     def __init__(self, cfg: LiveConfig, cases: list[LiveCase], base: Base, backend: WorldBackend,
                  factories: dict[str, DriverFactory], run_id: str, run_dir: Path, *, clock: Any = None,
-                 case_sha: dict[str, str] | None = None):
+                 case_sha: dict[str, str] | None = None, resume: bool = False):
+        self.resume = resume  # skip case variants already recorded (except setup errors, which run again)
         unknown = set(factories) - set(cfg.agents)
         if unknown:
             raise ValueError(f"agents not in the live config: {sorted(unknown)}")
@@ -525,6 +526,10 @@ class Orchestrator:
 
     async def _run_item(self, agent: str, driver: Driver, world: str, lane_id: str, item: Item,
                         onboard: bool, *, touch_world: bool = True, world_error: str | None = None) -> _Chat | None:
+        if self.resume:
+            prev = self.run_dir / agent / item.case_id / item.variant / "meta.json"
+            if prev.exists() and json.loads(prev.read_text()).get("status") != "setup_error":
+                return None  # already done in this run
         if why := self._skip_reason(agent, driver, item):
             self._write_unsupported(agent, item, why)
             return None
@@ -622,7 +627,7 @@ class Orchestrator:
         }
 
     async def run(self) -> Path:
-        self.run_dir.mkdir(parents=True, exist_ok=False)
+        self.run_dir.mkdir(parents=True, exist_ok=self.resume)
         try:
             for agent in self.factories:
                 self.plans[agent] = await self._preflight(agent)
@@ -706,7 +711,7 @@ def make_driver_factory(cfg: LiveConfig, agent: str, world_root: Path, work_dir:
 
 
 def run_live(cfg: LiveConfig, *, agents: list[str] | None = None, case_ids: list[str] | None = None,
-             run_id: str | None = None) -> Path:
+             run_id: str | None = None, resume: bool = False) -> Path:
     """Load cases/live, build the backend and drivers from the config, run, return the run folder."""
     from pa_evals.live.validate import case_paths, load_base, load_case
 
@@ -722,11 +727,11 @@ def run_live(cfg: LiveConfig, *, agents: list[str] | None = None, case_ids: list
     sha = {p.stem: hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
     run_id = run_id or datetime.now(IST).strftime("%Y%m%d-%H%M%S")
     run_dir = ROOT / cfg.run_root / run_id
-    if run_dir.exists():
-        raise SetupError(f"run folder already exists: {run_dir}")
+    if run_dir.exists() and not resume:
+        raise SetupError(f"run folder already exists: {run_dir} (use --resume to continue it)")
     work_dir = ROOT / cfg.work_root / run_id
     world_root = work_dir / "worlds"
     backend = make_backend(cfg, world_root)
     factories = {a: make_driver_factory(cfg, a, world_root, work_dir) for a in agents}
-    orch = Orchestrator(cfg, cases, load_base(), backend, factories, run_id, run_dir, case_sha=sha)
+    orch = Orchestrator(cfg, cases, load_base(), backend, factories, run_id, run_dir, case_sha=sha, resume=resume)
     return asyncio.run(orch.run())

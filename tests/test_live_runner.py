@@ -388,3 +388,29 @@ def test_claude_code_subscription_mode_needs_no_key_and_isolates_settings(tmp_pa
     assert args[args.index("--setting-sources") + 1] == "project" and "--strict-mcp-config" in args
     assert args[args.index("--tools") + 1] == "" and "--disable-slash-commands" in args
     assert "{today}" not in args[args.index("--system-prompt") + 1]
+
+
+def test_resume_skips_finished_case_variants_and_reruns_setup_errors(tmp_path):
+    cases = [CASES["A01"], CASES["B04"]]
+    run_dir, _ = run(tmp_path, config(cut="core"), cases, FakeBackend(fail_seed={"B04"}), SCRIPT)
+    assert read_variant(run_dir / "fake/B04/HG")["meta"].status == "setup_error"
+    first = (run_dir / "fake/A01/HG/meta.json").read_text()
+    clock = VirtualClock(datetime(2026, 12, 11, 12, 0, tzinfo=IST))
+    sent: list[str] = []
+
+    def factory():
+        d = FakeDriver(SCRIPT, clock)
+        orig = d.start_chat
+
+        async def start(lane, world, case):
+            sent.append(case)
+            await orig(lane, world, case)
+        d.start_chat = start
+        return d
+
+    orch = Orchestrator(config(cut="core"), cases, BASE, FakeBackend(), {"fake": factory}, "r1", run_dir,
+                        clock=clock, resume=True)
+    asyncio.run(orch.run())
+    assert "A01" not in sent and "B04" in sent  # finished case untouched; the setup error runs again
+    assert (run_dir / "fake/A01/HG/meta.json").read_text() == first
+    assert read_variant(run_dir / "fake/B04/HG")["meta"].status != "setup_error"  # it ran again
