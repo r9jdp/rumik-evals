@@ -175,7 +175,7 @@ def test_orchestrator_end_to_end_writes_a_complete_valid_run(tmp_path):
             assert r["meta"].status == "unsupported" and r["world_before"] is None and r["lines"] == []
             continue
         assert r["meta"].status == "ok", (key, r["meta"].status_detail)
-        assert r["world_before"] and r["world_after"] and r["bindings"]["PRIYA"].endswith("@contacts.example")
+        assert r["world_before"] and r["world_after"] and r["bindings"]["PRIYA"].endswith("@example.net")
         assert r["lines"][0].kind == "onboarding" and r["lines"][0].turn == 0
         assert r["meta"].world_id in sealed and r["meta"].world_id in r["bindings"]["PRIYA"]
 

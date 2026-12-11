@@ -30,3 +30,9 @@ agents:
       claude_bin: claude
       parallel_chats: 4                # P-lane cases run concurrently, each in its own world
       process_timeout_s: 900
+
+# Grader (pa_evals.live.judge / grade). Two judges from different model families, blind and quote-grounded.
+# The second judge needs OPENAI_API_KEY; until it is set, add it here and judge disagreement cannot be measured.
+grading:
+  judges:
+    - {provider: anthropic, name: claude-opus-5-5, api_key_env: ANTHROPIC_API_KEY}

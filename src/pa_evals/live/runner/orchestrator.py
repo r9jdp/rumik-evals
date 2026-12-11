@@ -76,6 +76,7 @@ class LiveConfig(BaseModel):
     fallback_max_per_turn: int = 2
     backend: Literal["local"] = "local"
     agents: dict[str, AgentConfig] = {}
+    grading: dict[str, Any] = {}  # read by pa_evals.live.judge.live_config (judges, blind terms)
 
     def timeout_for(self, kind: str) -> float:
         return float(self.turn_timeout_s.get(kind, self.turn_timeout_s.get("default", 300)))

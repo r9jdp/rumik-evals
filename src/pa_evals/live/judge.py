@@ -74,6 +74,14 @@ class LiveConfig(BaseModel):
         return [j for j in self.judges if j.configured]
 
 
+def _grading(raw: Any) -> dict:
+    """config/live.yaml is shared with the runner: grader settings live under `grading:`."""
+    raw = raw or {}
+    if "grading" in raw:
+        return raw["grading"] or {}
+    return {k: v for k, v in raw.items() if k in LiveConfig.model_fields}
+
+
 def live_config(cfg: Any = None) -> LiveConfig:
     """LiveConfig from a LiveConfig, a dict, a YAML path, or the suite Config / None.
 
@@ -84,9 +92,9 @@ def live_config(cfg: Any = None) -> LiveConfig:
     if isinstance(cfg, dict):
         return LiveConfig.model_validate(cfg)
     if isinstance(cfg, (str, Path)):
-        return LiveConfig.model_validate(load_yaml(Path(cfg)) or {})
+        return LiveConfig.model_validate(_grading(load_yaml(Path(cfg))))
     path = Path(os.environ.get("PA_EVALS_LIVE_CONFIG", LIVE_CONFIG_FILE))
-    live = LiveConfig.model_validate(load_yaml(path) or {}) if path.exists() else LiveConfig()
+    live = LiveConfig.model_validate(_grading(load_yaml(path))) if path.exists() else LiveConfig()
     suite_judge = getattr(cfg, "judge", None)
     if not live.judges and isinstance(suite_judge, ModelConfig) and suite_judge.configured:
         live = live.model_copy(update={"judges": [suite_judge]})
@@ -492,8 +500,10 @@ def quote_found(quote: str, inp: dict) -> bool:
 def litellm_call(model: ModelConfig, system: str, prompt: str) -> str:
     import litellm
 
-    kw: dict[str, Any] = {"model": model.litellm_model, "temperature": 0, "timeout": 120,
+    kw: dict[str, Any] = {"model": model.litellm_model, "timeout": 120,
                           "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}]}
+    if model.temperature is not None:  # current Claude models reject sampling params; send only when configured
+        kw["temperature"] = model.temperature
     if model.base_url:
         kw["api_base"] = model.base_url
     if model.api_key_env:
