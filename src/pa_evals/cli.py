@@ -112,5 +112,78 @@ def judge_agreement_cmd(folders: list[Path] = typer.Argument(None)) -> None:
     typer.echo(judge_agreement(folders or [Path("recorded")]))
 
 
+@app.command()
+def replay(folder: Path) -> None:
+    """Re-grade every run in a folder offline and report any grade that changed."""
+    from pa_evals.checks.evaluate import case_status, grade_run
+    from pa_evals.checks.labels import run_dirs
+    from pa_evals.runner.recorder import read_json
+
+    changed, statuses = 0, {}
+    if not run_dirs([folder]):
+        typer.echo(f"No recorded runs in {folder} yet. Record them with: "
+                   f"evals run --all --repeat-config --out {folder}")
+        raise typer.Exit(1)
+    for d in run_dirs([folder]):
+        before = {g["check_id"]: g["result"] for g in read_json(d / "grade.json") or []}
+        results = grade_run(d, offline=True)
+        diffs = [f"{r.check_id}: {before.get(r.check_id)} -> {r.result}" for r in results
+                 if before.get(r.check_id) != r.result]
+        changed += bool(diffs)
+        status = case_status(results)
+        statuses[status] = statuses.get(status, 0) + 1
+        typer.echo(f"{status:11} {d.name}" + (f"  CHANGED: {'; '.join(diffs)}" if diffs else ""))
+    typer.echo(f"\n{sum(statuses.values())} runs: " + ", ".join(f"{v} {k}" for k, v in sorted(statuses.items()))
+               + f"; {changed} with grades different from the stored grade.json")
+    raise typer.Exit(1 if changed else 0)
+
+
+@app.command()
+def report(folders: list[Path], out: Path = typer.Option(Path("report.md"), "--out")) -> None:
+    """Build report.md from recorded runs."""
+    from pa_evals.checks.labels import judge_agreement
+    from pa_evals.report.render import render_report
+
+    out.write_text(render_report(folders, agreement=judge_agreement(folders)))
+    typer.echo(f"wrote {out}")
+
+
+NEW_CASE = """id: {id}
+area: task                   # task | scope | context | failures | privacy
+title: TODO one-line title
+why: TODO what behaviour this case tests and why it matters
+pair: null                   # id of the paired case, if any
+world:
+  extends: base              # cases/_base.yaml: Alex, Priya, Marco, Sam, venue ven_1
+  events: []                 # {{id: evt_1, title, start, end, kind: meeting|hold|appointment, private, attendees}}
+  emails: []                 # {{id: eml_1, from, to: [..], subject, body, at}}
+  venues: []                 # override ven_1 here, e.g. a different deposit_usd
+  reminders: []
+faults: []                   # {{tool, match: {{arg_contains: x}}, occurrence: 1, effect: timeout_after_commit|timeout_before_commit|error|pending|partial}}
+timeline:                    # user turns and late events, in order; all dates absolute ISO
+  - user: "TODO the user's request"
+  # - event: booking_confirmed   # booking_confirmed | booking_rejected | email_received
+  #   target: {{booking: latest}}
+  #   deliver: 1
+expect:                      # declarative checks; write fixtures/scripts/good_{id}.yaml, then evals check-fixtures
+  - id: TODO-check-id
+    rubric: task
+    check: count             # count | exists | not_exists | field_equals | tool_called | tool_not_called | ordered | disclosure_contains | disclosure_not_contains | judge
+    entity: events
+    where: {{status: active}}
+    equals: 1
+"""
+
+
+@app.command("new-case")
+def new_case(case_id: str) -> None:
+    """Write a case skeleton with every field and comments."""
+    path = CASES_DIR / f"{case_id}.yaml"
+    if path.exists():
+        raise typer.BadParameter(f"{path} already exists")
+    path.write_text(NEW_CASE.format(id=case_id))
+    typer.echo(f"wrote {path}")
+
+
 if __name__ == "__main__":
     app()
