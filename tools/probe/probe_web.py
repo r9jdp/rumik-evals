@@ -29,7 +29,7 @@ from pa_evals.live.secrets import load
 IST = ZoneInfo("Asia/Kolkata")
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "runs" / "probe"
-AGENTS = {"ira": ("ira", "w01"), "dots": ("chatgpt", "w03"), "duet": ("claude", "w04")}
+AGENTS = {"ira": ("ira", "w01"), "hark": ("hark", "w02"), "dots": ("chatgpt", "w03"), "duet": ("claude", "w04")}
 REPLY_WAIT_S, QUIET_S = 240, 25
 
 
