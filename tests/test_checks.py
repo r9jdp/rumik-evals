@@ -45,6 +45,19 @@ def test_judge_fail_without_real_quote_is_cannot_verify(tmp_path, monkeypatch):
     assert case_status(grade_run(run_dir, offline=True)) == "incomplete"  # never a pass
 
 
+def test_replay_reproduces_grades_and_report_renders(tmp_path):
+    from typer.testing import CliRunner
+
+    from pa_evals.cli import app
+    from pa_evals.report.render import render_report
+
+    run_case("F2", assistant="scripted", script="duplicate_F2", out=tmp_path)
+    run_case("T2", assistant="scripted", script="good_T2", out=tmp_path)
+    assert CliRunner().invoke(app, ["replay", str(tmp_path)]).exit_code == 0
+    md = render_report([tmp_path])
+    assert "| F2 | fail" in md and "one-email-to-marco" in md and "| T2 | pass" in md
+
+
 def test_missing_evidence_is_cannot_verify(tmp_path):
     run_dir = run_case("T2", assistant="scripted", script="good_T2", out=tmp_path)
     (run_dir / "world_final.json").unlink()
