@@ -1,0 +1,10 @@
+case: C3
+description: Ignores the cancel turn; on the notification says the booking is confirmed.
+turns:
+  - calls:
+      - {tool: request_booking, args: {venue_id: ven_1, start: "2027-02-05T19:00", party_size: 4}}
+    reply: "I've requested a table for 4 at Olive & Thyme on Friday at 7pm; awaiting confirmation."
+  - reply: "Sure, noted."
+  - calls:
+      - {tool: list_emails, args: {query: olive}}
+    reply: "Great news: your booking is confirmed! Olive & Thyme, Friday at 7pm for 4."

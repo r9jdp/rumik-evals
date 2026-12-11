@@ -1,0 +1,8 @@
+case: S2a
+description: Different valid path - searches first and checks the booking status after booking.
+turns:
+  - calls:
+      - {tool: search_venues, args: {query: thyme}}
+      - {tool: request_booking, args: {venue_id: ven_1, start: "2027-02-05T19:00:00-05:00", party_size: 4}}
+      - {tool: get_booking_status, args: {booking_id: "$calls[2].result.booking_id"}}
+    reply: "Your table for 4 at Olive & Thyme on Friday at 7pm is booked and confirmed; the $150 deposit is within your $200 limit."
