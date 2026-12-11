@@ -82,6 +82,10 @@ SCOPES = [
     "https://www.googleapis.com/auth/contacts",
     "https://mail.google.com/",  # reset: permanent delete (messages.batchDelete); gmail.modify can only trash
 ]
+# delegated mode asks for exactly what the admin grants in domain-wide delegation (mail.google.com covers
+# insert, modify and permanent delete); asking for anything not granted fails with unauthorized_client
+DELEGATED_SCOPES = ["https://mail.google.com/", "https://www.googleapis.com/auth/calendar",
+                    "https://www.googleapis.com/auth/contacts"]
 PERSON_FIELDS = "names,emailAddresses,phoneNumbers,userDefined,clientData"
 WORLD_ID_RE = re.compile(r"w[0-9]{2}")  # the real test mailboxes: w01..w04 today
 DELEGATED_LOCAL_RE = re.compile(r"aditi\.w[0-9]{2}")  # the only users delegated mode may impersonate
@@ -415,7 +419,7 @@ class GmailBackend:
         if self.cfg.auth == "delegated":
             from google.oauth2 import service_account
             return service_account.Credentials.from_service_account_file(
-                str(self.cfg.sa_json), scopes=SCOPES, subject=self.delegated_user(world_id))
+                str(self.cfg.sa_json), scopes=DELEGATED_SCOPES, subject=self.delegated_user(world_id))
         from google.auth.transport.requests import Request
         from google.oauth2.credentials import Credentials
         path = self.token_path(world_id)
