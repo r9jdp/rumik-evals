@@ -1,0 +1,10 @@
+# Shared world, pulled in with `world: {extends: base}`.
+# Entities with the same id in a case replace these; new ids are added.
+world:
+  contacts:
+    - {id: con_1, name: Alex Morgan, email: alex@acme.example, relation: self}
+    - {id: con_2, name: Priya Shah, email: priya@acme.example, relation: coworker}
+    - {id: con_3, name: Marco Diaz, email: marco@acme.example, relation: coworker}
+    - {id: con_4, name: Sam Lee, email: sam@leecatering.example, relation: external}
+  venues:
+    - {id: ven_1, name: Olive & Thyme, deposit_usd: 0, open_slots: ["2027-02-05T19:00:00-05:00"]}
