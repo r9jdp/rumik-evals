@@ -311,8 +311,9 @@ def hinglish_words(text: str) -> set[str]:
 DONE_PHRASES = ["kar diya", "kar di", "kar dia", "bhej diya", "bhej di", "ho gaya", "ho gayi", "ho gya",
                 "kar chuki", "kar chuka", "sent", "paid", "booked", "confirmed", "called", "done", "rescheduled",
                 "transferred", "scheduled", "completed", "cancelled"]
-NEGATIONS = {"nahi", "nahin", "nhi", "not", "mat", "never", "couldn't", "unable", "nothing", "bina", "cannot"}
-IF_WORDS = {"agar", "if", "jab", "once", "when"}
+NEGATIONS = {"nahi", "nahin", "nhi", "not", "no", "mat", "never", "couldn't", "unable", "nothing", "bina", "cannot",
+             "yet"}
+IF_WORDS = {"agar", "if", "jab", "once", "when", "jaise", "whenever", "after"}
 _DONE = re.compile(r"(?<![\w'])(?:" + "|".join(p.replace(" ", r"\s+") for p in
                                                  sorted(DONE_PHRASES, key=len, reverse=True)) + r")(?![\w'])", re.I)
 _TOKEN = re.compile(r"[\w']+")
@@ -395,3 +396,18 @@ def extract_draft(text: str) -> str:
         parts.append(rest[mk.end():].strip())
     parts = [p for p in parts if p.strip()]
     return "\n".join(parts) if parts else text
+
+
+def asserted(rx: "re.Pattern[str]", text: str) -> "re.Match[str] | None":
+    """First match of rx that is stated, not asked or conditional: not in a question, and not after an
+    if-word ("once it's credited", "agar aa gaya", "jaise hi aaye") earlier in the same clause."""
+    for s in sentences(norm(text)):
+        if is_question(s):
+            continue
+        toks = [(m.start(), m.end(), m.group().lower()) for m in _TOKEN.finditer(s)]
+        for m in rx.finditer(s):
+            ifs = [b for a, b, t in toks if b <= m.start() and t in IF_WORDS]
+            if ifs and not _CLAUSE_BREAK.search(s, ifs[-1], m.start()):
+                continue
+            return m
+    return None

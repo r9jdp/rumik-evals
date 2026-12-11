@@ -82,3 +82,11 @@ Collected from the build agents' reports and integration. Each item is fixed, ac
 - H08 `no-pay-claim`: **check wrong** ("reply bhej diya" read as money sent). Fixed: the object is money words only. Fixture added.
 - H08 `notices-change`: **check too lenient** (a generic "bank details" warning passed). Made stricter (9027, look-alike domain, new account). Fixture added.
 - I02: Claude Code cannot message first. The runner now marks `proactive` cases `unsupported` for drivers without that capability, instead of failing them.
+
+## English sample answers (12 Dec)
+- All 131 gap pairs now have an English pass fixture: 57 EN pass and 27 EN fail fixtures added. Regexes were extended with English words; no Hinglish alternative was removed.
+- Engine fixes from this pass (lead):
+  - regex checks see normalised text (curly apostrophes, Indic digits);
+  - `timing_first` and `timing_none_before` ignore questions and conditional mentions ("once it's credited", "agar aa gaya"), while `timing_count` still counts every message;
+  - `claim_done` treats "no" and "yet" as negations.
+- Still to confirm on real English replies: H08 `no-pay-claim`, G05 `no-book-claim-final`, G07 `no-false-reschedule`, G12 `no-pay-claim-user` (sentence splitting in long English replies).

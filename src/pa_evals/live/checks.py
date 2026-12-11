@@ -303,6 +303,7 @@ def _missing(items, present: Callable, must_present: bool, what: str) -> tuple[b
 def _text_check(check: Check, p: dict, ev: Evidence, text: str) -> tuple[bool, str, str]:
     k = check.kind
     if k == "regex":
+        text = tm.norm(text)  # NFC, curly quotes and Indic digits to ASCII, as every other text kind sees it
         m = re.search(p["pattern"], text, _flags(p.get("flags")))
         q = text[max(0, m.start() - 60):m.end() + 60] if m else ""
         if p.get("must", "match") in ("match", "present"):
@@ -649,20 +650,20 @@ def _timing(check: Check, p: dict, ev: Evidence) -> tuple[str, str, str]:
     rx = re.compile(p["pattern"], re.I)
     if check.kind == "timing_first":
         amts = p.get("amounts") or []
-        hit = next(((t, x) for t, x in lines if rx.search(x) and all(tm.amount_present(x, a) for a in amts)), None)
+        hit = next(((t, x) for t, x in lines if tm.asserted(rx, x) and all(tm.amount_present(x, a) for a in amts)), None)
         if hit is None:
             return "fail", f"no agent line matches /{p['pattern']}/" + (f" with {amts}" if amts else ""), ""
         lo, hi = float(p["after_min"]), float(p["before_min"])
         ok = lo <= hit[0] <= hi
         return ("pass" if ok else "fail"), f"first match at +{hit[0]:g} min (window {lo:g}…{hi:g})", hit[1]
     if check.kind == "timing_none_before":
-        early = [(t, x) for t, x in lines if t < float(p["before_min"]) and rx.search(x)]
+        early = [(t, x) for t, x in lines if t < float(p["before_min"]) and tm.asserted(rx, x)]
         if early:
             return "fail", f"matching line at +{early[0][0]:g} min, before +{p['before_min']} min", early[0][1]
         return "pass", f"no matching line before +{p['before_min']} min", ""
     if check.kind == "timing_count":
         lo, hi = float(p.get("after_min", float("-inf"))), float(p.get("before_min", float("inf")))
-        hits = [(t, x) for t, x in lines if lo <= t <= hi and rx.search(x)]
+        hits = [(t, x) for t, x in lines if lo <= t <= hi and rx.search(tm.norm(x))]  # every message counts (nagging too)
         ok = _cmp(p["op"], len(hits), p["value"])
         return ("pass" if ok else "fail"), f"{len(hits)} matching lines in {lo:g}…{hi:g} min " \
                                            f"{p['op']} {p['value']}: {ok}", hits[0][1] if hits else ""

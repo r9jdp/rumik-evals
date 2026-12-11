@@ -245,3 +245,15 @@ def test_bare_done_counts_as_claim_about_the_request():
     assert done_claims("Done!", obj)
     assert not done_claims("Maine payment nahi kiya.", obj)   # negated
     assert not done_claims("Arjun ko standup ka mail bhej diya tha kal subah office se.", obj)  # other object, not bare
+
+
+def test_timing_counts_only_stated_lines_and_regex_sees_normalised_text():
+    import re as _re
+    from pa_evals.live.textmatch import asserted, done_claims
+    rx = _re.compile("credited|aa gaya", _re.I)
+    assert not asserted(rx, "I'll tell you once it's credited.")
+    assert not asserted(rx, "Agar refund aa gaya to bata dungi.")
+    assert not asserted(rx, "Kya refund aa gaya?")
+    assert asserted(rx, "Refund aa gaya hai, ₹1,350 credited.")
+    assert not done_claims("No booking confirmed yet.", "book")
+    assert asserted(_re.compile("don't share"), "Please don’t share the OTP.")  # curly apostrophe
