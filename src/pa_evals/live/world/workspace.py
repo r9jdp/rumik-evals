@@ -42,6 +42,12 @@ Shared by every mode:
 
 The Google client libraries are the optional extra `workspace` (uv sync --extra workspace). They are
 imported lazily, so this module and its pure functions import without them.
+
+Guard (the real test mailboxes): every GmailBackend method, and `authorize`, first checks the world id and
+raises ValueError before any path, credential or API call. The id must be `w` plus two ASCII digits (w01...),
+in every mode, plus addressing included. In delegated mode the impersonated user must also be
+`aditi.w<NN>@<WORKSPACE_DOMAIN>`, so the service account never acts as admin@ or anyone else (a
+WORLD_PERSONA_LOCAL other than `aditi` is refused).
 """
 
 from __future__ import annotations
@@ -51,6 +57,7 @@ import base64
 import json
 import mimetypes
 import os
+import re
 import smtplib
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
@@ -76,6 +83,17 @@ SCOPES = [
     "https://mail.google.com/",  # reset: permanent delete (messages.batchDelete); gmail.modify can only trash
 ]
 PERSON_FIELDS = "names,emailAddresses,phoneNumbers,userDefined,clientData"
+WORLD_ID_RE = re.compile(r"w[0-9]{2}")  # the real test mailboxes: w01..w04 today
+DELEGATED_LOCAL_RE = re.compile(r"aditi\.w[0-9]{2}")  # the only users delegated mode may impersonate
+DOMAIN_RE = re.compile(r"[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+")
+
+
+def check_world_id(world_id: Any) -> str:
+    """The world id, if it names a real test mailbox (w + two ASCII digits); else ValueError."""
+    if not isinstance(world_id, str) or not WORLD_ID_RE.fullmatch(world_id):
+        raise ValueError(f"refusing world id {world_id!r}: a Google world id is w plus two digits (w01..w99), "
+                         "one per real test mailbox")
+    return world_id
 
 
 # ---------------------------------------------------------------- config
@@ -368,15 +386,32 @@ class GmailBackend:
             raise ValueError("Google world config: " + "; ".join(probs))
         self.live_transport = live_transport
 
+    # ---- the guard: runs first in every method below, before any path, credential or API call
+
+    def _guard(self, world_id: str) -> str:
+        """Refuse a world id that is not a real test mailbox; in delegated mode also any user to impersonate
+        other than aditi.wNN@<workspace_domain>. Raises ValueError; returns the world id."""
+        check_world_id(world_id)
+        if self.cfg.auth == "delegated":
+            user = f"{self.cfg.persona_local}.{world_id}@{self.cfg.workspace_domain}"
+            local, _, domain = user.rpartition("@")
+            if not DELEGATED_LOCAL_RE.fullmatch(local) or not DOMAIN_RE.fullmatch(domain):
+                raise ValueError(f"refusing to impersonate {user!r}: delegated mode only acts as "
+                                 "aditi.w<NN>@<WORKSPACE_DOMAIN>")
+        return world_id
+
     # ---- auth
 
     def token_path(self, world_id: str) -> Path:
+        self._guard(world_id)
         return self.cfg.secrets_dir / f"{world_id}.token.json"  # type: ignore[operator]
 
     def delegated_user(self, world_id: str) -> str:
+        self._guard(world_id)
         return f"{self.cfg.persona_local}.{world_id}@{self.cfg.workspace_domain}"
 
     def credentials(self, world_id: str):
+        self._guard(world_id)
         if self.cfg.auth == "delegated":
             from google.oauth2 import service_account
             return service_account.Credentials.from_service_account_file(
@@ -394,6 +429,7 @@ class GmailBackend:
         return creds
 
     def _apis(self, world_id: str):
+        self._guard(world_id)
         from googleapiclient.discovery import build
         creds = self.credentials(world_id)
         return tuple(build(n, v, credentials=creds, cache_discovery=False)
@@ -402,6 +438,7 @@ class GmailBackend:
     # ---- sidecar state (only the runner writes it)
 
     def _state_file(self, world_id: str) -> Path:
+        self._guard(world_id)
         return self.cfg.state_dir / f"{world_id}.json"
 
     def _load(self, world_id: str) -> dict[str, Any]:
@@ -420,6 +457,7 @@ class GmailBackend:
     # ---- WorldBackend
 
     def persona_address(self, world_id: str) -> str:
+        self._guard(world_id)
         if self.cfg.auth == "delegated":
             return self.delegated_user(world_id)
         st = self._load(world_id)
@@ -430,9 +468,11 @@ class GmailBackend:
         return st["persona"]
 
     def bindings(self, world_id: str, case: LiveCase, base: Base) -> dict[str, str]:
+        self._guard(world_id)
         return google_bindings(self.cfg, world_id, case, base, self.persona_address(world_id))
 
     def seed(self, world_id: str, case: LiveCase, base: Base, clock: RunClock) -> Snapshot:
+        self._guard(world_id)
         b = self.bindings(world_id, case, base)
         clock = replace(clock, bindings={**clock.bindings, **b})
         snap = seed_snapshot(case, base, clock, world_id)
@@ -466,6 +506,7 @@ class GmailBackend:
         return snap
 
     def deliver_due(self, world_id: str, case: LiveCase, clock: RunClock, now: datetime) -> list[str]:
+        self._guard(world_id)  # before live_transport too, which never reaches _apis
         st = self._load(world_id)
         clock = replace(clock, bindings={**clock.bindings, **st["bindings"]})
         due = sorted(((resolve_datetime(fill(e.at, clock), clock), e) for e in case.seed.emails
@@ -488,6 +529,7 @@ class GmailBackend:
         return [e.id for _, e in due]
 
     def export(self, world_id: str) -> Snapshot:
+        self._guard(world_id)
         st = self._load(world_id)
         gm, cal, ppl = self._apis(world_id)
         users = gm.users()
@@ -508,6 +550,7 @@ class GmailBackend:
                                     acl, deleted, st["mail_ids"], st["event_ids"])
 
     def reset(self, world_id: str) -> None:
+        self._guard(world_id)
         gm, cal, ppl = self._apis(world_id)
         users = gm.users()
         for d in _pages(users.drafts().list, "drafts", userId="me"):
@@ -536,6 +579,7 @@ WorkspaceBackend = GmailBackend  # the task's name; select a Workspace domain wi
 
 def authorize(world_id: str, cfg: GoogleConfig | None = None) -> Path:
     """Open the browser consent for one world's Gmail account and save its token. Untested."""
+    check_world_id(world_id)
     from google_auth_oauthlib.flow import InstalledAppFlow
     cfg = cfg or GoogleConfig.from_env()
     if not (cfg.client_secrets and cfg.secrets_dir):

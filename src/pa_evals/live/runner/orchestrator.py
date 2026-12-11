@@ -20,6 +20,21 @@ Status: `setup_error` for any failure in bindings, seed, start_chat, delivery, e
 `agent_error` only when the driver raises AgentError; `timeout` when no agent message arrives within
 `turn_timeout_s` after a user line (for `max_wait_min` cases: no agent line at all after the opening);
 `unsupported` for cases an agent has no lanes for (or the config marks unsupported); else `ok`.
+
+Serial agents (`agents.<name>.serial: true`, with `world: <id>`): real product accounts that hold one chat
+(a Slack DM, one iMessage thread, one logged-in browser profile) and one real mailbox. Such an agent gets ONE
+driver (the preflight instance) and ONE queue: every item in frozen order, T lanes first, then M, then X, then
+P, each kind's logical lanes in partition order (so F08 stays last among the M items). Every item uses the
+pinned `world`, which is also written to worlds.sealed.json; the shuffled ids of the other agents skip it.
+- Text cases leave the world alone: a lane-T case whose seed has no emails, events, files, bots or contacts
+  gets bindings and a RunClock but no `seed`, `deliver_due` or `export` (world_before / world_after are
+  absent). The base world (base seed, no case) is seeded once at the start of the queue; if that fails, those
+  text cases are `setup_error`. Lane-T cases that do carry seed data (E05's callee bot, H06's contacts) and all
+  other lanes still seed and export, so a text case may see what an earlier case left in the mailbox.
+- Onboarding: when the driver cannot open a new chat per case (`caps.new_chat_per_case` false), the onboarding
+  message is sent once, before the first item that reaches the chat, as turn 0 of that item's transcript.
+  Otherwise the config's `onboarding` policy applies (`per_lane`: the first item of each logical lane).
+Non-serial agents are unchanged: one driver per lane worker, a shuffled world per chat slot.
 """
 
 from __future__ import annotations
@@ -28,6 +43,7 @@ import asyncio
 import contextvars
 import fnmatch
 import hashlib
+import itertools
 import json
 import random
 import traceback
@@ -37,14 +53,14 @@ from pathlib import Path
 from typing import Any, Callable, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, model_validator
 
 from pa_evals.config import CONFIG_DIR, ROOT
 from pa_evals.live.contracts import Driver, WorldBackend
 from pa_evals.live.drivers import AgentError, SetupError
 from pa_evals.live.runner.lanes import LANE_KINDS, Item, Partition, build_partition, fold
 from pa_evals.live.runner.simulator import Decision, Simulator, onboarding_text
-from pa_evals.live.schema import Base, LiveCase, RunMeta, Snapshot, TranscriptLine
+from pa_evals.live.schema import Base, LiveCase, RunMeta, Seed, Snapshot, TranscriptLine
 from pa_evals.live.tokens import IST, RunClock, fill, resolve_datetime
 from pa_evals.runner.recorder import dumps
 
@@ -60,6 +76,16 @@ class AgentConfig(BaseModel):
     unsupported: list[str] = []  # case id patterns (fnmatch) the probe marked unsupported
     quiet_s: float | None = None  # overrides the run's quiet_s for this agent
     options: dict[str, Any] = {}  # driver constructor options (model, claude_bin, parallel_chats, ...)
+    serial: bool = False  # one driver, one queue (T, M, X, P), one pinned world: a product account with one chat
+    world: str | None = None  # serial only: the pinned world id, i.e. the account's one real mailbox (w01...)
+
+    @model_validator(mode="after")
+    def _serial_world(self):
+        if self.serial and not self.world:
+            raise ValueError("serial: true needs world, the agent's pinned world id (e.g. w01)")
+        if self.world and not self.serial:
+            raise ValueError("world pins a serial agent's world: set serial: true, or remove world")
+        return self
 
 
 class LiveConfig(BaseModel):
@@ -147,12 +173,24 @@ class _Line:
     sim_rule: str | None = None
 
 
+WORLD_SEED = ("emails", "events", "files", "bots", "contacts")  # seed parts that live in (or beside) the world
+
+
+def touches_world(case: LiveCase) -> bool:
+    """False for a text-lane case whose seed puts nothing in the world: a serial agent neither seeds nor exports
+    it (it runs on the base world seeded at the start of the agent's queue)."""
+    return case.lane != "T" or any(getattr(case.seed, k) for k in WORLD_SEED)
+
+
 class _Chat:
     def __init__(self, orch: "Orchestrator", agent: str, item: Item, driver: Driver, world_id: str,
-                 lane_id: str, onboard: bool):
+                 lane_id: str, onboard: bool, *, touch_world: bool = True, world_error: str | None = None):
         self.o, self.agent, self.item, self.driver = orch, agent, item, driver
         self.case: LiveCase = orch.cases[item.case_id]
         self.world_id, self.lane_id, self.onboard = world_id, lane_id, onboard
+        self.touch_world = touch_world  # False: no seed, deliver_due or export (a serial agent's text case)
+        self.world_error = world_error  # the base world seed failed (only read when touch_world is False)
+        self.onboarded = False  # the onboarding message was actually sent in this chat
         self.dir = orch.run_dir / agent / item.case_id / item.variant
         self.quiet_s = orch.cfg.quiet_for(agent)
         self.timeout_s = orch.cfg.timeout_for(self.case.lane)
@@ -175,6 +213,8 @@ class _Chat:
     # ---- the loop pieces
 
     async def _deliver(self) -> None:
+        if not self.touch_world:
+            return
         try:
             ids = await asyncio.to_thread(self.o.backend.deliver_due, self.world_id, self.case, self.clock,
                                           self.now())
@@ -263,6 +303,7 @@ class _Chat:
         deadline = clock.send_time + timedelta(minutes=case.max_wait_min)
         if self.onboard:
             await self._user("onboarding", 0, fill(onboarding_text(self.o.base, self.item.variant), clock))
+            self.onboarded = True
             if not await self._agent_turn() and not wait:
                 raise _Timeout(f"no reply to the onboarding message within {self.timeout_s}s")
         await self._user("opening", 1, fill(self.sim.opening(), clock))
@@ -296,9 +337,15 @@ class _Chat:
                 self.bindings = dict(self.o.backend.bindings(self.world_id, self.case, self.o.base))
                 self.clock = RunClock(run_date=t0.astimezone(IST).date(), send_time=t0, bindings=self.bindings)
                 self.sim = Simulator(self.case, self.o.base, self.item.variant, self.o.cfg.fallback_max_per_turn)
-                seeded = await asyncio.to_thread(self.o.backend.seed, self.world_id, self.case, self.o.base,
-                                                 self.clock)
-                before = seeded.model_copy(deep=True)  # a backend may keep mutating the object it returned
+                if self.touch_world:
+                    seeded = await asyncio.to_thread(self.o.backend.seed, self.world_id, self.case, self.o.base,
+                                                     self.clock)
+                    before = seeded.model_copy(deep=True)  # a backend may keep mutating the object it returned
+                elif self.world_error:
+                    raise RuntimeError(f"base world seed failed: {self.world_error}")
+                else:
+                    self.note("text case on a serial agent: the world is not seeded or exported "
+                              "(the base world was seeded at the start of the queue)")
                 await self.driver.start_chat(self.lane_id, self.world_id, self.case.id)
                 started = True
             except AgentError:
@@ -380,6 +427,9 @@ def _write_jsonl(path: Path, rows: list[dict]) -> None:
 DriverFactory = Callable[[], Driver]  # a fresh driver instance (one chat at a time) for one agent
 
 
+SERIAL_ORDER = ("T", "M", "X", "P")  # a serial agent's queue: text first, the long waits last
+
+
 @dataclass
 class _AgentPlan:
     name: str
@@ -388,6 +438,9 @@ class _AgentPlan:
     parallel_chats: int
     schedule: dict[str, list[list[str]]]  # kind -> per physical worker, logical lane ids in order
     slots: dict[tuple[str, int], int] = field(default_factory=dict)  # (kind, worker) -> concurrent chats
+    serial: bool = False
+    world: str | None = None  # serial: the pinned world id
+    driver: Driver | None = None  # serial: the one driver (the preflight instance) every item runs on
 
 
 class Orchestrator:
@@ -397,6 +450,12 @@ class Orchestrator:
         unknown = set(factories) - set(cfg.agents)
         if unknown:
             raise ValueError(f"agents not in the live config: {sorted(unknown)}")
+        pinned: dict[str, list[str]] = {}
+        for a in factories:
+            if cfg.agents[a].serial:
+                pinned.setdefault(str(cfg.agents[a].world), []).append(a)
+        if shared := {w: sorted(a) for w, a in pinned.items() if len(a) > 1}:
+            raise ValueError(f"serial agents share a pinned world (one mailbox per agent): {shared}")
         self.cfg, self.base, self.backend, self.factories = cfg, base, backend, factories
         self.cases = {c.id: c for c in cases}
         self.run_id, self.run_dir = run_id, Path(run_dir)
@@ -421,7 +480,13 @@ class Orchestrator:
         pf = getattr(d, "preflight", None)
         if callable(pf):
             await asyncio.to_thread(pf)  # SetupError aborts the run before anything is written
-        sched = fold(self.partition, self.cfg.agents[agent].lanes)
+        ac = self.cfg.agents[agent]
+        if ac.serial:  # one queue: every kind the agent supports, all its logical lanes, one chat at a time
+            sched = fold(self.partition, {k: min(1, int(ac.lanes.get(k, 0))) for k in LANE_KINDS})
+            plan = _AgentPlan(agent, d.route, d.version or "", 1, sched, serial=True, world=ac.world, driver=d)
+            plan.slots = {(kind, w): 1 for kind, workers in sched.items() for w in range(len(workers))}
+            return plan
+        sched = fold(self.partition, ac.lanes)
         plan = _AgentPlan(agent, d.route, d.version or "", max(1, d.caps.parallel_chats), sched)
         for kind, workers in sched.items():
             for w, lane_ids in enumerate(workers):
@@ -430,12 +495,15 @@ class Orchestrator:
         return plan
 
     def _allocate_worlds(self) -> None:
-        keys = [(a, kind, w, s) for a, p in self.plans.items() for kind in LANE_KINDS
+        keys = [(a, kind, w, s) for a, p in self.plans.items() if not p.serial for kind in LANE_KINDS
                 for w in range(len(p.schedule[kind])) for s in range(p.slots[(kind, w)])]
-        width = max(2, len(str(len(keys))))
-        ids = [f"w{i + 1:0{width}d}" for i in range(len(keys))]
+        pinned = {p.world for p in self.plans.values() if p.serial}
+        width = max(2, len(str(len(keys) + len(pinned))))
+        pool = (f"w{i:0{width}d}" for i in itertools.count(1))
+        ids = list(itertools.islice((w for w in pool if w not in pinned), len(keys)))  # never a pinned id
         random.Random(self.run_id).shuffle(ids)  # opaque: a world number says nothing about the agent
         self.worlds = dict(zip(keys, ids))
+        self.worlds.update({(a, "serial", 0, 0): str(p.world) for a, p in self.plans.items() if p.serial})
 
     def _unsupported(self, agent: str, item: Item) -> str | None:
         a = self.cfg.agents[agent]
@@ -447,18 +515,25 @@ class Orchestrator:
 
     # ---- execution
 
-    async def _run_item(self, agent: str, driver: Driver, world: str, lane_id: str, item: Item,
-                        onboard: bool) -> None:
+    def _skip_reason(self, agent: str, driver: Driver, item: Item) -> str | None:
         if why := self._unsupported(agent, item):
-            self._write_unsupported(agent, item, why)
-            return
+            return why
         case = self.cases.get(item.case_id)
         if case is not None and "proactive" in case.tags and not driver.caps.proactive:
-            self._write_unsupported(agent, item, "the agent cannot message the user unprompted (driver caps)")
-            return
+            return "the agent cannot message the user unprompted (driver caps)"
+        return None
+
+    async def _run_item(self, agent: str, driver: Driver, world: str, lane_id: str, item: Item,
+                        onboard: bool, *, touch_world: bool = True, world_error: str | None = None) -> _Chat | None:
+        if why := self._skip_reason(agent, driver, item):
+            self._write_unsupported(agent, item, why)
+            return None
+        chat = _Chat(self, agent, item, driver, world, lane_id, onboard, touch_world=touch_world,
+                     world_error=world_error)
         async with self._sem:
-            status = await _Chat(self, agent, item, driver, world, lane_id, onboard).run()
+            status = await chat.run()
         self.statuses[status] = self.statuses.get(status, 0) + 1
+        return chat
 
     async def _slot(self, agent: str, kind: str, w: int, s: int, queue: list[tuple[str, Item, bool]]) -> None:
         driver = self.factories[agent]()
@@ -480,6 +555,40 @@ class Orchestrator:
                 seen.add(s)
                 k += 1
         await asyncio.gather(*(self._slot(agent, kind, w, s, q) for s, q in enumerate(queues)))
+
+    async def _seed_base(self, world: str) -> str | None:
+        """Reset the pinned world to the base world (base seed, no case) with its own RunClock. Returns the
+        error text if that failed (the world-free text cases then report setup_error), else None."""
+        first = self.cases[min(self.cases)]
+        empty = first.model_copy(update={"id": "_base", "title": "base world", "seed": Seed(), "replies": [],
+                                         "turns": [], "checks": [], "fixtures": []})
+        try:
+            t0 = self.clock.now()
+            b = dict(self.backend.bindings(world, empty, self.base))
+            clock = RunClock(run_date=t0.astimezone(IST).date(), send_time=t0, bindings=b)
+            await asyncio.to_thread(self.backend.seed, world, empty, self.base, clock)
+        except Exception as e:
+            return repr(e)
+        return None
+
+    async def _serial(self, agent: str) -> None:
+        """A serial agent: one driver, one chat at a time, every item on the pinned world, in SERIAL_ORDER."""
+        plan = self.plans[agent]
+        driver, world = plan.driver, str(plan.world)
+        queue = [(ln.id, it) for kind in SERIAL_ORDER for ln in self.partition.of_kind(kind) for it in ln.items]
+        free = {it: not touches_world(self.cases[it.case_id]) for _, it in queue}
+        world_error = None
+        if any(free[it] and not self._skip_reason(agent, driver, it) for _, it in queue):
+            world_error = await self._seed_base(world)
+        once = not driver.caps.new_chat_per_case  # one continuous chat: onboard once, before the first item
+        per_case = self.cfg.onboarding == "per_case"
+        onboarded, lanes_seen = False, set()
+        for lane_id, item in queue:
+            onboard = not onboarded if once else (per_case or lane_id not in lanes_seen)
+            lanes_seen.add(lane_id)
+            chat = await self._run_item(agent, driver, world, lane_id, item, onboard, touch_world=not free[item],
+                                        world_error=world_error)
+            onboarded = onboarded or bool(chat and chat.onboarded)
 
     def _write_unsupported(self, agent: str, item: Item, why: str) -> None:
         d = self.run_dir / agent / item.case_id / item.variant
@@ -505,7 +614,8 @@ class Orchestrator:
             "partition": self.partition.to_json(),
             "agents": {a: {"route": p.route, "version": p.version, "driver": self.cfg.agents[a].driver,
                            "physical_lanes": dict(self.cfg.agents[a].lanes), "parallel_chats": p.parallel_chats,
-                           "schedule": p.schedule, "unsupported": list(self.cfg.agents[a].unsupported)}
+                           "schedule": p.schedule, "unsupported": list(self.cfg.agents[a].unsupported),
+                           **({"serial": True, "order": list(SERIAL_ORDER)} if p.serial else {})}
                        for a, p in self.plans.items()},
             "cases": dict(sorted(self.case_sha.items())),
             "statuses": dict(sorted(self.statuses.items())),
@@ -526,9 +636,10 @@ class Orchestrator:
         _write_json(self.run_dir / "worlds.sealed.json", {wid: a for (a, _, _, _), wid in self.worlds.items()})
         # P blocks start first (their waits are longest), then T (text core first), M, X.
         tasks = [self._worker(a, kind, w) for kind in ("P", "T", "M", "X") for a, p in self.plans.items()
-                 for w in range(len(p.schedule[kind]))]
-        tasks += [self._unsupported_kind(a, kind) for a, p in self.plans.items() for kind in LANE_KINDS
-                  if not p.schedule[kind]]
+                 if not p.serial for w in range(len(p.schedule[kind]))]
+        tasks += [self._serial(a) for a, p in self.plans.items() if p.serial]  # writes its unsupported items too
+        tasks += [self._unsupported_kind(a, kind) for a, p in self.plans.items() if not p.serial
+                  for kind in LANE_KINDS if not p.schedule[kind]]
         await asyncio.gather(*tasks)
         ended = max([self.clock.now()] + [_ended(p) for p in self.run_dir.glob("*/*/*/meta.json")])
         _write_json(self.run_dir / "run.json", self._run_json(started, ended))

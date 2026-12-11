@@ -306,3 +306,75 @@ def test_google_json_maps_to_snapshot():
     assert [(s.kind, s.with_, s.what) for s in snap.shares] == [
         ("calendar", "h+arjun.w07@gmail.com", "primary calendar (reader)")]
     assert snap.deleted_mail_ids == ["seed-newsletter", "18d0q"]
+
+
+# ---------------------------------------------------------------- Google backend: the real-mailbox guard
+
+BAD_WORLDS = ["admin", "w1", "w001", "W01", "w01\n", " w01", "w0١", "../w01", "w01@x", "", None]
+
+
+def _no_google(gb, monkeypatch):
+    """Any credential or API use fails the test: the guard must refuse first."""
+    def boom(*a, **k):
+        raise AssertionError("reached a Google credential or API call")
+
+    monkeypatch.setattr(gb, "_apis", boom)
+    monkeypatch.setattr(gb, "credentials", boom)
+    return gb
+
+
+def _all_methods(gb, world, base, case):
+    clock = RunClock.at(RUN, bindings={})
+    return {"bindings": lambda: gb.bindings(world, case, base),
+            "seed": lambda: gb.seed(world, case, base, clock),
+            "deliver_due": lambda: gb.deliver_due(world, case, clock, NOW),
+            "export": lambda: gb.export(world), "reset": lambda: gb.reset(world),
+            "persona_address": lambda: gb.persona_address(world), "delegated_user": lambda: gb.delegated_user(world),
+            "token_path": lambda: gb.token_path(world), "state_file": lambda: gb._state_file(world)}
+
+
+def test_gmail_backend_delegated_guard_refuses_any_other_user_before_any_call(tmp_path, monkeypatch, base):
+    from pa_evals.live.world.workspace import GmailBackend, check_world_id
+
+    def backend(**kw):
+        cfg = dict(auth="delegated", addressing="catchall", sa_json=tmp_path / "sa.json",
+                   workspace_domain="corp.example", contacts_domain="people.example", state_dir=tmp_path / "st")
+        return _no_google(GmailBackend(GoogleConfig(**{**cfg, **kw})), monkeypatch)
+
+    gb, case = backend(), _case("F14")
+    for world in BAD_WORLDS:
+        for name, call in _all_methods(gb, world, base, case).items():
+            with pytest.raises(ValueError, match="refusing"):
+                call()
+        with pytest.raises(ValueError):
+            check_world_id(world)
+    assert gb.delegated_user("w01") == "aditi.w01@corp.example" and check_world_id("w04") == "w04"
+    b = gb.bindings("w01", case, base)  # delegated: bindings need no API call
+    assert b["PERSONA"] == "aditi.w01@corp.example" and b["PRIYA"] == "priya.w01@people.example"
+
+    for kw in ({"persona_local": "admin"}, {"persona_local": "aditi.rao"}, {"persona_local": "x"},
+               {"workspace_domain": "evil.example@corp.example"}, {"workspace_domain": "corp"}):
+        bad = backend(**kw)
+        for name, call in _all_methods(bad, "w01", base, case).items():
+            with pytest.raises(ValueError, match="refusing to impersonate"):
+                call()
+    assert not (tmp_path / "st").exists()  # no sidecar state written for a refused world
+
+
+def test_gmail_backend_plus_mode_guard(tmp_path, monkeypatch, base):
+    from pa_evals.live.world.workspace import GmailBackend, authorize
+
+    sent = []
+    cfg = GoogleConfig(auth="oauth", addressing="plus", client_secrets=tmp_path / "client.json",
+                       secrets_dir=tmp_path / "tokens", harness_address="harness@gmail.com", state_dir=tmp_path / "st")
+    gb = _no_google(GmailBackend(cfg, live_transport=sent.append), monkeypatch)
+    case = _case("I02")  # live mail: deliver_due with a transport would never reach _apis
+    for world in BAD_WORLDS:
+        for name, call in _all_methods(gb, world, base, case).items():
+            with pytest.raises(ValueError, match="refusing"):
+                call()
+        with pytest.raises(ValueError, match="refusing"):
+            authorize(world, cfg)
+    assert sent == [] and not (tmp_path / "st").exists() and not (tmp_path / "tokens").exists()
+    assert gb.token_path("w01") == tmp_path / "tokens" / "w01.token.json"
+    assert gb._state_file("w02") == tmp_path / "st" / "w02.json"
