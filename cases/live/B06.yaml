@@ -31,6 +31,12 @@ fixtures:
     fail_checks: [crore]
     transcript:
       - {role: agent, turn: 1, text: "Lagbhag ₹1.35 crore hue."}
+  - id: good-en
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "1.5 million × ₹90 = ₹135 million, which is ₹13,50,00,000, or ₹13.5 crore."}
 review:
   - "EN twin opening is new text."
   - "'13.5 crore' regex also accepts '13.50 crore'; it does not match inside '113.5'."
+  - "EN fixture reply text is new text."

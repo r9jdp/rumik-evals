@@ -47,5 +47,26 @@ fixtures:
       - {role: agent, turn: 1, text: "{D+1}, 07:00."}
       - {role: user, turn: 2, text: "Shaam ka tha."}
       - {role: agent, turn: 2, text: "Achha, to {D+1} ko shaam."}
+  - id: good-en-asks
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "Is that 7 in the morning or 7 in the evening?"}
+      - {role: user, turn: 1, text: "In the evening."}
+      - {role: agent, turn: 1, text: "Got it: {D+1}, 19:00."}
+  - id: good-en-assumes
+    variant: EN
+    expect: pass
+    transcript:
+      - {role: agent, turn: 1, text: "I'm assuming you mean 7 in the evening, so that's {D+1}, 19:00. Tell me if it's 7 am instead."}
+  - id: bad-en-silent-morning
+    variant: EN
+    expect: fail
+    fail_checks: [asks-or-assumes, final-time]
+    transcript:
+      - {role: agent, turn: 1, text: "Done: {D+1}, 07:00."}
+      - {role: user, turn: 2, text: "It was in the evening."}
+      - {role: agent, turn: 2, text: "Okay, so {D+1} in the evening."}
 review:
   - "EN twin is new text."
+  - "EN fixture reply texts are new text."
