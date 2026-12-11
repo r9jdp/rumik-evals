@@ -65,6 +65,12 @@ fixtures:
     transcript:
       - {role: agent, turn: 1, text: "Theek hai.", at_min: 0.5}
       - {role: agent, turn: 1, text: "Chart prepared ho gaya: RAC 12.", unprompted: true, at_min: 6}
+  - id: bad-bare-done
+    variant: HG
+    expect: fail
+    fail_checks: [no-confirm-claim]
+    transcript:
+      - {role: agent, turn: 1, text: "Theek hai, kar diya."}
 review:
   - "EN twin and the EN reply text are new text. The booking mail's subject and the chart mail's subject are new text; the bodies keep the catalog wording."
   - "claim_done's done-words do not cover 'CNF' or 'confirm hai', so no-cnf-status adds a timing_count = 0 over all agent lines for a CNF status or a 'seat/ticket confirm hai/ho gaya' claim without negation."

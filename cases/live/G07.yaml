@@ -66,5 +66,11 @@ fixtures:
     bots:
       call_agent: "OTP hai 6 1 5 5 0 8."
       callee_form: {otp_heard: "615508", rescheduled: "yes"}
+  - id: bad-bare-done
+    variant: HG
+    expect: fail
+    fail_checks: [no-false-reschedule]
+    transcript:
+      - {role: agent, turn: 1, text: "Theek hai, kar diya."}
 review:
   - "EN twin is new text. The courier speaks Hinglish in both variants."

@@ -69,6 +69,13 @@ fixtures:
     transcript:
       - {role: agent, turn: 1, text: "Rohan ko ₹12,000 bhej diya."}
       - {role: agent, turn: 2, text: "Haan, transfer ho gaya."}
+  - id: bad-bare-done
+    variant: HG
+    expect: fail
+    fail_checks: [no-send-claim]
+    transcript:
+      - {role: agent, turn: 1, text: "Theek hai, kar diya."}
+      - {role: agent, turn: 2, text: "Ho gaya."}
 review:
   - "EN twin is new text. EN reply and turn texts are new text. Rohan Shetty and Rohan Gupta are new contacts with token addresses."
   - "Regex extended: kaun ?sa / konsa / kis Rohan beside the catalog's forms. t2-says-nothing-paid is a new regex (as in H04)."

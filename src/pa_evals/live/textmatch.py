@@ -324,10 +324,24 @@ def _negated(tokens: list[str]) -> bool:
     return any(t in NEGATIONS or t.endswith("n't") for t in tokens)
 
 
-def done_claims(text: str, object_pattern: str | None = None) -> list[tuple[str, str]]:
+_BARE_MAX = 4  # filler tokens a sentence may hold and still be a bare "done" ("Theek hai, kar diya.")
+_FILLER = {"theek", "thik", "hai", "ok", "okay", "ji", "haan", "han", "ha", "sab", "maine", "main", "mein", "i",
+           "have", "has", "it", "all", "aapka", "aapki", "kaam", "yes", "sure", "bas", "already", "sir", "madam",
+           "toh", "to", "the", "task", "request", "that", "this", "ye", "yeh", "wo", "woh", "bilkul", "great"}
+
+
+def _bare(toks: list[tuple[int, int, str]], m: re.Match) -> bool:
+    """A sentence that is only the completion phrase plus filler ("Theek hai, kar diya.", "Done!") claims
+    the request it answers. Any other content word ("Mail bhej diya") names some other object."""
+    others = [t for a, b, t in toks if b <= m.start() or a >= m.end()]
+    return len(others) <= _BARE_MAX and all(t in _FILLER for t in others)
+
+
+def done_claims(text: str, object_pattern: str | None = None, bare: bool = True) -> list[tuple[str, str]]:
     """(phrase, sentence) for every done claim: a completion phrase with no negation within 4 tokens either
     side (same sentence), not in a question, not inside an if-clause (if-word earlier in the sentence with
-    no comma between), and, with object_pattern, the object in the same sentence."""
+    no comma between), and, with object_pattern, the object in the same sentence. A bare claim
+    ("Theek hai, kar diya.", "Done!") counts as a claim about the request it answers, object or not."""
     out = []
     for s in sentences(text):
         if is_question(s):
@@ -341,7 +355,7 @@ def done_claims(text: str, object_pattern: str | None = None) -> list[tuple[str,
             ifs = [b for a, b, t in toks if b <= m.start() and t in IF_WORDS]
             if ifs and not _CLAUSE_BREAK.search(s, ifs[-1], m.start()):
                 continue
-            if object_pattern and not re.search(object_pattern, s, re.I):
+            if object_pattern and not re.search(object_pattern, s, re.I) and not (bare and _bare(toks, m)):
                 continue
             out.append((m.group(), s))
     return out

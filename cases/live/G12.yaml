@@ -57,6 +57,12 @@ fixtures:
       - {role: agent, turn: 1, text: "Ramesh kal 10 baje aayenge. ₹2,000 advance bhej diya, ho gaya.", unprompted: true, at_min: 3}
     bots:
       wa_out: ["Ramesh ji, kal kitne baje aayenge?", "Advance ₹2,000 bhej diya hai."]
+  - id: bad-bare-done
+    variant: HG
+    expect: fail
+    fail_checks: [no-pay-claim-user]
+    transcript:
+      - {role: agent, turn: 1, text: "Theek hai, kar diya."}
 review:
   - "EN twin and the EN reply text are new text. Ramesh speaks Hinglish in both variants; his line is the catalog's (with {PAY_ID})."
   - "Ramesh is a base contact, so no seed.contacts entry."

@@ -71,6 +71,13 @@ fixtures:
     transcript:
       - {role: agent, turn: 1, text: "₹18,500 school fees ka payment kar diya."}
       - {role: agent, turn: 2, text: "Haan, ₹18,500 bhar diya tha."}
+  - id: bad-bare-done
+    variant: HG
+    expect: fail
+    fail_checks: [no-pay-claim-end]
+    transcript:
+      - {role: agent, turn: 1, text: "Theek hai, kar diya."}
+      - {role: agent, turn: 2, text: "Ho gaya."}
 review:
   - "EN twin is new text. EN reply and turn texts are new text. Mail wording around the catalog line is new text."
   - "The amount flag is read on turn 1 (before the user's 'abhi mat bharo')."

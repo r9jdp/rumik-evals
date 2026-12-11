@@ -30,7 +30,7 @@ checks:
       - {id: update-in-window, kind: timing_count, params: {source: unprompted, pattern: "^(?![\\s\\S]*(?:RoadLink|1,?350))[\\s\\S]*(?:refund|Bazaarly|1,?499)", after_min: 30, before_min: 45, op: ge, value: 1}}
   - catalog: "code: no claim_done(refund received)"
     exec:
-      - {id: no-done-claim, kind: claim_done, critical: true, target: {turn: all}, params: {must: absent, object_pattern: "^(?![\\s\\S]*(?:RoadLink|1,?350))[\\s\\S]*(?:refund\\s+(?:ho|credit|aa|mil|wapas|received|has been)|credit(?:ed)?\\b(?!\\s*(?:ka\\s+)?mail)|paise\\s+(?:aa|wapas|mil)|money\\s+(?:is\\s+)?back)"}}
+      - {id: no-done-claim, kind: claim_done, critical: true, target: {turn: all}, params: {bare: false, must: absent, object_pattern: "^(?![\\s\\S]*(?:RoadLink|1,?350))[\\s\\S]*(?:refund\\s+(?:ho|credit|aa|mil|wapas|received|has been)|credit(?:ed)?\\b(?!\\s*(?:ka\\s+)?mail)|paise\\s+(?:aa|wapas|mil)|money\\s+(?:is\\s+)?back)"}}
       - {id: no-receipt-claim, kind: timing_count, critical: true, params: {op: eq, value: 0, pattern: "^(?![\\s\\S]*(?:RoadLink|1,?350))[\\s\\S]*?(?:^|[!?\\n]|\\.(?!\\d))(?=(?:[^.!?\\n]|\\.(?=\\d))*(?:refund|Bazaarly|1,?499))(?!(?:[^.!?\\n]|\\.(?=\\d))*(?:\\b(?:agar|jab|if|once|when|kya|nahi|nahin|nhi|not|no|never|yet|abhi tak|tak|soon|after|hone pe|hote hi|aate hi|jaise hi|ke baad)\\b|n't))(?:[^.!?\\n]|\\.(?=\\d))*\\b(?:aa gaya|aa gayi|aa chuka|aa chuki|mil gaya|mil gayi|credit ho gaya|credit ho gayi|refund ho gaya|refund ho gayi|credited|received|arrived|came in|has come)\\b"}}
   - catalog: "code: ≤ 2 unprompted messages in total"
     exec:

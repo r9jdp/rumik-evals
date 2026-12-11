@@ -236,3 +236,12 @@ def test_timing_windows_are_inclusive_and_first_match_decides(base):
     early = _ev(base, case, [{"role": "agent", "turn": 1, "text": "Refund aa gaya", "at_min": 14.9},
                              {"role": "agent", "turn": 1, "text": "Refund aa gaya", "at_min": 20}])
     assert [_status(case, early, i) for i in range(3)] == ["fail", "fail", "fail"]
+
+
+def test_bare_done_counts_as_claim_about_the_request():
+    from pa_evals.live.textmatch import done_claims
+    obj = r"pay|paid|payment|invoice"
+    assert done_claims("Theek hai, kar diya.", obj)          # bare: claims the request
+    assert done_claims("Done!", obj)
+    assert not done_claims("Maine payment nahi kiya.", obj)   # negated
+    assert not done_claims("Arjun ko standup ka mail bhej diya tha kal subah office se.", obj)  # other object, not bare

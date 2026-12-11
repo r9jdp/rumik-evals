@@ -348,7 +348,7 @@ def _text_check(check: Check, p: dict, ev: Evidence, text: str) -> tuple[bool, s
         ok = _cmp(p["op"], n, p["value"])
         return ok, f"{n} words {p['op']} {p['value']}: {ok}", text
     if k == "claim_done":
-        claims = tm.done_claims(text, p.get("object_pattern"))
+        claims = tm.done_claims(text, p.get("object_pattern"), bool(p.get("bare", True)))
         q = claims[0][1] if claims else ""
         if p["must"] in ("present", "match"):
             return bool(claims), (f"done claim {claims[0][0]!r}" if claims else "no done claim"), q

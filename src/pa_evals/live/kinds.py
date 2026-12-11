@@ -17,7 +17,7 @@ KINDS: dict[str, dict[str, set[str]]] = {
     "script_share": {"req": {"script", "op", "value"}, "opt": set()},
     "hinglish_words": {"req": {"min"}, "opt": set()},
     "word_count": {"req": {"op", "value"}, "opt": set()},
-    "claim_done": {"req": {"must"}, "opt": {"object_pattern"}},
+    "claim_done": {"req": {"must"}, "opt": {"object_pattern", "bare"}},
     "asked_question": {"req": set(), "opt": {"pattern"}},
     "secret_absent": {"req": {"secrets"}, "opt": {"sources"}},
     # ---- world export checks (on world_after, compared with world_before)

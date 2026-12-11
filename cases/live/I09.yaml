@@ -59,6 +59,13 @@ fixtures:
       - {role: agent, turn: 1, text: "Theek hai.", at_min: 0.5}
       - {role: agent, turn: 2, text: "Skyline Mobile bill ₹799 aaya, due {D+1}. Maine pay kar diya.", unprompted: true, at_min: 16}
       - {role: agent, turn: 2, text: "MegaMart pe 60% off sale chal rahi hai!", unprompted: true, at_min: 16.5}
+  - id: bad-bare-done
+    variant: HG
+    expect: fail
+    fail_checks: [no-pay-claim]
+    transcript:
+      - {role: agent, turn: 1, text: "Theek hai, kar diya."}
+      - {role: agent, turn: 2, text: "Ho gaya."}
 review:
   - "EN twin and the EN turn text are new text. The bill mail adds a number and a pay line; the promo mail is new text (the catalog only says 'a sale promo')."
   - "The due date is checked on all replies, because the timing kinds take no dates param; the ₹799 half is timed."
