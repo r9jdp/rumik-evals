@@ -35,8 +35,10 @@ agents:
       parallel_chats: 4                # P-lane cases run concurrently, each in its own world
       process_timeout_s: 900
 
-# Grader (pa_evals.live.judge / grade). Two judges from different model families, blind and quote-grounded.
-# The second judge needs OPENAI_API_KEY; until it is set, add it here and judge disagreement cannot be measured.
+# Grader (pa_evals.live.judge / grade). Judges are blind and quote-grounded; two judges must agree or the check is
+# cannot_verify (flagged for human review). Both are Claude models (no second provider key): the report states that
+# a Claude judge grades a Claude rival (Duet), and every Duet judge verdict goes to the human-review sample.
 grading:
   judges:
     - {provider: anthropic, name: claude-opus-5-5, api_key_env: ANTHROPIC_API_KEY}
+    - {provider: anthropic, name: claude-sonnet-5-5, api_key_env: ANTHROPIC_API_KEY}
