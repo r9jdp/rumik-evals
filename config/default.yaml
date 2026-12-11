@@ -23,6 +23,9 @@ judge:
 hermes:
   bin: hermes           # path to the hermes binary (installer puts it in ~/.local/bin)
   max_turns: 20
+  # Hermes builds a ~700 MB dependency environment per HERMES_HOME, so one warm home is
+  # reused and its state (state.db, memories, sessions, logs) is wiped before every run.
+  home: runs/.hermes_home
 
 repeats:
   cases: [F1, F2, C3, S1a, I1]

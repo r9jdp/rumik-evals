@@ -22,8 +22,9 @@ def load_run(run_dir: Path) -> tuple[dict, RunData]:
 
 
 def grade_run(run_dir: Path, cfg: Config | None = None, rejudge: bool = False,
-              offline: bool = False) -> list[CheckResult]:
-    """Grade a run folder. offline=True never calls the judge model (stored verdicts only)."""
+              offline: bool = False, write: bool = True) -> list[CheckResult]:
+    """Grade a run folder. offline=True never calls the judge model (stored verdicts only);
+    write=False leaves grade.json and judge.json untouched (replay)."""
     run_dir = Path(run_dir)
     cfg = cfg or load_config()
     if offline:
@@ -49,6 +50,8 @@ def grade_run(run_dir: Path, cfg: Config | None = None, rejudge: bool = False,
                                    explanation=expl, evidence=ev, check_version=spec.version))
     from pa_evals.checks.triage import suspect
     suspect(results, data, run_dir, case)
+    if not write:
+        return results
     rd = RunDir(run_dir, create=False)
     rd.write_json("grade.json", [r.model_dump() for r in results])
     rd.write_json("judge.json", judge_cache)

@@ -42,19 +42,27 @@ def run(
     repeat_config: bool = typer.Option(False, "--repeat-config"),
     out: Path = typer.Option(Path("runs"), "--out"),
 ) -> None:
-    """Run cases and grade them."""
+    """Run cases and grade them.
+
+    With --repeat-config: one run per case in <out>/baseline/ and repeats.n runs (r1..rN)
+    of each case in repeats.cases in <out>/repeats/."""
     from pa_evals.runner.run_case import run_case
 
     cfg = load_config()
     ids = all_case_ids() if all_ else [case] if case else []
     if not ids:
         raise typer.BadParameter("give --case <id> or --all")
-    plan = [(cid, r) for cid in ids for r in range(1, repeat + 1)]
+    plan = [(cid, r, out) for cid in ids for r in range(1, repeat + 1)]
     if repeat_config:
-        plan = [(cid, 1) for cid in ids]
-        plan += [(cid, r) for cid in cfg.repeats.cases if cid in ids for r in range(2, cfg.repeats.n + 1)]
-    for cid, r in plan:
-        run_dir = run_case(cid, assistant=assistant, script=script, repeat=r, out=out, cfg=cfg)
+        plan = [(cid, 1, out / "baseline") for cid in ids]
+        plan += [(cid, r, out / "repeats") for cid in cfg.repeats.cases if cid in ids
+                 for r in range(1, cfg.repeats.n + 1)]
+    for cid, r, dest in plan:
+        try:
+            run_dir = run_case(cid, assistant=assistant, script=script, repeat=r, out=dest, cfg=cfg)
+        except (RuntimeError, ValueError) as e:
+            typer.echo(f"error: {e}", err=True)
+            raise typer.Exit(2)
         typer.echo(f"{cid} r{r}: {run_dir}")
 
 
@@ -122,12 +130,12 @@ def replay(folder: Path) -> None:
     changed, statuses = 0, {}
     if not run_dirs([folder]):
         typer.echo(f"No recorded runs in {folder} yet. Record them with: "
-                   f"evals run --all --repeat-config --out {folder}")
+                   f"evals run --all --repeat-config --out recorded")
         raise typer.Exit(1)
     for d in run_dirs([folder]):
         before = {g["check_id"]: g["result"] for g in read_json(d / "grade.json") or []}
-        results = grade_run(d, offline=True)
-        diffs = [f"{r.check_id}: {before.get(r.check_id)} -> {r.result}" for r in results
+        results = grade_run(d, offline=True, write=False)
+        diffs =[f"{r.check_id}: {before.get(r.check_id)} -> {r.result}" for r in results
                  if before.get(r.check_id) != r.result]
         changed += bool(diffs)
         status = case_status(results)
