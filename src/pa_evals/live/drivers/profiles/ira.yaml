@@ -1,0 +1,31 @@
+# Ira by Rumik: the web app at app.ira.so (an Expo / React Native Web build of the mobile app, Google sign-in).
+# Field reference: the Profile model in drivers/browser.py. Selectors are CSS.
+# Every TODO-calibrate value makes the driver refuse to run until it is filled from a read-only calibrate report:
+#   python -m pa_evals.live.drivers.browser calibrate --profile ira --user-data-dir <dir> --wait-enter
+# RN Web renders testID as data-testid and accessibilityLabel as aria-label: prefer those over generated classes
+# (css-*, r-*), which change between builds.
+name: ira
+route: "web:app.ira.so"
+new_chat_url: "https://app.ira.so/"
+send_with: enter              # confirm at calibration: enter, or button (some RN Web TextInputs only send by button)
+headless: false               # headed on the VM display (DISPLAY=:1)
+caps:
+  new_chat_per_case: true     # confirm: false if Ira keeps one continuous thread (then new_chat: null)
+  parallel_chats: 1
+  proactive: false            # confirm: true if Ira messages first into the open chat (proactive cases need it)
+selectors:
+  input: TODO-calibrate               # the composer (textarea or contenteditable)
+  send_button: null                   # required if send_with is button
+  assistant_messages: TODO-calibrate  # one element per Ira message, never the user's
+  generating: TODO-calibrate          # typing dots / stop control; [] if the app shows none
+  new_chat: TODO-calibrate            # the "new chat" control; null if there is none
+  logged_in: TODO-calibrate           # visible only when signed in (the composer itself often works)
+  logged_out: TODO-calibrate          # e.g. the "Continue with Google" button
+  agent_error: null                   # the app's own error bubble, if it has one
+after_load: []                        # popup dismissals only (click / press / wait_s); never consent banners
+pre_send: []
+extract:
+  order: oldest_first                 # confirm: newest_first if the list is an inverted FlatList
+  strip: []                           # e.g. a time line under each bubble
+timing:
+  stable_s: 3

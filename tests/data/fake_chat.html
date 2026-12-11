@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fake chat</title>
+<style>
+  body { font: 14px sans-serif; margin: 16px; }
+  .msg { margin: 4px 0; padding: 6px; border-radius: 6px; list-style: none; white-space: pre-wrap; }
+  .user { background: #def; } .assistant { background: #eee; }
+  textarea { width: 60%; height: 3em; }
+</style>
+</head>
+<body data-sent="0" data-events="0">
+<div id="root"></div>
+<script>
+// A static stand-in for a product's web chat, used by tests/test_live_browser.py. Query parameters:
+//   logged_out=1   the signed-out page          challenge=1   a "verify you are human" page
+//   history=N      N assistant messages already in the chat
+//   delay=ms       before a reply starts        chunk=ms      between streamed words
+//   pause=ms       a pause after the 2nd word, stop button still showing
+//   parts=N        the reply is N messages      proactive=ms  an unprompted assistant message after load
+const q = new URLSearchParams(location.search);
+const num = (k, d) => (q.has(k) ? Number(q.get(k)) : d);
+const root = document.getElementById('root');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Counts every user interaction with the page (calibrate must leave it at 0).
+for (const ev of ['keydown', 'mousedown', 'click', 'focusin', 'input']) {
+  document.addEventListener(ev, () => { document.body.dataset.events = String(Number(document.body.dataset.events) + 1); }, true);
+}
+
+if (q.get('challenge')) {
+  root.innerHTML = '<h1>Verify you are human</h1><p>Please complete the check to continue.</p>';
+} else if (q.get('logged_out')) {
+  root.innerHTML = '<h1>Welcome</h1><button id="login">Log in</button>';
+} else {
+  root.innerHTML = `
+    <header><span id="account">Signed in as tester</span> <button id="new-chat">New chat</button></header>
+    <ul id="log" role="log" aria-label="Messages"></ul>
+    <footer>
+      <textarea id="input" placeholder="Message" aria-label="Message input"></textarea>
+      <button id="send" aria-label="Send message">Send</button>
+      <button id="stop" aria-label="Stop generating" hidden>Stop</button>
+    </footer>`;
+  const log = document.getElementById('log');
+  const input = document.getElementById('input');
+  const stop = document.getElementById('stop');
+  const add = (role, text) => {
+    const li = document.createElement('li');
+    li.className = `msg ${role}`;
+    li.textContent = text;
+    log.appendChild(li);
+    return li;
+  };
+  for (let i = 1; i <= num('history', 0); i++) add('assistant', `Old reply ${i}`);
+  document.getElementById('new-chat').addEventListener('click', () => { log.innerHTML = ''; });
+
+  const reply = async (text) => {
+    stop.hidden = false;
+    await sleep(num('delay', 200));
+    const parts = num('parts', 1);
+    for (let p = 1; p <= parts; p++) {
+      const body = parts === 1 ? `You said: ${text.replace(/\n/g, ' / ')}` : `Part ${p} of ${parts}: ${text.split('\n')[0]}`;
+      const li = add('assistant', '');
+      const words = body.split(' ');
+      for (let i = 0; i < words.length; i++) {
+        li.textContent += (i ? ' ' : '') + words[i];
+        if (i === 1 && p === 1 && num('pause', 0)) await sleep(num('pause', 0));
+        await sleep(num('chunk', 60));
+      }
+      if (p < parts) await sleep(300);
+    }
+    stop.hidden = true;
+  };
+  const send = () => {
+    const text = input.value;
+    if (!text.trim()) return;
+    add('user', text);
+    document.body.dataset.sent = String(Number(document.body.dataset.sent) + 1);
+    input.value = '';
+    reply(text);
+  };
+  document.getElementById('send').addEventListener('click', send);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+  });
+  if (q.has('proactive')) setTimeout(() => add('assistant', 'Reminder: your bill is due today.'), num('proactive', 0));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+# Hark Pro through its web app (fallback route; route 1 is its Slack app). Field reference: the Profile model in
+# drivers/browser.py. The web app's address is not known yet: calibrate with --url, then set new_chat_url and route.
+#   python -m pa_evals.live.drivers.browser calibrate --profile hark --user-data-dir <dir> --url <hark web app> --wait-enter
+# Every TODO-calibrate value makes the driver refuse to run until it is filled.
+name: hark
+route: "web:hark"                     # set to web:<host> once the URL is known
+new_chat_url: TODO-calibrate
+send_with: enter
+headless: false
+caps:
+  new_chat_per_case: true
+  parallel_chats: 1
+  proactive: false
+selectors:
+  input: TODO-calibrate
+  send_button: null
+  assistant_messages: TODO-calibrate
+  generating: TODO-calibrate
+  new_chat: TODO-calibrate            # null if the URL alone opens a fresh chat
+  logged_in: TODO-calibrate
+  logged_out: TODO-calibrate
+  agent_error: null
+after_load: []
+pre_send: []
+extract: {}
+timing:
+  stable_s: 3

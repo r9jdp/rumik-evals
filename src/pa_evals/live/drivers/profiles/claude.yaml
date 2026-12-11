@@ -1,0 +1,29 @@
+# Claude Duet on claude.ai (Claude Pro or Max account). Field reference: the Profile model in drivers/browser.py.
+# Every TODO-calibrate value makes the driver refuse to run until it is filled from a read-only calibrate report:
+#   python -m pa_evals.live.drivers.browser calibrate --profile claude --user-data-dir <dir> --wait-enter
+# Calibrate twice: once on a fresh chat, once on a chat with replies (--url https://claude.ai/chat/<id>), ideally
+# while a reply is streaming, to see the stop control.
+name: claude
+route: "web:claude.ai"
+new_chat_url: "https://claude.ai/new"   # opens a fresh conversation, so new_chat stays null
+send_with: enter
+headless: false                          # bot checks are likelier headless and from data-centre addresses
+caps:
+  new_chat_per_case: true
+  parallel_chats: 1
+  proactive: false   # Duet can message first, but where it lands (this chat, a new one) is unknown: confirm first
+selectors:
+  input: TODO-calibrate               # the composer (a contenteditable editor)
+  send_button: null
+  assistant_messages: TODO-calibrate  # one element per Claude reply (not data-testid="user-message")
+  generating: TODO-calibrate          # the stop-response button shown while a reply streams
+  new_chat: null
+  logged_in: TODO-calibrate           # the composer works if it exists only when signed in
+  logged_out: TODO-calibrate          # the login page's "Continue with Google" / email field
+  agent_error: null
+after_load: []
+pre_send: []
+extract:
+  exclude: []                         # e.g. the copy / retry action bar if it sits inside the reply element
+timing:
+  stable_s: 3

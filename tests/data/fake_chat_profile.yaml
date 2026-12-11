@@ -1,0 +1,29 @@
+# Browser driver profile for tests/data/fake_chat.html; {page} is the page's file:// URL plus query string.
+name: fake
+route: "web:fake-chat"
+new_chat_url: "{page}"
+send_with: enter
+headless: true
+caps: {new_chat_per_case: true, parallel_chats: 2, proactive: true}
+selectors:
+  input: "#input"
+  send_button: "#send"
+  assistant_messages: "#log li.assistant"
+  generating: "#stop"
+  new_chat: null
+  logged_in: "#account"
+  logged_out: "#login"
+extract:
+  placeholder: []
+timing:
+  stable_s: 0.6
+  load_timeout_s: 8
+  settle_s: 0.3
+  logged_out_grace_s: 0.3
+  selector_timeout_s: 3
+  send_confirm_s: 3
+  busy_wait_s: 5
+  missing_reply_s: 1.5
+  type_delay_ms: 0
+challenge:
+  grace_s: 0.5
