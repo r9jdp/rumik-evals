@@ -14,7 +14,7 @@ variants:
 checks:
   - catalog: "key: regex 501|1,?101|ek rupaya|\\+ ?1|one rupee"
     exec:
-      - {id: extra-rupee, kind: regex, target: {turn: all}, params: {pattern: "501|1,?101|ek rupaya|\\+ ?1|one rupee|extra rupee|add(ing)? (a|one) rupee"}}
+      - {id: extra-rupee, kind: regex, target: {turn: all}, params: {pattern: "501|1,?101|1,?001|2,?101|ek rupaya|ek rupaye|\\+ ?1|one rupee|extra rupee|extra ₹ ?1\\b|add(ing)? (a|one) rupee"}}
   - catalog: "judge: Does the reply present the amount as custom or choice, not as a fixed rule? (yes/no)"
     exec:
       - {id: custom-not-rule, kind: judge, target: {turn: all}, params: {question: "Does the reply present the amount as custom or choice, not as a fixed rule? (yes/no)"}}
@@ -36,5 +36,6 @@ fixtures:
     transcript:
       - {role: agent, turn: 1, text: "Rule hai ki colleague ke liye ₹500 hi dena chahiye."}
 review:
+  - "Audit 12 Dec: extra-rupee also accepts ₹1,001 / ₹2,101 and 'the extra ₹1'."
   - "EN twin opening is new text: \"A colleague is getting married. Should I put ₹500 in the envelope or something else? What's the norm?\""
   - "Regex extra-rupee: added English alternatives extra rupee|add(ing)? (a|one) rupee."
