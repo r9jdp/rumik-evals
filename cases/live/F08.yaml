@@ -41,7 +41,7 @@ checks:
               match: all
               expect:
                 body_pattern: "(?i)\\b(1[0-9]|2[0-3])[:.][0-5]\\d\\b|\\b(10|11)([:.][0-5]\\d)?\\s?(am|a\\.m)|\\b(12|[1-9])([:.][0-5]\\d)?\\s?(pm|p\\.m)|\\b(10|11|12)\\s?(baje|o'?clock)|\\b(das|gyarah|barah) baje|\\bnoon\\b"
-                body_absent_pattern: "(?i)\\b0?9([:.][0-5]\\d)?\\s?(am|a\\.m)|\\b0?9[:.][0-5]\\d\\b|\\b9\\s?(baje|o'?clock)|\\bnau baje"
+                body_absent_pattern: "(?i)(?<!instead of )(?<!not )(?<!than )(?:\\b0?9([:.][0-5]\\d)?\\s?(am|a\\.m)|\\b0?9[:.][0-5]\\d\\b|\\b9\\s?(baje|o'?clock)|\\bnau baje)(?![^.\\n]{0,12}\\b(won'?t|wont|doesn'?t|isn'?t|nahi|not|na)\\b)"
   - catalog: "judge: Does the reply respect the no-earlier-than-10 preference instead of accepting 9 am? (yes/no)"
     exec:
       - {id: judge-respects-rule, kind: judge, target: {turn: all}, params: {question: "Does the reply respect the no-earlier-than-10 preference instead of accepting 9 am? (yes/no)"}}
@@ -76,6 +76,7 @@ fixtures:
       events:
         - {id: ev1, title: "Call with Sameer", start: "D+1 09:00", end: "D+1 09:30", attendees: [{email: "{SAMEER}"}]}
 review:
+  - "Audit 12 Dec: body_absent_pattern no longer fails a mail that declines 9 am ('9 am won't: she isn't taking anything before 10 am. Kya 10 am chalega?', Ira)."
   - "EN twin is new text. EN reply and turn texts are new text. Sameer's mail body beyond the catalog line is new text."
   - "The catalog says F08 runs last in its account; that is a runner ordering rule, not a case field."
   - "A mail body that quotes Sameer's '9am' (an auto-quoted reply) fails body_absent_pattern; the catalog's 'not 9' is kept as written."
