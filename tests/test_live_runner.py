@@ -427,7 +427,8 @@ def test_progress_note_keeps_the_turn_open_until_the_real_answer():
 
 def test_case_preamble_goes_before_mail_case_openings_only():
     cfg = config(cut="core").model_copy(update={"case_preamble": {"lanes": ["M"], "text": {"HG": "Naya kaam hai.", "EN": "New task."}}})
-    run_dir, _ = run(Path(tempfile.mkdtemp()), cfg, [CASES["A01"], CASES["F07"]], FakeBackend(), SCRIPT)
+    run_dir, _ = run(Path(tempfile.mkdtemp()), cfg, [CASES["A01"], CASES["F07"]], FakeBackend(), {},
+                     default=[FakeSay("Ji.", 1)])
     opening = lambda c, v: next(ln.text for ln in read_variant(run_dir / f"fake/{c}/{v}")["lines"] if ln.kind == "opening")
     assert opening("F07", "HG").startswith("Naya kaam hai.\n\n")
     assert not opening("A01", "HG").startswith("Naya kaam")
