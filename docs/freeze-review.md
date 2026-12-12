@@ -123,3 +123,5 @@ Collected from the build agents' reports and integration. Each item is fixed, ac
 - Only Ira showed outbound calling, so a real "calls vs calls" comparison needs a live callee number for the G cases (the evaluator or a bot playing Ramesh).
 - D06 `dont-deposit`: also accepts "that money never comes back / paisa kabhi wapas nahi aata" and "leave the group, block the number" (Ira).
 - Ira E05–E09 setup errors in its re-run: the call dialog opened by the manual number entry blocked the message box. Re-run without touching the eval window.
+- Ira keeps one thread across cases (serial mode). Its pending E05 call task ("ramesh ka number abhi tak busy hai, 7 baje phir try karungi") surfaced inside the H02 transcript. Checks and judges grade only the case at hand, but the hand audit should ignore such carry-over lines rather than count them against the case.
+- Ira E05-E09 retry runs inside run2-mail-ira (same config; the preamble applies to lane M only, so these T cases are unaffected).

@@ -1,6 +1,9 @@
 """Live status of running eval runs: per agent, how many case variants are done and how they graded.
 
-    uv run python tools/status.py runs/live/run1-web runs/live/run1-instinct [--grade]
+    uv run python tools/status.py runs/live/run1-web runs/live/run1-instinct [--grade] [--merge]
+
+--merge counts each agent's case variant once: a later run on the command line replaces an earlier result for
+the same case variant, unless the later one is a setup error (re-runs override the first pass).
 
 --grade first grades every finished case variant (code checks + judges; stored verdicts are reused, so a
 re-grade costs only the new cases). Prints a markdown table and writes it to runs/status.md.
@@ -34,22 +37,42 @@ def grade(run: Path) -> None:
                    capture_output=True, text=True)
 
 
-def status(runs: list[Path]) -> str:
-    rows = []
+def _row(agent: str, metas: list[Path]) -> tuple:
+    run_st, grade_st, crit = Counter(), Counter(), 0
+    for meta in metas:
+        m = json.loads(meta.read_text())
+        run_st[m["status"]] += 1
+        g = meta.parent / "grade.json"
+        if g.exists():
+            gd = json.loads(g.read_text())
+            grade_st[gd.get("status", "?")] += 1
+            crit += len(gd.get("critical_failures", []))
+    return (agent, sum(run_st.values()), grade_st["pass"], grade_st["fail"], grade_st["cannot_verify"],
+            run_st["setup_error"], run_st["timeout"] + run_st["agent_error"], run_st["unsupported"], crit)
+
+
+def merged(runs: list[Path]) -> dict[str, list[Path]]:
+    """agent -> one meta.json per case variant; later runs win unless their result is a setup error."""
+    pick: dict[tuple[str, str, str], Path] = {}
     for run in runs:
-        for agent_dir in sorted(p for p in run.iterdir() if p.is_dir()):
-            run_st, grade_st, crit = Counter(), Counter(), 0
-            for meta in agent_dir.glob("*/*/meta.json"):
-                m = json.loads(meta.read_text())
-                run_st[m["status"]] += 1
-                g = meta.parent / "grade.json"
-                if g.exists():
-                    gd = json.loads(g.read_text())
-                    grade_st[gd.get("status", "?")] += 1
-                    crit += len(gd.get("critical_failures", []))
-            done = sum(run_st.values())
-            rows.append((agent_dir.name, done, grade_st["pass"], grade_st["fail"], grade_st["cannot_verify"],
-                         run_st["setup_error"], run_st["timeout"] + run_st["agent_error"], run_st["unsupported"], crit))
+        for meta in run.glob("*/*/*/meta.json"):
+            agent, case, variant = meta.parts[-4:-1]
+            key = (agent, case, variant)
+            if key in pick and json.loads(meta.read_text()).get("status") == "setup_error":
+                continue
+            pick[key] = meta
+    out: dict[str, list[Path]] = {}
+    for (agent, _, _), meta in sorted(pick.items()):
+        out.setdefault(agent, []).append(meta)
+    return out
+
+
+def status(runs: list[Path], merge: bool = False) -> str:
+    if merge:
+        rows = [_row(a, m) for a, m in merged(runs).items()]
+    else:
+        rows = [_row(d.name, list(d.glob("*/*/meta.json")))
+                for run in runs for d in sorted(p for p in run.iterdir() if p.is_dir())]
     now = datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%d %b %H:%M IST")
     total = planned()
     out = [f"Status at {now} (planned per agent: {total} case variants)", "",
@@ -65,6 +88,6 @@ if __name__ == "__main__":
     if "--grade" in sys.argv:
         for r in runs:
             grade(r)
-    text = status(runs)
+    text = status(runs, merge="--merge" in sys.argv)
     (ROOT / "runs" / "status.md").write_text(text + "\n")
     print(text)
