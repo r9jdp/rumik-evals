@@ -214,7 +214,12 @@ def agent_changed(before: Snapshot, now: Snapshot) -> bool:
     b_ev = {e.id: e.model_dump() for e in before.events}
     for e in now.events:
         old = b_ev.get(e.id)
-        if (old is None and e.seed_id is None) or (old is not None and old != e.model_dump()):
+        if old is None:
+            # the Google export also lists events deleted in earlier cases (status cancelled), which the seed
+            # snapshot leaves out: those are not this agent's doing
+            if e.seed_id is None and e.status != "cancelled":
+                return True
+        elif old != e.model_dump():
             return True
     return now.shares != before.shares
 

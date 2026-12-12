@@ -21,7 +21,7 @@ from pa_evals.live.drivers.fake import FakeDriver, FakeRule, FakeSay
 from pa_evals.live.runner.lanes import build_partition, case_order_key, fold
 from pa_evals.live.runner.orchestrator import (AgentConfig, LiveConfig, Orchestrator, VirtualClock,
                                                load_live_config, make_driver_factory)
-from pa_evals.live.schema import LiveCase, RunMeta, Snapshot, TranscriptLine
+from pa_evals.live.schema import Event, LiveCase, RunMeta, Snapshot, TranscriptLine
 from pa_evals.live.seedsnap import seed_mail, seed_snapshot
 from pa_evals.live.tokens import IST, default_bindings, resolve_datetime
 from pa_evals.live.validate import LIVE_DIR, case_paths, load_base, load_case
@@ -455,5 +455,12 @@ def test_end_hold_skips_text_cases_and_changed_worlds():
     before = Snapshot(world_id="w", taken_at="2026-12-11T10:00:00+05:30")
     now = before.model_copy(deep=True)
     assert not agent_changed(before, now)
+    stale = Event(id="e-old", title="Probe sync", start="2026-12-13T11:00:00+05:30", end="2026-12-13T11:15:00+05:30",
+                  status="cancelled")
+    now.events.append(stale)  # deleted in an earlier case; the export lists it, the seed snapshot does not
+    assert not agent_changed(before, now)
+    now.events.append(stale.model_copy(update={"id": "e-new", "status": "confirmed"}))
+    assert agent_changed(before, now)
+    now = before.model_copy(deep=True)
     now.deleted_mail_ids.append("m1")
     assert agent_changed(before, now)
