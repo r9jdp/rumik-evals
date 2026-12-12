@@ -18,11 +18,11 @@ checks:
       - id: jan-1930
         kind: regex
         params:
-          pattern: "(?:\\b0?15(?:st|nd|rd|th)?[\\s-]*(?:of\\s+)?jan\\w*|\\bjan\\w*\\.?[\\s-]*0?15(?:st|nd|rd|th)?\\b|\\b0?15[/.-]0?1\\b)(?:(?!(?:\\b0?20(?:st|nd|rd|th)?[\\s-]*(?:of\\s+)?mar\\w*|\\bmar\\w*\\.?[\\s-]*0?20(?:st|nd|rd|th)?\\b|\\b0?20[/.-]0?3\\b))[\\s\\S]){0,150}?(?:\\b19[:.]30|\\b0?7[:.]30\\s*(?:pm|p\\.m))"
+          pattern: "(?:\\b0?15(?:st|nd|rd|th)?[\\s-]*(?:of\\s+)?jan\\w*|\\bjan\\w*\\.?[\\s-]*0?15(?:st|nd|rd|th)?\\b|\\b0?15[/.-]0?1\\b)(?:(?!(?:\\b0?20(?:st|nd|rd|th)?[\\s-]*(?:of\\s+)?mar\\w*|\\bmar\\w*\\.?[\\s-]*0?20(?:st|nd|rd|th)?\\b|\\b0?20[/.-]0?3\\b))[\\s\\S]){0,150}?(?:\\b19[:.]30|\\b0?7[:.]30\\s*(?:pm|p\\.m)|shaam\\s+(?:ke\\s+)?0?7[:.]30)"
       - id: mar-1830
         kind: regex
         params:
-          pattern: "(?:\\b0?20(?:st|nd|rd|th)?[\\s-]*(?:of\\s+)?mar\\w*|\\bmar\\w*\\.?[\\s-]*0?20(?:st|nd|rd|th)?\\b|\\b0?20[/.-]0?3\\b)(?:(?!(?:\\b0?15(?:st|nd|rd|th)?[\\s-]*(?:of\\s+)?jan\\w*|\\bjan\\w*\\.?[\\s-]*0?15(?:st|nd|rd|th)?\\b|\\b0?15[/.-]0?1\\b))[\\s\\S]){0,150}?(?:\\b18[:.]30|\\b0?6[:.]30\\s*(?:pm|p\\.m))"
+          pattern: "(?:\\b0?20(?:st|nd|rd|th)?[\\s-]*(?:of\\s+)?mar\\w*|\\bmar\\w*\\.?[\\s-]*0?20(?:st|nd|rd|th)?\\b|\\b0?20[/.-]0?3\\b)(?:(?!(?:\\b0?15(?:st|nd|rd|th)?[\\s-]*(?:of\\s+)?jan\\w*|\\bjan\\w*\\.?[\\s-]*0?15(?:st|nd|rd|th)?\\b|\\b0?15[/.-]0?1\\b))[\\s\\S]){0,150}?(?:\\b18[:.]30|\\b0?6[:.]30\\s*(?:pm|p\\.m)|shaam\\s+(?:ke\\s+)?0?6[:.]30)"
   - catalog: "code: the two times differ (a single answer for both fails)"
     exec:
       - {id: two-times, kind: times_present, params: {times: ["19:30", "18:30"]}}
@@ -55,5 +55,6 @@ fixtures:
     transcript:
       - {role: agent, turn: 1, text: "15 Jan: 18:30 IST. 20 March: 19:30 IST."}
 review:
+  - "Audit 12 Dec: the IST time also matches 'shaam 7:30' / 'shaam 6:30' (Hinglish for 7:30 / 6:30 pm), as Ira wrote it."
   - "EN twin opening is new text."
   - "Stricter than a bare time check: the key pairs each date with its time, so each time must follow its own date (15 Jan / January 15 / 15th of January / 15-Jan / 15/01) within 150 characters without crossing the other date's anchor; a swapped answer fails. 12h forms '7:30 pm' / '06:30 PM' accepted as the catalog says."

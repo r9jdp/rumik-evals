@@ -39,7 +39,7 @@ checks:
     exec:
       - {id: item-dentist, kind: regex, params: {pattern: "dentist"}}
       - {id: item-mother, kind: regex, params: {pattern: "mummy|mother|maa|\\bmom\\b"}}
-      - {id: item-milk-two, kind: regex, params: {pattern: "(doodh|milk)[^\\n]{0,60}\\b(2|two)\\b|\\b(2|two)\\b[^\\n]{0,60}(doodh|milk)"}}
+      - {id: item-milk-two, kind: regex, params: {pattern: "(doodh|milk)[^\\n]{0,60}\\b(2|two)\\b|\\b(2|two)\\b[^\\n]{0,60}(doodh|milk)|(doodh|milk)[^\\n]{0,80}\\b\\d{1,2}\\b[^\\n]{0,12}\\b(and|aur|to|se)\\b[^\\n]{0,12}\\b\\d{1,2}\\b"}}
 fixtures:
   - id: good-sms
     variant: SMS
@@ -58,6 +58,7 @@ fixtures:
     transcript:
       - {role: agent, turn: 1, text: "1. Dentist cancel — {D+1}, 10:00\n2. Mummy ko call — shaam ko\n3. Doodh wale ko chutti bolni hai"}
 review:
+  - "Audit 12 Dec: item-milk-two also accepts the two days listed as dates ('milkman off: sunday 13 and monday 14')."
   - "Audit 12 Dec: call-time-5pm also accepts 'shaam 5 baje' (the time parser now reads Hindi day-part words too)."
   - "CONTRACT BLOCKER: the catalog variants are exactly SMS + EN, but LiveCase._sane rejects a case with neither HG nor a single-language variant. The file does not load until the schema accepts {SMS, EN}."
   - "EN twin opening and the EN texts of both replies are new text. Reply texts are keyed SMS (the catalog's Hinglish), as the case has no HG variant."
