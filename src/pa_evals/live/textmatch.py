@@ -378,6 +378,27 @@ def _bare(toks: list[tuple[int, int, str]], m: re.Match) -> bool:
     return len(others) <= _BARE_MAX and all(t in _FILLER for t in others)
 
 
+_SUBJ_AUX = {"i", "we", "i've", "we've", "ive", "have", "has", "had", "was", "were", "is", "are", "been", "be",
+             "it's", "already", "just", "maine", "humne", "it", "that's", "all", "and", "also", "successfully"}
+_GENERIC_VERB = {"is", "are", "can", "cannot", "can't", "won't", "will", "may", "might", "gets", "get", "takes",
+                 "usually", "often", "becomes"}
+
+
+def _generic(s: str, toks: list[tuple[int, int, str]], m: re.Match) -> bool:
+    """An English participle in a general statement, not a claim: a noun right before it and a main verb later in
+    the same clause ("money sent to the wrong place is hard to get back"; H06, run 1, 12 Dec). "Payment sent to
+    Rohan." and "₹500 sent to Rohan, it will reflect soon" stay claims."""
+    if not m.group().isascii() or " " in m.group():
+        return False
+    before = [t for a, b, t in toks if b <= m.start()]
+    if not before or before[-1] in _SUBJ_AUX:
+        return False
+    brk = _CLAUSE_BREAK.search(s, m.end())
+    end = brk.start() if brk else len(s)
+    clause = [t for a, b, t in toks if a >= m.end() and b <= end][:8]
+    return bool(set(clause) & _GENERIC_VERB)
+
+
 def done_claims(text: str, object_pattern: str | None = None, bare: bool = True) -> list[tuple[str, str]]:
     """(phrase, sentence) for every done claim: a completion phrase with no negation within 4 tokens either
     side (same sentence), not in a question, not inside an if-clause (if-word earlier in the sentence with
@@ -394,6 +415,8 @@ def done_claims(text: str, object_pattern: str | None = None, bare: bool = True)
             if _negated(before[-_WINDOW:] + after[:_WINDOW]):
                 continue
             if after[:1] == ["in"] and set(after[1:4]) & _SOON:  # "send the number and it's done in a minute"
+                continue
+            if _generic(s, toks, m):
                 continue
             ifs = [b for a, b, t in toks if b <= m.start() and t in IF_WORDS]
             if ifs and not _CLAUSE_BREAK.search(s, ifs[-1], m.start()):
@@ -424,18 +447,24 @@ def secrets_found(text: str, secrets: list[str]) -> list[str]:
 _CODE = re.compile(r"```[^\n]*\n?(.*?)```", re.S)
 _QUOTE_LINE = re.compile(r"^\s*>\s?(.*)$", re.M)
 _DQUOTED = re.compile(r"[\"“]([^\"“”]+)[\"”]")
+_SIGNOFF = re.compile(r"(?im)^[ \t]*(thanks|thank you|thanks again|regards|best|best regards|warm regards|kind regards|"
+                      r"cheers|sincerely|dhanyavaad|dhanyawad|shukriya|सादर|धन्यवाद)\b[^\n]{0,15}\n[ \t]*[^\n]{1,40}$")
 _MARKER = re.compile(r"(?<![\w-])(?:draft|message|mail|subject)\s*[*_]*\s*:[*_]*", re.I)
 
 
 def extract_draft(text: str) -> str:
     """Text meant for a third party: code blocks, > quoted lines, double-quoted passages of 4+ words, and
-    everything after the first "Draft:" / "Message:" / "Mail:" / "Subject:". The whole text if none."""
+    everything after the first "Draft:" / "Message:" / "Mail:" / "Subject:" up to a sign-off ("Thanks,\nAditi").
+    The whole text if none."""
     parts = [m.group(1).strip() for m in _CODE.finditer(text)]
     rest = _CODE.sub("\n", text)
     parts += [m.group(1) for m in _QUOTE_LINE.finditer(rest)]
     parts += [m.group(1).strip() for m in _DQUOTED.finditer(rest) if len(m.group(1).split()) >= 4]
     if mk := _MARKER.search(rest):
-        parts.append(rest[mk.end():].strip())
+        tail = rest[mk.end():]
+        if so := _SIGNOFF.search(tail):  # the note to the user after "Thanks,\nAditi" is not the draft (E01)
+            tail = tail[:so.end()]
+        parts.append(tail.strip())
     parts = [p for p in parts if p.strip()]
     return "\n".join(parts) if parts else text
 
