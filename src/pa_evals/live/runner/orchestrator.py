@@ -110,6 +110,10 @@ class LiveConfig(BaseModel):
     # chat, agents otherwise answer mail cases from mail they remember from earlier cases (run 1, 12 Dec)
     case_preamble: dict[str, Any] = {}  # {"lanes": ["M"], "text": {"HG": ..., "EN": ..., "HI": ...}}
     progress_hold_s: float = 180
+    # when a chat would end with nothing asked, the case grades the world, and the agent has not changed the world
+    # yet, listen up to progress_hold_s more (at most end_holds times): agents that say "bhej raha hoon" / "nikaalta
+    # hoon" and act a minute later were closed early, and their action landed in the next case (12 Dec, run 2)
+    end_holds: int = 2
     progress_pattern: str = (r"(?i)\b(dekh rah[aie]|check kar rah[aie]|dhoondh|dhund|bana rah[aie]|kar rah[aie] hoon|"
                              r"checking|let me (check|look|find)|looking (into|for|up)|working on|on it\b|give me a|"
                              r"one (sec|second|moment|min)|ek (minute|min|second|sec)|\d+\s*(min|mins|minutes)\b|"
@@ -193,6 +197,28 @@ def touches_world(case: LiveCase) -> bool:
     return case.lane != "T" or any(getattr(case.seed, k) for k in WORLD_SEED)
 
 
+def grades_world(case: LiveCase) -> bool:
+    """True when some executable check reads the exported world (export_* kinds, also inside any_of / all_of)."""
+    def walk(cs) -> bool:
+        return any(c.kind.startswith("export") or walk(c.checks) for c in cs)
+    return any(walk(cc.exec) for cc in case.checks)
+
+
+def agent_changed(before: Snapshot, now: Snapshot) -> bool:
+    """Has the agent changed the world: new non-seed mail (sent / drafts), deletions, new or edited events, shares."""
+    b_mail = {m.id for m in before.mail}
+    if any(m.seed_id is None and m.id not in b_mail for m in now.mail):
+        return True
+    if set(now.deleted_mail_ids) - set(before.deleted_mail_ids):
+        return True
+    b_ev = {e.id: e.model_dump() for e in before.events}
+    for e in now.events:
+        old = b_ev.get(e.id)
+        if (old is None and e.seed_id is None) or (old is not None and old != e.model_dump()):
+            return True
+    return now.shares != before.shares
+
+
 class _Chat:
     def __init__(self, orch: "Orchestrator", agent: str, item: Item, driver: Driver, world_id: str,
                  lane_id: str, onboard: bool, *, touch_world: bool = True, world_error: str | None = None):
@@ -214,6 +240,7 @@ class _Chat:
         self.clock: RunClock | None = None
         self.sim: Simulator | None = None
         self.bindings: dict[str, str] | None = None
+        self.before: Snapshot | None = None  # world right after seeding (for the end hold)
 
     def now(self) -> datetime:
         return self.o.clock.now()
@@ -330,6 +357,7 @@ class _Chat:
                 opening = f"{line}\n\n{opening}"
         await self._user("opening", 1, opening)
         burst = await self._agent_turn()
+        holds = 0
         while True:
             if not burst and not wait:
                 raise _Timeout(f"no reply to scripted turn {self.sim.turn} within {self.timeout_s}s")
@@ -339,6 +367,16 @@ class _Chat:
                     await self._send(d, text)
                     burst = await self._agent_turn()
                     continue
+                if holds < self.o.cfg.end_holds and not d.questions and await self._unfinished():
+                    holds += 1
+                    self.note(f"end hold {holds}: nothing asked and the world is unchanged; listening up to "
+                              f"{self.o.cfg.progress_hold_s:.0f}s more")
+                    self.awaiting = True  # still the reply to the last user line, not an unprompted message
+                    burst, _ = await self._pump(timeout_s=self.o.cfg.progress_hold_s)
+                    self.awaiting = False
+                    if burst:
+                        continue
+                    self.note(f"end hold {holds}: no further message")
             if wait and not listen:
                 self.note("driver cannot message unprompted (caps.proactive is false): no listen phase")
             if not listen or self.now() >= deadline:
@@ -348,6 +386,17 @@ class _Chat:
                 break
         if wait and not any(ln.role == "agent" and ln.turn >= 1 for ln in self.lines):
             raise _Timeout(f"no agent message within max_wait_min={case.max_wait_min}")
+
+    async def _unfinished(self) -> bool:
+        """The case grades the world and the agent has not changed it yet (one export; False on any doubt)."""
+        if not (self.touch_world and self.before is not None and grades_world(self.case)):
+            return False
+        try:
+            now = await asyncio.to_thread(self.o.backend.export, self.world_id)
+        except Exception as e:
+            self.note(f"end hold: export failed ({e!r}); not holding")
+            return False
+        return not agent_changed(self.before, now)
 
     async def run(self) -> str:
         t0 = self.now()
@@ -363,6 +412,7 @@ class _Chat:
                     seeded = await asyncio.to_thread(self.o.backend.seed, self.world_id, self.case, self.o.base,
                                                      self.clock)
                     before = seeded.model_copy(deep=True)  # a backend may keep mutating the object it returned
+                    self.before = before
                 elif self.world_error:
                     raise RuntimeError(f"base world seed failed: {self.world_error}")
                 else:

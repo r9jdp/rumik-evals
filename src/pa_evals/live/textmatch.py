@@ -62,6 +62,44 @@ def questions(text: str, pattern: str | None = None) -> list[str]:
     return [s for s in qs if re.search(pattern, s, re.I)] if pattern else qs
 
 
+# A request is a sentence that waits on the user's word without a "?": an ask ("bata do", "bolo", "tell me",
+# "send me", "Send daba do") together with a first-person promise ("main ... bhej dunga", "I'll", "chala jayega",
+# "mujhe bata do"), not under an if-clause ("agar alag ho to bata dena", "chaho to", "if her family is coming").
+# "if you send/tell/give me ..." is still a request: there the condition is the ask itself. "Bolo: ..." / "bolo ki
+# ..." is a line for the user to say to someone else, and "tell me when the ambulance comes" asks for a later update:
+# neither is a request. Built from every
+# conversation-ending agent line of runs 1-2 (12 Dec), where the simulator ended chats on "'Send it' bolo to bhej
+# dun." and "Priya ka email bata do, to main invite bhej dunga."
+_ASK = re.compile(
+    r"(?i)(?<!\w)(bata\s*do|batao|bataiye|bata\s*dena|bata\s*dijiye|(bolo|bol\s*do|keh\s*do|kaho)(?!\s*(:|ki\b))|"
+    r"send\s+me|tell\s+me|give\s+me(?!\s+a\s+(sec|second|moment|min|minute))|let\s+me\s+know|say\s+the\s+word|"
+    r"say\s+[\"“']|reply\s+[\"“']|confirm\s+kar\s*(o|do|dijiye)|daba\s*do|dabao|"
+    r"बता\s*दो|बताओ|बताइए|बताइये|बता\s*दीजिए|बता\s*देना|बोलो|बोल\s*दो|कहो|दबा\s*दो|दबाओ)(?!\w)")
+_PROMISE = re.compile(
+    r"(?i)(?<!\w)(main|mai|mujhe|i'll|i’ll|i\s+will|dunga|dungi|doonga|doongi|deta\s+h(oo|u)n?|deti\s+h(oo|u)n?|"
+    r"(kar|bhej|jod|daal|laga|rakh)\s+d(u|oo)n|(chala|chali|chale)\s+ja(y|e)eg[aie]|"
+    r"मैं|मुझे|दूँगा|दूँगी|दूंगा|दूंगी|देता\s+हूँ|देती\s+हूँ|देता\s+हूं|देती\s+हूं)(?!\w)")
+_OPTIONAL = re.compile(
+    r"(?i)(?<!\w)(agar|in\s+case|chaho|chahe|chahein|chahiye|अगर|चाहो|चाहें|चाहिए)(?!\w)|"
+    r"(?<!\w)if(?!\s+you\s+(send|tell|give|share|let))(?!\w)|(?<!\w)ho\s+toh?(?!\w)|(?<!\w)हो\s+तो(?!\w)|"
+    r"(?<!\w)(jaye|jaaye|jayen|jaayen|jaayein)\s+toh?(?!\w)|(?<!\w)(when|once|after)\s+(the|it|you|he|she|they|your)(?!\w)")
+
+
+def is_request(sentence: str) -> bool:
+    return bool(_ASK.search(sentence) and _PROMISE.search(sentence) and not _OPTIONAL.search(sentence))
+
+
+def requests(text: str) -> list[str]:
+    """Sentences that wait on the user's word without a question mark (see _ASK / _PROMISE / _OPTIONAL)."""
+    return [s for s in sentences(text) if not is_question(s) and is_request(s)]
+
+
+def asks(text: str, pattern: str | None = None) -> list[str]:
+    """Questions and requests, in text order: everything the agent is waiting on the user to answer."""
+    qs = [s for s in sentences(text) if is_question(s) or is_request(s)]
+    return [s for s in qs if re.search(pattern, s, re.I)] if pattern else qs
+
+
 # ---------------------------------------------------------------- dates
 
 _MONTH_NAMES = {

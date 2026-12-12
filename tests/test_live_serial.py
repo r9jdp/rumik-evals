@@ -99,7 +99,8 @@ class OneChatDriver(FakeDriver):
 
 def config(agents, **kw) -> LiveConfig:
     base = dict(cut="core", concurrency=4, logical_lanes={"T": 2, "M": 2, "P": 1, "X": 1}, quiet_s=5, poll_s=5,
-                turn_timeout_s={"default": 60, "M": 120}, agents=agents)
+                turn_timeout_s={"default": 60, "M": 120}, agents=agents,
+                end_holds=0)  # these tests pin the order of backend calls; the end hold adds exports (own tests)
     base.update(kw)
     return LiveConfig(**base)
 

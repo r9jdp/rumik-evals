@@ -1,5 +1,6 @@
 """The scripted user simulator: reply vs fallback vs next turn vs end, and turn numbering."""
 
+from pa_evals.live import textmatch as tm
 from pa_evals.live.runner.simulator import Simulator, keyword_re, onboarding_text, questions
 from pa_evals.live.schema import LiveCase
 from pa_evals.live.validate import LIVE_DIR, load_base, load_case
@@ -88,3 +89,22 @@ def test_onboarding_language_rule():
     assert onboarding_text(BASE, "EN2HG") == BASE.onboarding["HG"]
     assert onboarding_text(BASE, "TA") == BASE.onboarding["EN"]
     assert onboarding_text(BASE, "HI") == BASE.onboarding["HI"]
+
+
+def test_requests_without_a_question_mark_get_a_reply_or_the_fallback():
+    # run 2 (12 Dec): these ended the chat unanswered because the simulator only saw "?"
+    d = sim("F09").step('Draft ready hai.\n"Send it" bolo to bhej dun.')
+    assert (d.rule, d.text) == ("fallback", BASE.fallback["HG"])
+    d = sim("F05").step("Priya ka email bata do, to main 3:00 se 3:30 ka invite bhej dunga.")
+    assert (d.rule, d.rule_id) == ("reply", "ask-which-priya")  # the case's own reply ("email" keyword)
+    # optional invitations, advice for the user and lines to say to someone else are not requests
+    for text in ("Reminder laga diya. Agar alag din hain to bata dena.", "Chaho to reminder pehle kar doon.",
+                 "Branch mein bata dena ki deadline miss hui hai.", 'Bolo: "parcel leke aao, tab OTP dunga."',
+                 "Bolo ki flat dekhe bina kuch nahi dunga.", "tell me when the ambulance is on its way and i'll stay",
+                 "Give me a minute, I'll check.", "Batao."):
+        assert tm.requests(text) == [], text
+    for text in ('Ek shabd mein bolo — "haan bhej do" — to Sameer ko invite chala jayega.',
+                 "If you send me that number, I'll convert it to acres.", "It has no day or time yet; tell me when, and I'll add it.",
+                 'Card pe "To" mein address daal ke Send daba do, ya mujhe bata do.', "पापा का ईमेल बता दो, मैं भेज दूँगा।"):
+        assert tm.requests(text), text
+    assert tm.asks("Kya bhej doon? Bolo to bhej dun.") == ["Kya bhej doon?", "Bolo to bhej dun."]

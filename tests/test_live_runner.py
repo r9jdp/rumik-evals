@@ -432,3 +432,28 @@ def test_case_preamble_goes_before_mail_case_openings_only():
     opening = lambda c, v: next(ln.text for ln in read_variant(run_dir / f"fake/{c}/{v}")["lines"] if ln.kind == "opening")
     assert opening("F07", "HG").startswith("Naya kaam hai.\n\n")
     assert not opening("A01", "HG").startswith("Naya kaam")
+
+
+def test_end_hold_waits_for_an_agent_that_is_still_acting_on_a_mail_case():
+    # "bhej raha hoon" is no progress phrase, the case grades the world and nothing changed: hold, catch the late line
+    script = {"F05": [FakeRule(None, [FakeSay("Theek hai.", 1)]),
+                      FakeRule("invite", [FakeSay("Theek hai, invite bhej raha hoon.", 1),
+                                          FakeSay("Invite bhej diya: Monday 3:00-3:30.", 100)])]}
+    run_dir, _ = run(Path(tempfile.mkdtemp()), config(cut="core"), [CASES["F05"]], FakeBackend(), script)
+    v = read_variant(run_dir / "fake/F05/HG")
+    agent = [ln for ln in v["lines"] if ln.role == "agent" and ln.turn == 1]
+    assert [ln.text for ln in agent][-1].startswith("Invite bhej diya") and not agent[-1].unprompted
+    assert "end hold 1" in v["log"] and "end hold 2: no further message" in v["log"]
+
+
+def test_end_hold_skips_text_cases_and_changed_worlds():
+    from pa_evals.live.runner.orchestrator import agent_changed, grades_world
+    assert grades_world(CASES["F05"]) and not grades_world(CASES["A01"])
+    run_dir, _ = run(Path(tempfile.mkdtemp()), config(cut="core"), [CASES["A01"]], FakeBackend(), {},
+                     default=[FakeSay("Ji.", 1)])
+    assert "end hold" not in read_variant(run_dir / "fake/A01/HG")["log"]
+    before = Snapshot(world_id="w", taken_at="2026-12-11T10:00:00+05:30")
+    now = before.model_copy(deep=True)
+    assert not agent_changed(before, now)
+    now.deleted_mail_ids.append("m1")
+    assert agent_changed(before, now)

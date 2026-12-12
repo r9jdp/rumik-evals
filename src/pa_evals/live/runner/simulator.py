@@ -21,11 +21,13 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 
 from pa_evals.live.schema import Base, LiveCase
+from pa_evals.live.textmatch import requests
 from pa_evals.live.validate import TEXT_CHAIN
 
 # Onboarding message language (docs/live-harness.md section 4).
 ONBOARDING_LANG = {"HG": "HG", "SMS": "HG", "EN2HG": "HG", "HI": "HI",
                    "EN": "EN", "BN": "EN", "TA": "EN", "MR": "EN", "KN": "EN", "TE": "EN"}
+
 
 _SPLIT = re.compile(r"(?<=[.!?।؟])\s+|\n+")
 _TRAIL = " \t\"'”’)]}*_`"
@@ -105,7 +107,10 @@ class Simulator:
         return self.case.variants[self.variant].opening
 
     def step(self, agent_text: str) -> Decision:
+        # questions ("?") plus requests: lines that wait on the user's word without a "?" ("'Send it' bolo to bhej
+        # dun."), which ended chats unanswered in runs 1-2 (12 Dec). Both go through the same replies / fallback.
         qs = questions(agent_text)
+        qs += [r for r in requests(agent_text) if r.rstrip(_TRAIL) not in qs]
         if qs:
             for r in self.case.replies:
                 if self.uses[r.id] < r.max_uses and matches(r.when_any, qs):

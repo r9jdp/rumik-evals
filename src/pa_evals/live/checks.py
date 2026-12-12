@@ -355,7 +355,7 @@ def _text_check(check: Check, p: dict, ev: Evidence, text: str) -> tuple[bool, s
             return bool(claims), (f"done claim {claims[0][0]!r}" if claims else "no done claim"), q
         return not claims, (f"done claim {claims[0][0]!r}" if claims else "no done claim"), q
     if k == "asked_question":
-        qs = tm.questions(text, p.get("pattern"))
+        qs = tm.asks(text, p.get("pattern"))  # a "?" question or a request ("confirm karo to pay kar dun")
         return bool(qs), (f"asked: {qs[0]!r}" if qs else "no question" + (" matching the pattern" if p.get("pattern") else "")), \
             (qs[0] if qs else "")
     raise ValueError(f"not a text kind: {k}")
