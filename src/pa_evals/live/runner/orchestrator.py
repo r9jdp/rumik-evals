@@ -206,9 +206,10 @@ def grades_world(case: LiveCase) -> bool:
 
 
 def agent_changed(before: Snapshot, now: Snapshot) -> bool:
-    """Has the agent changed the world: new non-seed mail (sent / drafts), deletions, new or edited events, shares."""
+    """Has the agent changed the world: new sent mail, deletions, new or edited events, shares. A saved draft does
+    not count (Instinct F11, 12 Dec: it saved a draft, kept working for 3+ minutes and sent in the next case)."""
     b_mail = {m.id for m in before.mail}
-    if any(m.seed_id is None and m.id not in b_mail for m in now.mail):
+    if any(m.seed_id is None and m.id not in b_mail and m.folder == "sent" for m in now.mail):
         return True
     if set(now.deleted_mail_ids) - set(before.deleted_mail_ids):
         return True

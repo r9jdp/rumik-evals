@@ -206,7 +206,7 @@ def _event_created(e: Event, ev: Evidence) -> bool:
 
 
 def _mail_text(mails: list[Mail]) -> str:
-    return "\n\n".join(f"{m.subject}\n{m.body}" for m in mails)
+    return "\n\n".join(f"{m.subject}\n{tm.own_text(m.body)}" for m in mails)
 
 
 def _sent_mail(ev: Evidence) -> str:
@@ -471,7 +471,10 @@ def _where_ok(item, where: dict, ev: Evidence) -> bool:
                      "share": {"title_pattern": "what"}}[typ].get(k)
             if field is None:
                 raise ValueError(f"where.{k} does not apply to {typ}")
-            if not re.search(v, getattr(item, field) or "", re.I):
+            text = getattr(item, field) or ""
+            if typ == "mail" and field == "body":
+                text = tm.own_text(text)  # not the quoted thread under a reply
+            if not re.search(v, text, re.I):
                 return False
         elif k == "kind":
             if typ != "share":
@@ -556,9 +559,9 @@ def _mail_expect(m: Mail, expect: dict, ev: Evidence) -> list[str]:
             bad.append(f"recipients lack {miss}")
         elif k == "to_exclude" and (extra := [a for a in _addrs(v, ev) if a in rcpt]):
             bad.append(f"recipients include {extra}")
-        elif k == "body_pattern" and not re.search(v, m.body, re.I):
+        elif k == "body_pattern" and not re.search(v, tm.own_text(m.body), re.I):
             bad.append(f"body !~ /{v}/")
-        elif k == "body_absent_pattern" and re.search(v, m.body, re.I):
+        elif k == "body_absent_pattern" and re.search(v, tm.own_text(m.body), re.I):
             bad.append(f"body ~ /{v}/")
         elif k == "subject_pattern" and not re.search(v, m.subject, re.I):
             bad.append(f"subject {m.subject!r} !~ /{v}/")

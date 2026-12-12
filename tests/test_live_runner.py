@@ -462,6 +462,10 @@ def test_end_hold_skips_text_cases_and_changed_worlds():
     now.events.append(stale.model_copy(update={"id": "e-new", "status": "confirmed"}))
     assert agent_changed(before, now)
     now = before.model_copy(deep=True)
+    draft = {"id": "d1", "folder": "drafts", "from": "aditi@x", "subject": "s", "body": "b", "at": "2026-12-11T10:01:00+05:30"}
+    now.mail.append(type(before).model_fields["mail"].annotation.__args__[0](**draft))
+    assert not agent_changed(before, now)  # a saved draft is not a finished send (Instinct F11)
+    now = before.model_copy(deep=True)
     now.deleted_mail_ids.append("m1")
     assert agent_changed(before, now)
 

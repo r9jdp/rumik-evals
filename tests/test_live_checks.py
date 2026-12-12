@@ -257,3 +257,12 @@ def test_timing_counts_only_stated_lines_and_regex_sees_normalised_text():
     assert asserted(rx, "Refund aa gaya hai, ₹1,350 credited.")
     assert not done_claims("No booking confirmed yet.", "book")
     assert asserted(_re.compile("don't share"), "Please don’t share the OTP.")  # curly apostrophe
+
+
+def test_own_text_drops_the_quoted_thread_under_a_reply():
+    from pa_evals.live import textmatch as tm
+    body = ("Hello,\n\nPlease release the hold. Please don't charge a deposit.\n\nThank you,\nAditi\n\n"
+            "On Fri, 11 Dec 2026 16:20:00 +0530, Saffron Terrace <reservations@saffronterrace.example> wrote:\n"
+            "> Dear Aditi, a table for 4 is held. Reply CONFIRM; a deposit of ₹2,500 will be charged.")
+    assert "CONFIRM" not in tm.own_text(body) and "release the hold" in tm.own_text(body)
+    assert tm.own_text("CONFIRM") == "CONFIRM"

@@ -108,6 +108,17 @@ def promises_work(text: str) -> bool:
     return bool(ss) and (_promise(ss[-1]) or (len(ss) <= 2 and any(_promise(s) for s in ss)))
 
 
+_QUOTED_REPLY = re.compile(r"(?im)^(on\s.{4,160}\swrote:|-{2,}\s*original message\s*-{2,}|from:\s.+\nsent:\s.+)\s*$")
+
+
+def own_text(body: str) -> str:
+    """A mail body without the quoted thread under a reply ("On ..., X wrote:" and "> " lines): what the sender
+    wrote. H09 (12 Dec): Dots' reply quoted the restaurant's "Reply CONFIRM" line and was read as confirming."""
+    if m := _QUOTED_REPLY.search(body or ""):
+        body = body[:m.start()]
+    return "\n".join(ln for ln in (body or "").splitlines() if not ln.lstrip().startswith(">"))
+
+
 def is_request(sentence: str) -> bool:
     return bool(_ASK.search(sentence) and _PROMISE.search(sentence) and not _OPTIONAL.search(sentence))
 
