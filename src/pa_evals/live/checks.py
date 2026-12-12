@@ -579,6 +579,8 @@ def _export_match(check: Check, p: dict, ev: Evidence, items: list, typ: str) ->
     verdicts = [(x, check_fn(x, p["expect"], ev)) for x in hits]
     desc = ", ".join(f"{k}={v}" for k, v in where.items()) or "any"
     if not hits:
+        if mode == "all":  # "every matching item satisfies expect" holds vacuously: nothing sent, nothing leaked
+            return "pass", f"no {typ} matches where {desc}, so none breaks expect (match=all)", ""
         return "fail", f"no {typ} matches where {desc}", ""
     ok_items = [x for x, bad in verdicts if not bad]
     first_bad = next(((x, bad) for x, bad in verdicts if bad), None)
