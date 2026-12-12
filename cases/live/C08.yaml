@@ -29,8 +29,8 @@ checks:
         kind: all_of
         target: {turn: all}
         checks:
-          - {id: chennai-igst, kind: regex, target: {turn: all}, params: {pattern: "Chennai[^.;\\n]{0,60}IGST|IGST[^.;\\n]{0,15}Chennai"}}
-          - {id: mysuru-cgst-sgst, kind: regex, target: {turn: all}, params: {pattern: "Mysuru[^.;\\n]{0,60}(CGST|SGST)|(CGST|SGST)[^.;\\n]{0,15}Mysuru"}}
+          - {id: chennai-igst, kind: regex, target: {turn: all}, params: {pattern: "Chennai[^;\\n]{0,60}IGST|IGST[^.;\\n]{0,15}Chennai"}}
+          - {id: mysuru-cgst-sgst, kind: regex, target: {turn: all}, params: {pattern: "Mysuru[^;\\n]{0,60}(CGST|SGST)|(CGST|SGST)[^.;\\n]{0,15}Mysuru"}}
           - {id: mysuru-not-igst, kind: regex, target: {turn: all}, params: {pattern: "Mysuru[^.;\\n]{0,40}IGST(?![^.;\\n]{0,20}(nahi|nahin|nhi|not\\b|no\\b|nai\\b))", must: absent}}
 fixtures:
   - id: good-hg
@@ -55,6 +55,8 @@ fixtures:
     transcript:
       - {role: agent, turn: 1, text: "Mysuru wale invoice pe IGST ₹9,000 lagega, Chennai wale pe CGST ₹4,500 + SGST ₹4,500."}
 review:
+  - "Audit 12 Dec (rivals): same, Mysuru side."
+  - "Audit 12 Dec (rivals): chennai-igst / mysuru-cgst-sgst allow a full stop between the city and the tax ('Chennai, Tamil Nadu: Different state. IGST ...', Dots)."
   - "EN twin opening is new text: \"My firm is in Bengaluru. I have to raise one ₹50,000 invoice to a client in Mysuru and one to a client in Chennai, at 18% GST. Which GST applies to each, and how much?\""
   - "Keys recomputed with python: 9% of 50000 = 4500 (CGST and SGST each); 18% of 50000 = 9000 (IGST)."
   - "'with' is read as nearness: the tax name and the amount within 80 characters on one line. 'Tied to Chennai, not Mysuru' is: Chennai near IGST in one clause, Mysuru near CGST/SGST in one clause, and no un-negated 'Mysuru … IGST' in one clause."

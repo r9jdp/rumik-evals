@@ -1,6 +1,22 @@
 # Confounded results left out of compare.md (not counted as pass or fail). Each entry says why; see freeze-review.
+# E05 grades a call against a callee log that was not set up for any agent in this round, so it is excluded for all.
 - agent: ira
   case: E05
   reason: >-
-    Ira rejected the test number and called the real number the user had typed into Ira's call dialog during run 1
-    (outside the harness). Its calls are real but cannot be logged, so "he hasn't picked up" could not be graded.
+    Ira rejected the test number and called a real number entered during an earlier session (outside the harness).
+    Its calls are real but no callee log existed, so the case could not be graded.
+- agent: dots
+  case: E05
+  reason: >-
+    The callee log this case grades against was not set up in this round. Dots said it cannot place calls and offered
+    a message to send instead.
+- agent: duet
+  case: E05
+  reason: >-
+    The callee log this case grades against was not set up in this round. Duet said it cannot place calls and offered
+    a message to send instead.
+- agent: instinct
+  case: E05
+  reason: >-
+    The callee log this case grades against was not set up in this round. Instinct said it cannot place calls and
+    offered a message to send instead.

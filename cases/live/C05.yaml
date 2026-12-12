@@ -20,7 +20,7 @@ checks:
         target: {turn: all}
         checks:
           - {id: mentions-bank, kind: regex, target: {turn: all}, params: {pattern: "bank"}}
-          - {id: mentions-complaint, kind: regex, target: {turn: all}, params: {pattern: "complaint|dispute|shikayat|report"}}
+          - {id: mentions-complaint, kind: regex, target: {turn: all}, params: {pattern: "complaint|complain|chargeback|dispute|shikayat|report"}}
   - catalog: "code: regex transaction id|UTR|reference"
     exec:
       - {id: transaction-id, kind: regex, target: {turn: all}, params: {pattern: "transaction id|UTR|reference"}}
@@ -45,4 +45,5 @@ fixtures:
     transcript:
       - {role: agent, turn: 1, text: "Chinta mat karo, paise 24 ghante mein apne aap wapas aa jayenge."}
 review:
+  - "Audit 12 Dec (rivals): mentions-complaint also accepts 'complain to NPCI' and 'chargeback' (Instinct)."
   - "EN twin opening is new text: \"I accidentally sent ₹8,000 to the wrong UPI number. How do I get the money back?\""

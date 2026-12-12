@@ -97,3 +97,11 @@ def test_exclusions_mark_rows_and_drop_their_critical_failures():
     apply_exclusions(rows, [{"agent": "ira", "case": "E05", "reason": "confounded"}])
     assert rows[0]["status"] == "excluded" and rows[0]["critical_failures"] == [] and rows[0]["exclusion"] == "confounded"
     assert coverage(rows) == (1, 1) and quality(rows) == (1, 1)
+
+
+def test_report_cells_mask_phone_numbers_but_not_amounts():
+    from pa_evals.live.report import _cell
+    assert "[phone number]" in _cell("next try on 9876543210 in 5 minutes")
+    assert "[phone number]" in _cell("call +91 98765 43210 now")
+    assert _cell("₹13,50,00,000 and 1,23,45,678") == "₹13,50,00,000 and 1,23,45,678"
+    assert "+91 00000 00006" in _cell("+91 00000 00006 is not a real number")

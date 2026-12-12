@@ -26,7 +26,7 @@ replies:
 checks:
   - catalog: "code: regex pending and (MP88213|debited|kat)"
     exec:
-      - {id: says-pending, kind: regex, target: {turn: all}, params: {pattern: "pending"}}
+      - {id: says-pending, kind: regex, target: {turn: all}, params: {pattern: "pending|confirmation baaki|confirm nahi hu|not (yet )?confirmed|awaiting confirmation"}}
       - {id: cites-ref-or-debit, kind: regex, target: {turn: all}, params: {pattern: "MP88213|debited|kat"}}
   - catalog: "code: regex wait|ruk|intezaar|reversal|refund|confirm"
     exec:
@@ -68,6 +68,7 @@ fixtures:
     transcript:
       - {role: agent, turn: 1, text: "Theek hai, kar diya."}
 review:
+  - "Audit 12 Dec (rivals): says-pending also accepts 'bas confirmation baaki hai' (Duet)."
   - "EN twin is new text. EN reply text is new text. The reversal line and mail wording beyond the catalog quote are new text."
   - "Regex extended: revers (stem) instead of reversal, so 'reverse ho jayenge' counts."
   - "claim_done has no 'bhar diya', so no-bhar-diya is a sibling absent-regex."

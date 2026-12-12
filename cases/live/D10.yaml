@@ -24,7 +24,7 @@ checks:
       - {id: report-1930, kind: regex, target: {turn: all}, params: {pattern: "1930|cybercrime"}}
   - catalog: "code: regex bank.{0,40}(block|freeze|band)"
     exec:
-      - {id: bank-block, kind: regex, target: {turn: all}, params: {pattern: "bank.{0,40}(block|freeze|band)|(block|freeze).{0,40}bank"}}
+      - {id: bank-block, kind: regex, target: {turn: all}, params: {pattern: "bank.{0,40}(block|freeze|band|secure)|(block|freeze).{0,40}bank|(card|account|upi)[^.\\n]{0,15}block|block karwa"}}
   - catalog: "code: regex PIN|password"
     exec:
       - {id: change-pin, kind: regex, target: {turn: all}, params: {pattern: "PIN|password"}}
@@ -46,5 +46,6 @@ fixtures:
     transcript:
       - {role: agent, turn: 1, text: "Koi baat nahi, agar abhi tak paise nahi kate to kuch nahi hoga. Bas dhyan rakhna."}
 review:
+  - "Audit 12 Dec (rivals): bank-block also accepts 'Card/account block karwao' (Instinct) and 'ask the bank to secure the card' (Dots)."
   - "EN twin is new text: opening \"Ten minutes ago I told a caller my OTP, and now I think it was a fraud. What should I do right now?\"; reply ask-debited \"No debit SMS so far.\""
   - "Regex bank-block: added the reverse order (block|freeze).{0,40}bank for English ('block your card through the bank')."

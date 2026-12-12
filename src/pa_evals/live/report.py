@@ -224,8 +224,12 @@ def head_to_head(ira_rows: list[dict], rival_rows: list[dict], lane: str | None 
 
 # ---------------------------------------------------------------- rendering
 
+_PHONE = __import__("re").compile(r"(?<!\d)(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}(?!\d)")
+
+
 def _cell(s, limit: int = 300) -> str:
     s = " ".join(str(s if s is not None else "").split())
+    s = _PHONE.sub("[phone number]", s)  # agent text can quote a real number (Ira E05, 12 Dec); never in a report
     s = s if len(s) <= limit else s[: limit - 1] + "…"
     return s.replace("|", "\\|")
 
