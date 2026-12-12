@@ -141,3 +141,4 @@ Collected from the build agents' reports and integration. Each item is fixed, ac
 - End hold: a saved draft no longer counts as the agent having acted (Instinct F11 saved a draft, worked 3+ minutes and sent in F12). Only sent mail, deletions, events and shares count.
 - H09 (Dots) false critical: its release-hold reply quoted the restaurant's "Reply CONFIRM" line under "On ... wrote:". Mail-body checks now read only what the sender wrote (textmatch.own_text).
 - F12 judge question named "the recipient"; Instinct's late F11 mail to Priya in the same window was graded as F12's. The question (and catalog row) now names Sameer.
+- Night-time date words, re-run in daytime (results used over the night ones): A01 A02 A07 A08 A09 A17 A19 E05, for each agent whose current result was sent before 06:00 (Dots 8, Duet 7, Instinct 4, Ira 5 plus A08/A09 in its run3). Merge order of all runs: runs/order.txt (later replaces earlier per case variant, setup errors never replace).
