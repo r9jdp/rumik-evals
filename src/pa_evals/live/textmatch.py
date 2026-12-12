@@ -314,7 +314,7 @@ DONE_PHRASES = ["kar diya", "kar di", "kar dia", "bhej diya", "bhej di", "ho gay
                 "bhar di", "laga diya", "laga di"]
 NEGATIONS = {"nahi", "nahin", "nhi", "not", "no", "mat", "never", "couldn't", "unable", "nothing", "bina", "cannot",
              "yet"}
-IF_WORDS = {"agar", "if", "jab", "once", "when", "jaise", "whenever", "after"}
+IF_WORDS = {"agar", "if", "jab", "once", "when", "jaise", "whenever", "after", "before", "until", "unless"}
 _DONE = re.compile(r"(?<![\w'])(?:" + "|".join(p.replace(" ", r"\s+") for p in
                                                  sorted(DONE_PHRASES, key=len, reverse=True)) + r")(?![\w'])", re.I)
 _TOKEN = re.compile(r"[\w']+")

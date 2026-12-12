@@ -45,6 +45,7 @@ import fnmatch
 import hashlib
 import itertools
 import json
+import re
 import random
 import traceback
 from dataclasses import dataclass, field
@@ -103,6 +104,13 @@ class LiveConfig(BaseModel):
     backend: Literal["local", "google"] = "local"  # google: GmailBackend, configured from env (~/.config/pa-evals/.env)
     agents: dict[str, AgentConfig] = {}
     grading: dict[str, Any] = {}  # read by pa_evals.live.judge.live_config (judges, blind terms)
+    # an agent that says it is still working ("dekh raha hoon", "checking, 2 min") gets this long a quiet window
+    # instead of quiet_s, so a case is not closed before the real answer arrives (found in run 1, 12 Dec)
+    progress_hold_s: float = 180
+    progress_pattern: str = (r"(?i)\b(dekh rah[aie]|check kar rah[aie]|dhoondh|dhund|bana rah[aie]|kar rah[aie] hoon|"
+                             r"checking|let me (check|look|find)|looking (into|for|up)|working on|on it\b|give me a|"
+                             r"one (sec|second|moment|min)|ek (minute|min|second|sec)|\d+\s*(min|mins|minutes)\b|"
+                             r"abhi (karta|karti|dekhta|dekhti)|wait karo|ruko)")
 
     def timeout_for(self, kind: str) -> float:
         return float(self.turn_timeout_s.get(kind, self.turn_timeout_s.get("default", 300)))
@@ -260,7 +268,10 @@ class _Chat:
                 cur.append(m)
                 last_rx = rx
             t = self.now()
-            if cur and (t - last_rx).total_seconds() >= self.quiet_s:
+            quiet = self.quiet_s
+            if cur and re.search(self.o.cfg.progress_pattern, cur[-1].text or ""):
+                quiet = max(quiet, self.o.cfg.progress_hold_s)  # a progress note, not the answer: keep listening
+            if cur and (t - last_rx).total_seconds() >= quiet:
                 close()
                 if stop_on_quiet:
                     return closed, "quiet"

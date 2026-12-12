@@ -6,6 +6,7 @@ import json
 import os
 import random
 import shutil
+import tempfile
 import sys
 from datetime import date, datetime
 from pathlib import Path
@@ -414,3 +415,11 @@ def test_resume_skips_finished_case_variants_and_reruns_setup_errors(tmp_path):
     assert "A01" not in sent and "B04" in sent  # finished case untouched; the setup error runs again
     assert (run_dir / "fake/A01/HG/meta.json").read_text() == first
     assert read_variant(run_dir / "fake/B04/HG")["meta"].status != "setup_error"  # it ran again
+
+
+def test_progress_note_keeps_the_turn_open_until_the_real_answer():
+    script = {"A01": [FakeRule(None, [FakeSay("Theek hai.", 1)]),  # the onboarding
+                      FakeRule("kal|yesterday", [FakeSay("Checking, 2 min.", 1), FakeSay("Thursday 10 Dec and Saturday 12 Dec.", 90)])]}
+    run_dir, _ = run(Path(tempfile.mkdtemp()), config(cut="core"), [CASES["A01"]], FakeBackend(), script)
+    lines = [ln for ln in read_variant(run_dir / "fake/A01/HG")["lines"] if ln.role == "agent" and ln.turn == 1]
+    assert len(lines) == 1 and "Checking" in lines[0].text and "Saturday 12 Dec" in lines[0].text
