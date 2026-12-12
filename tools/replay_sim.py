@@ -6,13 +6,15 @@ For every recorded variant (sim.jsonl): replay the agent's lines through a fresh
 with the recorded one; and if the chat ended with nothing asked on a world-graded case whose world the agent never
 changed, the end hold would have kept listening. Either way the variant must run again. For serial agents (one
 continuous chat) the variant that ran next in the same chat runs again too: a late action lands in its window.
-Prints a per-agent summary and writes the re-run list (agent -> case ids) as JSON.
+Only each agent's current result per case variant is replayed (a later run on the command line replaces an
+earlier one, as in tools/status.py --merge). Prints a per-agent summary and writes the re-run list as JSON.
 """
 
 from __future__ import annotations
 
 import json
 import sys
+from datetime import datetime
 from collections import defaultdict
 from pathlib import Path
 
@@ -25,6 +27,8 @@ from pa_evals.live.schema import Snapshot  # noqa: E402
 from pa_evals.live.validate import LIVE_DIR, load_base, load_case  # noqa: E402
 
 BASE = load_base()
+# chats started from here on already ran under the request rule and the end hold (commit efa13b4, 12 Dec 07:19)
+NEW_RULES_AT = "2026-12-12T07:19:00+05:30"
 SERIAL = {"ira", "dots", "duet", "hark", "instinct"}  # every product agent ran serial in runs 1-2
 
 
@@ -49,6 +53,10 @@ def replay(vdir: Path, case) -> str | None:
 
 
 def main(runs: list[Path], out: Path) -> None:
+    sys.path.insert(0, str(ROOT / "tools"))
+    from status import merged  # each agent's current result per case variant (later runs win)
+
+    current = {m.resolve() for ms in merged(runs).values() for m in ms}
     cases: dict[str, object] = {}
     rerun: dict[str, set[str]] = defaultdict(set)
     why: dict[str, dict[str, str]] = defaultdict(dict)
@@ -59,7 +67,10 @@ def main(runs: list[Path], out: Path) -> None:
             order = []  # (ended_at, case, variant) for the serial chat order
             for meta in agent_dir.glob("*/*/meta.json"):
                 m = json.loads(meta.read_text())
-                order.append((m["ended_at"], m["case_id"], m["variant"], m["status"]))
+                st = m["status"] if meta.resolve() in current else "superseded"
+                if st == "ok" and datetime.fromisoformat(m["send_time"]) >= datetime.fromisoformat(NEW_RULES_AT):
+                    st = "new-rules"  # ran under the current rules: nothing to replay
+                order.append((m["ended_at"], m["case_id"], m["variant"], st))
             order.sort()
             for i, (_, cid, var, st) in enumerate(order):
                 if st != "ok":
@@ -82,9 +93,16 @@ def main(runs: list[Path], out: Path) -> None:
 
 
 if __name__ == "__main__":
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    out = ROOT / "runs" / "replay.json"
-    if "--out" in sys.argv:
-        out = Path(sys.argv[sys.argv.index("--out") + 1])
-        args = [a for a in args if a != str(out)]
-    main([Path(a) for a in args], out)
+    argv = sys.argv[1:]
+    out, agent = ROOT / "runs" / "replay.json", None
+    if "--out" in argv:
+        i = argv.index("--out"); out = Path(argv[i + 1]); del argv[i:i + 2]
+    if "--cases-for" in argv:  # print only that agent's comma list (for chaining into `evals live run --cases`)
+        i = argv.index("--cases-for"); agent = argv[i + 1]; del argv[i:i + 2]
+    if agent:
+        import contextlib, io
+        with contextlib.redirect_stdout(io.StringIO()):
+            main([Path(a) for a in argv], out)
+        print(",".join(json.loads(out.read_text())["rerun"].get(agent, [])))
+    else:
+        main([Path(a) for a in argv], out)
