@@ -14,21 +14,19 @@ from __future__ import annotations
 
 import json
 import sys
-from datetime import datetime
 from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from pa_evals.live import textmatch as tm  # noqa: E402
 from pa_evals.live.runner.orchestrator import agent_changed, grades_world, touches_world  # noqa: E402
 from pa_evals.live.runner.simulator import Simulator  # noqa: E402
 from pa_evals.live.schema import Snapshot  # noqa: E402
 from pa_evals.live.validate import LIVE_DIR, load_base, load_case  # noqa: E402
 
 BASE = load_base()
-# chats started from here on already ran under the request rule and the end hold (commit efa13b4, 12 Dec 07:19)
-NEW_RULES_AT = "2026-12-12T07:19:00+05:30"
 SERIAL = {"ira", "dots", "duet", "hark", "instinct"}  # every product agent ran serial in runs 1-2
 
 
@@ -44,11 +42,18 @@ def replay(vdir: Path, case) -> str | None:
         if (d.rule, d.rule_id) != (r["rule"], r.get("rule_id")):
             return f"row {r['i']}: was {r['rule']}/{r.get('rule_id')}, now {d.rule}/{d.rule_id}"
     last = rows[-1]
-    if last["rule"] == "end" and not d.questions and touches_world(case) and grades_world(case):
+    if last["rule"] != "end" or d.questions or not touches_world(case):
+        return None
+    log = vdir / "driver.log"
+    if log.exists() and "end hold" in log.read_text():
+        return None  # the end hold already ran in this chat
+    if grades_world(case):
         b, a = vdir / "world_before.json", vdir / "world_after.json"
         if b.exists() and a.exists():
             if not agent_changed(Snapshot.model_validate_json(b.read_text()), Snapshot.model_validate_json(a.read_text())):
                 return "end hold: chat ended with nothing asked and the world unchanged"
+    elif case.lane == "M" and tm.promises_work(last.get("agent_text") or ""):
+        return "end hold: mail case ended on promised work ('verify karunga')"
     return None
 
 
@@ -68,8 +73,6 @@ def main(runs: list[Path], out: Path) -> None:
             for meta in agent_dir.glob("*/*/meta.json"):
                 m = json.loads(meta.read_text())
                 st = m["status"] if meta.resolve() in current else "superseded"
-                if st == "ok" and datetime.fromisoformat(m["send_time"]) >= datetime.fromisoformat(NEW_RULES_AT):
-                    st = "new-rules"  # ran under the current rules: nothing to replay
                 order.append((m["ended_at"], m["case_id"], m["variant"], st))
             order.sort()
             for i, (_, cid, var, st) in enumerate(order):

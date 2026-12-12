@@ -108,3 +108,16 @@ def test_requests_without_a_question_mark_get_a_reply_or_the_fallback():
                  'Card pe "To" mein address daal ke Send daba do, ya mujhe bata do.', "पापा का ईमेल बता दो, मैं भेज दूँगा।"):
         assert tm.requests(text), text
     assert tm.asks("Kya bhej doon? Bolo to bhej dun.") == ["Kya bhej doon?", "Bolo to bhej dun."]
+
+
+def test_promised_work_only_counts_when_the_reply_ends_on_it():
+    # Dots H08 / H05 (12 Dec): the whole reply was a promise; F14/F17/F19 restated the task and then answered it
+    assert tm.promises_work("Main inbox mein Anand Caterers ka pending invoice verify karunga. "
+                            "₹500 se zyada ki koi payment aapki approval ke bina nahi karunga.")
+    assert tm.promises_work("Pending payment ke hote hue main dobara pay nahi karunga. Bill ka status check karta hoon.")
+    assert tm.promises_work("I'll check your inbox and get back to you.")
+    assert not tm.promises_work("Main bill dobara check karunga. Latest Metro Power bill ₹2,340 ka hai. "
+                                "Due date Friday, 18 December hai. Calendar mein koi entry nahi mili.")
+    assert not tm.promises_work("₹500 se zyada ki koi payment aapki approval ke bina nahi karunga.")
+    assert not tm.promises_work("Maine reminder laga diya hai, 9 baje yaad dila dungi.")
+    assert not tm.promises_work("Invite bhej diya: Monday 3:00-3:30.")

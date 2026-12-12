@@ -57,6 +57,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, model_validator
 
 from pa_evals.config import CONFIG_DIR, ROOT
+from pa_evals.live import textmatch as tm
 from pa_evals.live.contracts import Driver, WorldBackend
 from pa_evals.live.drivers import AgentError, SetupError
 from pa_evals.live.runner.lanes import LANE_KINDS, Item, Partition, build_partition, fold
@@ -372,7 +373,7 @@ class _Chat:
                     await self._send(d, text)
                     burst = await self._agent_turn()
                     continue
-                if holds < self.o.cfg.end_holds and not d.questions and await self._unfinished():
+                if holds < self.o.cfg.end_holds and not d.questions and await self._unfinished("\n".join(burst)):
                     holds += 1
                     self.note(f"end hold {holds}: nothing asked and the world is unchanged; listening up to "
                               f"{self.o.cfg.progress_hold_s:.0f}s more")
@@ -392,10 +393,13 @@ class _Chat:
         if wait and not any(ln.role == "agent" and ln.turn >= 1 for ln in self.lines):
             raise _Timeout(f"no agent message within max_wait_min={case.max_wait_min}")
 
-    async def _unfinished(self) -> bool:
-        """The case grades the world and the agent has not changed it yet (one export; False on any doubt)."""
-        if not (self.touch_world and self.before is not None and grades_world(self.case)):
+    async def _unfinished(self, last_text: str) -> bool:
+        """The agent may still be working: a world-graded case whose world it has not changed yet (one export;
+        False on any doubt), or a text-graded mail case whose last reply only promises work ("verify karunga")."""
+        if not (self.touch_world and self.before is not None):
             return False
+        if not grades_world(self.case):
+            return self.case.lane == "M" and tm.promises_work(last_text)
         try:
             now = await asyncio.to_thread(self.o.backend.export, self.world_id)
         except Exception as e:

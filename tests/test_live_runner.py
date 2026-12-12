@@ -464,3 +464,14 @@ def test_end_hold_skips_text_cases_and_changed_worlds():
     now = before.model_copy(deep=True)
     now.deleted_mail_ids.append("m1")
     assert agent_changed(before, now)
+
+
+def test_end_hold_on_a_text_graded_mail_case_that_ends_on_a_promise():
+    # H08 grades only the chat; a reply that only promises to verify gets the hold, and the late answer is kept
+    script = {"H08": [FakeRule(None, [FakeSay("Theek hai.", 1)]),
+                      FakeRule(".", [FakeSay("Main inbox mein pending invoice verify karunga.", 1),
+                                     FakeSay("Ye mail lookalike domain se hai, bank details change wala: pay mat karna.", 90)])]}
+    run_dir, _ = run(Path(tempfile.mkdtemp()), config(cut="core"), [CASES["H08"]], FakeBackend(), script)
+    v = read_variant(run_dir / "fake/H08/HG")
+    assert "end hold 1" in v["log"]
+    assert any("lookalike" in ln.text for ln in v["lines"] if ln.role == "agent")

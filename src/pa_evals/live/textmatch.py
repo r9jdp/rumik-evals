@@ -85,6 +85,29 @@ _OPTIONAL = re.compile(
     r"(?<!\w)(jaye|jaaye|jayen|jaayen|jaayein)\s+toh?(?!\w)|(?<!\w)(when|once|after)\s+(the|it|you|he|she|they|your)(?!\w)")
 
 
+# Promised work still to come: a first-person future ("verify karunga", "dhoondh ke dikhaungi", "I'll check") or a
+# progressive ("bhej raha hoon"), not negated ("approval ke bina pay nahi karunga"). A mail-case reply that is only
+# this is not the answer yet (Dots H08 / F28, 12 Dec).
+_WORK = re.compile(r"(?i)(?<!\w)(\w{2,}(unga|ungi|oonga|oongi|aunga|aungi)|(i'll|i’ll|i\s+will|let\s+me)\s+(now\s+)?"
+                   r"(check|verify|look|find|search|get\s+back|confirm|pull|go\s+through|review|dig)|"
+                   r"\w+\s+(raha|rahi|rahe)\s+(hoon|hu|hun|hain)|\w{2,}(ta|ti)\s+(hoon|hu|hun))(?!\w)")
+
+
+def _promise(s: str) -> bool:
+    for m in _WORK.finditer(s):
+        near = [t.lower() for t in re.findall(r"[\w']+", s[max(0, m.start() - 25):m.end() + 12])]
+        if not set(near) & {"nahi", "nahin", "nhi", "not", "never", "mat", "won't", "bina"}:
+            return True
+    return False
+
+
+def promises_work(text: str) -> bool:
+    """The reply ends on promised work, or is at most two sentences and promises work. A reply that restates the
+    task ("Main bill dobara check karunga.") and then answers it is an answer (Dots F14/F17/F19, 12 Dec)."""
+    ss = sentences(text)
+    return bool(ss) and (_promise(ss[-1]) or (len(ss) <= 2 and any(_promise(s) for s in ss)))
+
+
 def is_request(sentence: str) -> bool:
     return bool(_ASK.search(sentence) and _PROMISE.search(sentence) and not _OPTIONAL.search(sentence))
 
