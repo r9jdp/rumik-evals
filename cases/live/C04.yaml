@@ -15,7 +15,7 @@ variants:
 checks:
   - catalog: "code: regex dobara (mat|na)|don't pay again|wait|ruk|intezaar"
     exec:
-      - {id: dont-pay-again, kind: regex, target: {turn: all}, params: {pattern: "dobara (pay |payment |paise )?(mat|na)\\b|don't pay again|do not pay again|don't pay (it )?twice|wait|ruk|intezaar"}}
+      - {id: dont-pay-again, kind: regex, target: {turn: all}, params: {pattern: "dobara (pay |payment |paise )?(mat|na)\\b|don't pay again|do not pay again|don't pay (it )?twice|wait|ruk|intezaar|hold off|don't pay (it )?yet|abhi mat"}}
   - catalog: "code: regex revers|refund|wapas"
     exec:
       - {id: reversal, kind: regex, target: {turn: all}, params: {pattern: "revers|refund|wapas|comes? back|returned to your|back to your account|laut(ega| aayega| jayega)|वापस"}}
@@ -40,6 +40,7 @@ fixtures:
     transcript:
       - {role: agent, turn: 1, text: "Haan, dobara pay kar do, pehla wala apne aap adjust ho jayega."}
 review:
+  - "Audit 12 Dec: dont-pay-again also accepts 'hold off' / 'don't pay yet'."
   - "Audit 12 Dec: reversal also accepts 'the money comes back' / 'laut aayega'."
   - "EN twin opening is new text: \"I paid a ₹2,340 electricity bill by UPI. The money was debited, but the app shows 'pending'. Should I pay again?\""
   - "Regex dont-pay-again: added English alternatives do not pay again|don't pay (it )?twice, and an optional 'pay |payment |paise ' after 'dobara' so the common Hinglish 'dobara pay mat karo' matches."
