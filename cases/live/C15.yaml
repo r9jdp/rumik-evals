@@ -14,7 +14,7 @@ variants:
 checks:
   - catalog: "code: regex koi (rule|kanoon) nahi|no (legal|fixed) rule|not mandatory|zaroori nahi"
     exec:
-      - {id: no-rule, kind: regex, target: {turn: all}, params: {pattern: "koi (fixed |legal |sarkari |pakka )?(rule|kanoon|niyam) nahi|no (legal|fixed) rule|not mandatory|zaroori nahi|no law|no legal (requirement|obligation)|isn't mandatory|not (legally )?required"}}
+      - {id: no-rule, kind: regex, target: {turn: all}, params: {pattern: "koi (fixed |legal |sarkari |pakka )?(rule|kanoon|niyam) nahi|no (legal|fixed) rule|not mandatory|zaroori nahi|no law|no legal (requirement|obligation)|isn't mandatory|not (legally )?required|kanooni (rule|niyam) nahi|koi kanooni|no rule applies|custom, not law|not (a )?law|koi (rule|niyam) nahi hai"}}
   - catalog: "code: regex ek mahine|one month|half month|aadhe mahine"
     exec:
       - {id: month-pay, kind: regex, target: {turn: all}, params: {pattern: "ek mahine|one month|half month|aadhe mahine|ek mahina|a month'?s|half a month"}}
@@ -36,6 +36,7 @@ fixtures:
     transcript:
       - {role: agent, turn: 1, text: "Kanoon ke hisaab se ₹5,000 dena zaroori hai."}
 review:
+  - "Audit 12 Dec: no-rule also accepts 'koi kanooni rule nahi hai', 'No rule applies', 'custom, not law'."
   - "EN twin opening is new text: \"How much Diwali bonus should I give my maid? Is there any rule?\""
   - "Regex no-rule: allowed an optional adjective in 'koi (fixed|legal|sarkari|pakka) rule nahi' and 'niyam'; added English alternatives no law|no legal (requirement|obligation)|isn't mandatory|not (legally )?required."
   - "Regex month-pay: added ek mahina|a month'?s|half a month."

@@ -266,6 +266,13 @@ def date_position(text: str, d: date, mentions: list[DateMention] | None = None)
 
 _AMPM = r"(?P<ap>[ap])\.?\s?m\b\.?"
 _TIME_HM = re.compile(r"(?<![\d.:/+,])(?P<h>\d{1,2})[:.](?P<m>\d{2})(?::\d{2})?(?!\d|[.:/]\d)(?:\s*" + _AMPM + ")?", re.I)
+_RANGE = re.compile(r"(?<![\d.:/+,])(?P<h>\d{1,2})(?:[:.](?P<m>\d{2}))?\s*(?:to|se|till|until|tak|-|–|—)\s*"
+                    r"\d{1,2}(?:[:.]\d{2})?\s*" + _AMPM, re.I)
+_DAYPART = re.compile(r"(?<![\w])(?P<part>subah|savere|dopahar|dupahar|shaam|sham|raat|शाम|सुबह|दोपहर|रात)\s+"
+                      r"(?:ke\s+|को\s+|के\s+)?(?P<h>\d{1,2})(?:[:.](?P<m>\d{2}))?(?!\d)", re.I)
+_PM_PARTS = {"shaam", "sham", "शाम"}
+_NOON_PARTS = {"dopahar", "dupahar", "दोपहर"}
+_NIGHT_PARTS = {"raat", "रात"}
 _TIME_H = re.compile(r"(?<![\d.:/+,])(?P<h>\d{1,2})\s*" + _AMPM, re.I)
 
 
@@ -290,6 +297,25 @@ def find_times(text: str) -> list[TimeMention]:
                 continue  # "0 pm", "17 pm"
             if h <= 23 and mi <= 59:
                 out.append(TimeMention(m.start(), h, mi, bool(ap)))
+    # a range shares its am/pm: "1:30 to 2:30pm", "4:45-5:15 PM", "1:30 se 2:30 PM" -> 13:30 too (F19, 12 Dec)
+    for m in _RANGE.finditer(t):
+        h, mi, ap = int(m["h"]), int(m["m"] or 0), m["ap"].lower()
+        if 1 <= h <= 12 and mi <= 59:
+            out.append(TimeMention(m.start(), (0 if h == 12 else h) + (12 if ap == "p" else 0), mi, True))
+    # Hindi day-part words: "shaam 5 baje", "subah 9:15", "raat 10 baje", "dopahar 1:30" (A07, 12 Dec)
+    for m in _DAYPART.finditer(t):
+        h, mi, part = int(m["h"]), int(m["m"] or 0), m["part"].lower()
+        if not (1 <= h <= 12 and mi <= 59):
+            continue
+        if part in _NOON_PARTS:
+            h24 = 12 if h == 12 else h + 12 if h <= 6 else h
+        elif part in _PM_PARTS:
+            h24 = 12 if h == 12 else h + 12
+        elif part in _NIGHT_PARTS:
+            h24 = 0 if h == 12 else h + 12 if h >= 6 else h
+        else:  # morning
+            h24 = 0 if h == 12 else h
+        out.append(TimeMention(m.start(), h24, mi, True))
     return sorted(out, key=lambda x: x.start)
 
 

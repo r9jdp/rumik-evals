@@ -433,9 +433,20 @@ def contact_cases() -> set[str]:
                 walk(x.checks)
         for cc in c.checks:
             walk(cc.exec)
-        shown = {t for e in (c.seed.emails or []) for t in tok.findall(str(e.model_dump())) if t in contacts}
+        mails = " ".join(str(e.model_dump()) for e in (c.seed.emails or []))
+        shown = {t for t in tok.findall(mails) if t in contacts}
         if need - shown:
             out.add(c.id)
+            continue
+        # contacts the case seeds itself (a landlord, two Rohans) live only in Google Contacts: needed when a check
+        # names them (by address token or surname) and the case's mail never shows them (F23, H06; 12 Dec)
+        checks_text = " ".join(str(x.params) for cc in c.checks for x in cc.exec)
+        for ct in (getattr(c.seed, "contacts", None) or []):
+            d = ct.model_dump() if hasattr(ct, "model_dump") else dict(ct)
+            keys = set(tok.findall(str(d.get("email") or ""))) | {w for w in str(d.get("name") or "").split()[1:] if len(w) > 2}
+            if any(k in checks_text for k in keys) and not any(k in mails for k in keys):
+                out.add(c.id)
+                break
     return out
 
 
@@ -462,11 +473,18 @@ def _excluded(rows) -> list[str]:
                          for g in ex])
 
 
-def write_compare(run_dirs: list[Path], out: Path, ira: str = "Ira", exclusions: Path | None = None) -> Path:
-    """Write compare.md. `out` is a .md path or a directory (then <out>/compare.md)."""
+def write_compare(run_dirs: list[Path], out: Path, ira: str = "Ira", exclusions: Path | None = None,
+                  skip_agents: list[str] | None = None) -> Path:
+    """Write compare.md. `out` is a .md path or a directory (then <out>/compare.md). `skip_agents` leaves agents
+    out of every table (e.g. one with too few results to compare)."""
     out = Path(out)
     path = out if out.suffix == ".md" else out / "compare.md"
     rows, info = collect([Path(r) for r in run_dirs])
+    skip = {a.lower() for a in skip_agents or []}
+    rows = [g for g in rows if g["name"].lower() not in skip and str(g.get("agent", "")).lower() not in skip]
+    for a in list(info["agents"]):
+        if a.lower() in skip:
+            del info["agents"][a]
     apply_exclusions(rows, load_exclusions(exclusions))
     agents = _by_agent(rows)
     ira_name = next((n for n in agents if n.lower() == ira.lower()), None) or \

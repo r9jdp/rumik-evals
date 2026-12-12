@@ -17,7 +17,7 @@ checks:
       - id: dubai-1830
         kind: regex
         params:
-          pattern: "dubai(?:(?!san francisco|\\bsf\\b|california)[\\s\\S]){0,150}?(?:\\b18[:.]30|\\b0?6[:.]30\\s*(?:pm|p\\.m))"
+          pattern: "dubai(?:(?!san francisco|\\bsf\\b|california)[\\s\\S]){0,150}?(?:\\b18[:.]30|\\b0?6[:.]30\\s*(?:pm|p\\.m)|shaam\\s+6[:.]30)|(?:\\b18[:.]30|\\b0?6[:.]30\\s*(?:pm|p\\.m)\\.?)\\s+(?:in\\s+)?dubai"
   - catalog: "key: San Francisco 06:30 on 16 Jan"
     exec:
       - id: sf-0630
@@ -54,5 +54,6 @@ fixtures:
     transcript:
       - {role: agent, turn: 1, text: "Dubai: 21:30, San Francisco: 07:30 am (16 Jan)."}
 review:
+  - "Audit 12 Dec: dubai-1830 also accepts '6:30 p.m. in Dubai' (time first) and 'Dubai: shaam 6:30'."
   - "EN twin opening is new text."
   - "Stricter than a bare time check: each time must follow its city within 150 characters without crossing the other city. 'On 16 Jan' is: 16 Jan (or 'same day/morning', '16th') present, plus an added check that 15 Jan is absent, since 'the previous day' is the realistic slip."
