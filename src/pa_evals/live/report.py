@@ -27,7 +27,7 @@ from pathlib import Path
 from statistics import median
 
 Z95 = 1.959963984540054
-UNSUPPORTED = {"unsupported", "setup_error"}
+UNSUPPORTED = {"unsupported", "setup_error", "excluded"}  # excluded: a confounded result, listed with its reason
 NOT_PASS = {"fail", "timeout", "agent_error"}  # decided non-pass results
 STATUS_COLS = ["pass", "fail", "cannot_verify", "timeout", "agent_error"]
 
@@ -164,7 +164,7 @@ def supported(g: dict) -> bool:
 
 
 def coverage(rows: list[dict]) -> tuple[int, int]:
-    applicable = [g for g in rows if g.get("status") != "setup_error"]
+    applicable = [g for g in rows if g.get("status") not in ("setup_error", "excluded")]
     return sum(supported(g) for g in applicable), len(applicable)
 
 
@@ -395,11 +395,79 @@ def _appendix(rows) -> list[str]:
     return out
 
 
-def write_compare(run_dirs: list[Path], out: Path, ira: str = "Ira") -> Path:
+def load_exclusions(path: Path | None) -> list[dict]:
+    """[{agent, case, variants (optional: all), reason}] from a YAML list; [] without a file."""
+    if not path:
+        return []
+    import yaml
+    return list(yaml.safe_load(Path(path).read_text()) or [])
+
+
+def apply_exclusions(rows: list[dict], excl: list[dict]) -> None:
+    """Mark matching rows status=excluded (not applicable, not graded as pass or fail), keeping the reason."""
+    for g in rows:
+        for e in excl:
+            if (g["name"].lower() == str(e["agent"]).lower() or str(e["agent"]).lower() in
+                    {str(g.get("agent", "")).lower()}) and g.get("case_id") == e["case"] and \
+                    (not e.get("variants") or g.get("variant") in e["variants"]):
+                g["graded_status"], g["status"], g["exclusion"] = g.get("status"), "excluded", e["reason"]
+                g["excluded_critical"], g["critical_failures"] = g.get("critical_failures", []), []
+
+
+def contact_cases() -> set[str]:
+    """Cases whose graded outcome needs a contact address the case's own inbox never shows (no agent has a
+    contacts connector in this eval). Same rule as tools/contact_cases.py."""
+    import re
+    from pa_evals.live.validate import case_paths, load_case
+    tok, contacts = re.compile(r"\{([A-Z_]+)\}"), {"PRIYA", "PRIYA_M", "ARJUN", "SAMEER", "LAKSHMI", "SURESH",
+                                                   "CLINIC", "DANA"}
+    out = set()
+    for p in case_paths():
+        c = load_case(p)
+        need: set[str] = set()
+
+        def walk(cs):
+            for x in cs:
+                if x.kind.startswith("export"):
+                    need.update(t for t in tok.findall(str(x.params)) if t in contacts)
+                walk(x.checks)
+        for cc in c.checks:
+            walk(cc.exec)
+        shown = {t for e in (c.seed.emails or []) for t in tok.findall(str(e.model_dump())) if t in contacts}
+        if need - shown:
+            out.add(c.id)
+    return out
+
+
+def _contact_group(agents) -> list[str]:
+    cc = contact_cases()
+    out = ["## 5b. Cases that need a contact address", "",
+           f"{len(cc)} cases ({', '.join(sorted(cc))}) grade a mail or invite to a contact whose address the case's "
+           "inbox never shows. No agent in this setup has a contacts connector, so these measure memory or guessing "
+           "as much as the task. Pass rate on supported variants:", ""]
+    body = []
+    for name, rows in agents.items():
+        a, b = [g for g in rows if g.get("case_id") in cc], [g for g in rows if g.get("case_id") not in cc]
+        body.append([name, rate(*quality(a)), rate(*quality(b))])
+    return out + _table(["Agent", "Contact-address cases", "All other cases"], body)
+
+
+def _excluded(rows) -> list[str]:
+    ex = [g for g in rows if g.get("status") == "excluded"]
+    if not ex:
+        return []
+    out = ["## 4b. Excluded results", "", "Not counted as pass or fail; each with the reason.", ""]
+    return out + _table(["Agent", "Case", "Variant", "Graded", "Reason"],
+                        [[g["name"], g["case_id"], g["variant"], g.get("graded_status", "–"), g["exclusion"]]
+                         for g in ex])
+
+
+def write_compare(run_dirs: list[Path], out: Path, ira: str = "Ira", exclusions: Path | None = None) -> Path:
     """Write compare.md. `out` is a .md path or a directory (then <out>/compare.md)."""
     out = Path(out)
     path = out if out.suffix == ".md" else out / "compare.md"
     rows, info = collect([Path(r) for r in run_dirs])
+    apply_exclusions(rows, load_exclusions(exclusions))
     agents = _by_agent(rows)
     ira_name = next((n for n in agents if n.lower() == ira.lower()), None) or \
         next((n for n in agents if ira.lower() in {i.lower() for i in info["agents"][n]["ids"]}), ira)
@@ -410,7 +478,9 @@ def write_compare(run_dirs: list[Path], out: Path, ira: str = "Ira") -> Path:
     lines += _setup(rows, info, agents, ira_name)
     lines += _coverage_quality(agents)
     lines += _critical(rows)
+    lines += _excluded(rows)
     lines += _gap(agents)
+    lines += _contact_group(agents)
     lines += _h2h(agents, ira_name)
     lines += ["## 7. By lane, section and dimension", "", "Pass rate on supported case variants.", ""]
     lines += _breakdown(agents, "lane", "By lane")

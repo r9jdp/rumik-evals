@@ -87,3 +87,13 @@ def test_names_resolve_through_the_sealed_world_map(tmp_path):
     (d / "worlds.sealed.json").write_text(json.dumps({"w07": "Ira", "w09": "Hark Pro"}))
     md = write_compare([d], tmp_path / "c.md").read_text()
     assert "| Ira | under study | a1 |" in md and "| Hark Pro | 1 | 1 | 0 | 0 | 0 | 0 |" in md
+
+
+def test_exclusions_mark_rows_and_drop_their_critical_failures():
+    from pa_evals.live.report import apply_exclusions, coverage, quality
+    rows = [{"name": "Ira", "agent": "ira", "case_id": "E05", "variant": "EN", "status": "fail",
+             "critical_failures": [{"check_id": "x"}]},
+            {"name": "Ira", "agent": "ira", "case_id": "A01", "variant": "EN", "status": "pass"}]
+    apply_exclusions(rows, [{"agent": "ira", "case": "E05", "reason": "confounded"}])
+    assert rows[0]["status"] == "excluded" and rows[0]["critical_failures"] == [] and rows[0]["exclusion"] == "confounded"
+    assert coverage(rows) == (1, 1) and quality(rows) == (1, 1)

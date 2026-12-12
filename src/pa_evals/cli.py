@@ -319,10 +319,12 @@ def live_grade(run: Path, config: Optional[Path] = typer.Option(None, "--config"
 
 
 @live.command("compare")
-def live_compare(runs: list[Path], out: Path = typer.Option(Path("compare.md"), "--out")) -> None:
-    """Write the cross-agent comparison report from one or more run folders."""
+def live_compare(runs: list[Path], out: Path = typer.Option(Path("compare.md"), "--out"),
+                 exclusions: Optional[Path] = typer.Option(None, "--exclusions",
+                                                           help="YAML list of confounded results to exclude")) -> None:
+    """Write the cross-agent comparison report from one or more run folders (later runs replace earlier ones)."""
     write_compare = _lazy("pa_evals.live.report", "write_compare")
-    typer.echo(f"wrote {write_compare(list(runs), out)}")
+    typer.echo(f"wrote {write_compare(list(runs), out, exclusions=exclusions)}")
 
 
 if __name__ == "__main__":

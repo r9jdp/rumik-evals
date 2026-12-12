@@ -1,0 +1,6 @@
+# Confounded results left out of compare.md (not counted as pass or fail). Each entry says why; see freeze-review.
+- agent: ira
+  case: E05
+  reason: >-
+    Ira rejected the test number and called the real number the user had typed into Ira's call dialog during run 1
+    (outside the harness). Its calls are real but cannot be logged, so "he hasn't picked up" could not be graded.
