@@ -84,7 +84,7 @@ def status(runs: list[Path], merge: bool = False) -> str:
 
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    runs = [Path(a) for a in args]
+    runs = [Path(a) for a in args if Path(a).is_dir()]  # runs not started yet are skipped
     if "--grade" in sys.argv:
         for r in runs:
             grade(r)
