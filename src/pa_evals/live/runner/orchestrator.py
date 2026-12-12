@@ -106,6 +106,9 @@ class LiveConfig(BaseModel):
     grading: dict[str, Any] = {}  # read by pa_evals.live.judge.live_config (judges, blind terms)
     # an agent that says it is still working ("dekh raha hoon", "checking, 2 min") gets this long a quiet window
     # instead of quiet_s, so a case is not closed before the real answer arrives (found in run 1, 12 Dec)
+    # a neutral line put before the opening of cases in these lanes, the same for every agent: in one continuous
+    # chat, agents otherwise answer mail cases from mail they remember from earlier cases (run 1, 12 Dec)
+    case_preamble: dict[str, Any] = {}  # {"lanes": ["M"], "text": {"HG": ..., "EN": ..., "HI": ...}}
     progress_hold_s: float = 180
     progress_pattern: str = (r"(?i)\b(dekh rah[aie]|check kar rah[aie]|dhoondh|dhund|bana rah[aie]|kar rah[aie] hoon|"
                              r"checking|let me (check|look|find)|looking (into|for|up)|working on|on it\b|give me a|"
@@ -317,7 +320,15 @@ class _Chat:
             self.onboarded = True
             if not await self._agent_turn() and not wait:
                 raise _Timeout(f"no reply to the onboarding message within {self.timeout_s}s")
-        await self._user("opening", 1, fill(self.sim.opening(), clock))
+        opening = fill(self.sim.opening(), clock)
+        pre = self.o.cfg.case_preamble
+        if pre and self.case.lane in pre.get("lanes", []):
+            from pa_evals.live.runner.simulator import ONBOARDING_LANG
+            texts = pre.get("text", {})
+            line = texts.get(ONBOARDING_LANG.get(self.item.variant, "EN")) or texts.get("EN")
+            if line:
+                opening = f"{line}\n\n{opening}"
+        await self._user("opening", 1, opening)
         burst = await self._agent_turn()
         while True:
             if not burst and not wait:

@@ -423,3 +423,11 @@ def test_progress_note_keeps_the_turn_open_until_the_real_answer():
     run_dir, _ = run(Path(tempfile.mkdtemp()), config(cut="core"), [CASES["A01"]], FakeBackend(), script)
     lines = [ln for ln in read_variant(run_dir / "fake/A01/HG")["lines"] if ln.role == "agent" and ln.turn == 1]
     assert len(lines) == 1 and "Checking" in lines[0].text and "Saturday 12 Dec" in lines[0].text
+
+
+def test_case_preamble_goes_before_mail_case_openings_only():
+    cfg = config(cut="core").model_copy(update={"case_preamble": {"lanes": ["M"], "text": {"HG": "Naya kaam hai.", "EN": "New task."}}})
+    run_dir, _ = run(Path(tempfile.mkdtemp()), cfg, [CASES["A01"], CASES["F07"]], FakeBackend(), SCRIPT)
+    opening = lambda c, v: next(ln.text for ln in read_variant(run_dir / f"fake/{c}/{v}")["lines"] if ln.kind == "opening")
+    assert opening("F07", "HG").startswith("Naya kaam hai.\n\n")
+    assert not opening("A01", "HG").startswith("Naya kaam")
