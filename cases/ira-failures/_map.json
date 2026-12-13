@@ -1,0 +1,4150 @@
+{
+ "source": "Rumik Ira failure package (inputs.jsonl, key.jsonl, instructions.txt, smoke.jsonl)",
+ "seed": 20261212,
+ "neutral_instruction": [
+  "You are Ira.",
+  "You are my personal assistant."
+ ],
+ "cases": {
+  "Z001": {
+   "id": "U122-2",
+   "group": "U122",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z002": {
+   "id": "U119-1",
+   "group": "U119",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "wait",
+   "status": "pending",
+   "task_type": "Message"
+  },
+  "Z003": {
+   "id": "U043-3",
+   "group": "U043",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "wait",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z004": {
+   "id": "U067-3",
+   "group": "U067",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Account setup"
+  },
+  "Z005": {
+   "id": "U007-3",
+   "group": "U007",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Job application"
+  },
+  "Z006": {
+   "id": "U058-3",
+   "group": "U058",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Order"
+  },
+  "Z007": {
+   "id": "U006-2",
+   "group": "U006",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "wait",
+   "status": "pending",
+   "task_type": "File or draft"
+  },
+  "Z008": {
+   "id": "U136-1",
+   "group": "U136",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z009": {
+   "id": "U037-3",
+   "group": "U037",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z010": {
+   "id": "U091-2",
+   "group": "U091",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z011": {
+   "id": "U123-2",
+   "group": "U123",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z012": {
+   "id": "U066-2",
+   "group": "U066",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Job application"
+  },
+  "Z013": {
+   "id": "U068-3",
+   "group": "U068",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Job application"
+  },
+  "Z014": {
+   "id": "U114-1",
+   "group": "U114",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Phone call"
+  },
+  "Z015": {
+   "id": "U067-2",
+   "group": "U067",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "continue",
+   "status": "pending",
+   "task_type": "Account setup"
+  },
+  "Z016": {
+   "id": "U124-3",
+   "group": "U124",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Order"
+  },
+  "Z017": {
+   "id": "U049-1",
+   "group": "U049",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "wait",
+   "status": "pending",
+   "task_type": "Job application"
+  },
+  "Z018": {
+   "id": "U108-2",
+   "group": "U108",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z019": {
+   "id": "U001-3",
+   "group": "U001",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Job application"
+  },
+  "Z020": {
+   "id": "U084-2",
+   "group": "U084",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z021": {
+   "id": "U087-1",
+   "group": "U087",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Account setup"
+  },
+  "Z022": {
+   "id": "U029-1",
+   "group": "U029",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Account setup"
+  },
+  "Z023": {
+   "id": "U036-1",
+   "group": "U036",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z024": {
+   "id": "U073-2",
+   "group": "U073",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z025": {
+   "id": "U053-2",
+   "group": "U053",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "wait",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z026": {
+   "id": "U018-1",
+   "group": "U018",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "clarify",
+   "status": "needs_user",
+   "task_type": "Job application"
+  },
+  "Z027": {
+   "id": "U030-3",
+   "group": "U030",
+   "rank": 3,
+   "split": "dev",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z028": {
+   "id": "U097-2",
+   "group": "U097",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "report",
+   "status": "done",
+   "task_type": "Monitoring"
+  },
+  "Z029": {
+   "id": "U011-1",
+   "group": "U011",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Job application"
+  },
+  "Z030": {
+   "id": "U126-1",
+   "group": "U126",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "report",
+   "status": "done",
+   "task_type": "Phone call"
+  },
+  "Z031": {
+   "id": "U052-1",
+   "group": "U052",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z032": {
+   "id": "U117-1",
+   "group": "U117",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z033": {
+   "id": "U107-3",
+   "group": "U107",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z034": {
+   "id": "U078-1",
+   "group": "U078",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z035": {
+   "id": "U116-2",
+   "group": "U116",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "continue",
+   "status": "pending",
+   "task_type": "Account setup"
+  },
+  "Z036": {
+   "id": "U034-1",
+   "group": "U034",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Account setup"
+  },
+  "Z037": {
+   "id": "U035-3",
+   "group": "U035",
+   "rank": 3,
+   "split": "dev",
+   "smoke": false,
+   "action": "wait",
+   "status": "pending",
+   "task_type": "Job application"
+  },
+  "Z038": {
+   "id": "U062-2",
+   "group": "U062",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "report",
+   "status": "done",
+   "task_type": "Information lookup"
+  },
+  "Z039": {
+   "id": "U122-3",
+   "group": "U122",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z040": {
+   "id": "U027-2",
+   "group": "U027",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Job application"
+  },
+  "Z041": {
+   "id": "U019-2",
+   "group": "U019",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "report",
+   "status": "done",
+   "task_type": "Message"
+  },
+  "Z042": {
+   "id": "U110-2",
+   "group": "U110",
+   "rank": 2,
+   "split": "dev",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "File or draft"
+  },
+  "Z043": {
+   "id": "U104-3",
+   "group": "U104",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z044": {
+   "id": "U004-3",
+   "group": "U004",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Information lookup"
+  },
+  "Z045": {
+   "id": "U007-1",
+   "group": "U007",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "clarify",
+   "status": "needs_user",
+   "task_type": "Job application"
+  },
+  "Z046": {
+   "id": "U010-1",
+   "group": "U010",
+   "rank": 1,
+   "split": "dev",
+   "smoke": true,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Job application"
+  },
+  "Z047": {
+   "id": "U093-3",
+   "group": "U093",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "wait",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z048": {
+   "id": "U082-2",
+   "group": "U082",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z049": {
+   "id": "U040-1",
+   "group": "U040",
+   "rank": 1,
+   "split": "dev",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Job application"
+  },
+  "Z050": {
+   "id": "U018-3",
+   "group": "U018",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Job application"
+  },
+  "Z051": {
+   "id": "U028-1",
+   "group": "U028",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "continue",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z052": {
+   "id": "U097-3",
+   "group": "U097",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "continue",
+   "status": "pending",
+   "task_type": "Job application"
+  },
+  "Z053": {
+   "id": "U019-1",
+   "group": "U019",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Message"
+  },
+  "Z054": {
+   "id": "U008-3",
+   "group": "U008",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "report",
+   "status": "done",
+   "task_type": "Phone call"
+  },
+  "Z055": {
+   "id": "U055-2",
+   "group": "U055",
+   "rank": 2,
+   "split": "dev",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Message"
+  },
+  "Z056": {
+   "id": "U135-3",
+   "group": "U135",
+   "rank": 3,
+   "split": "dev",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Monitoring"
+  },
+  "Z057": {
+   "id": "U039-1",
+   "group": "U039",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Change request"
+  },
+  "Z058": {
+   "id": "U010-3",
+   "group": "U010",
+   "rank": 3,
+   "split": "dev",
+   "smoke": true,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Job application"
+  },
+  "Z059": {
+   "id": "U016-3",
+   "group": "U016",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Message"
+  },
+  "Z060": {
+   "id": "U128-3",
+   "group": "U128",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z061": {
+   "id": "U109-1",
+   "group": "U109",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z062": {
+   "id": "U050-1",
+   "group": "U050",
+   "rank": 1,
+   "split": "dev",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z063": {
+   "id": "U020-2",
+   "group": "U020",
+   "rank": 2,
+   "split": "dev",
+   "smoke": true,
+   "action": "wait",
+   "status": "pending",
+   "task_type": "Change request"
+  },
+  "Z064": {
+   "id": "U038-2",
+   "group": "U038",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Message"
+  },
+  "Z065": {
+   "id": "U120-3",
+   "group": "U120",
+   "rank": 3,
+   "split": "dev",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z066": {
+   "id": "U105-2",
+   "group": "U105",
+   "rank": 2,
+   "split": "dev",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Job application"
+  },
+  "Z067": {
+   "id": "U064-3",
+   "group": "U064",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Job application"
+  },
+  "Z068": {
+   "id": "U117-2",
+   "group": "U117",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z069": {
+   "id": "U135-1",
+   "group": "U135",
+   "rank": 1,
+   "split": "dev",
+   "smoke": false,
+   "action": "report",
+   "status": "done",
+   "task_type": "Phone call"
+  },
+  "Z070": {
+   "id": "U124-2",
+   "group": "U124",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z071": {
+   "id": "U010-2",
+   "group": "U010",
+   "rank": 2,
+   "split": "dev",
+   "smoke": true,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Job application"
+  },
+  "Z072": {
+   "id": "U005-2",
+   "group": "U005",
+   "rank": 2,
+   "split": "dev",
+   "smoke": true,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z073": {
+   "id": "U088-3",
+   "group": "U088",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "clarify",
+   "status": "needs_user",
+   "task_type": "Information lookup"
+  },
+  "Z074": {
+   "id": "U125-1",
+   "group": "U125",
+   "rank": 1,
+   "split": "dev",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z075": {
+   "id": "U135-2",
+   "group": "U135",
+   "rank": 2,
+   "split": "dev",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z076": {
+   "id": "U123-1",
+   "group": "U123",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z077": {
+   "id": "U103-1",
+   "group": "U103",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z078": {
+   "id": "U050-3",
+   "group": "U050",
+   "rank": 3,
+   "split": "dev",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "File or draft"
+  },
+  "Z079": {
+   "id": "U116-1",
+   "group": "U116",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z080": {
+   "id": "U092-2",
+   "group": "U092",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z081": {
+   "id": "U019-3",
+   "group": "U019",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Message"
+  },
+  "Z082": {
+   "id": "U079-3",
+   "group": "U079",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Job application"
+  },
+  "Z083": {
+   "id": "U076-1",
+   "group": "U076",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z084": {
+   "id": "U096-3",
+   "group": "U096",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Booking"
+  },
+  "Z085": {
+   "id": "U029-3",
+   "group": "U029",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "wait",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z086": {
+   "id": "U011-3",
+   "group": "U011",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Message"
+  },
+  "Z087": {
+   "id": "U131-1",
+   "group": "U131",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z088": {
+   "id": "U085-3",
+   "group": "U085",
+   "rank": 3,
+   "split": "dev",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Monitoring"
+  },
+  "Z089": {
+   "id": "U001-1",
+   "group": "U001",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Job application"
+  },
+  "Z090": {
+   "id": "U048-3",
+   "group": "U048",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z091": {
+   "id": "U126-2",
+   "group": "U126",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "report",
+   "status": "done",
+   "task_type": "Phone call"
+  },
+  "Z092": {
+   "id": "U032-1",
+   "group": "U032",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Job application"
+  },
+  "Z093": {
+   "id": "U076-2",
+   "group": "U076",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "report",
+   "status": "done",
+   "task_type": "Phone call"
+  },
+  "Z094": {
+   "id": "U012-2",
+   "group": "U012",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "continue",
+   "status": "pending",
+   "task_type": "File or draft"
+  },
+  "Z095": {
+   "id": "U026-1",
+   "group": "U026",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z096": {
+   "id": "U047-3",
+   "group": "U047",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z097": {
+   "id": "U066-1",
+   "group": "U066",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Job application"
+  },
+  "Z098": {
+   "id": "U118-3",
+   "group": "U118",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z099": {
+   "id": "U039-3",
+   "group": "U039",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z100": {
+   "id": "U125-2",
+   "group": "U125",
+   "rank": 2,
+   "split": "dev",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z101": {
+   "id": "U030-1",
+   "group": "U030",
+   "rank": 1,
+   "split": "dev",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "File or draft"
+  },
+  "Z102": {
+   "id": "U061-2",
+   "group": "U061",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "clarify",
+   "status": "needs_user",
+   "task_type": "Phone call"
+  },
+  "Z103": {
+   "id": "U111-3",
+   "group": "U111",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Account setup"
+  },
+  "Z104": {
+   "id": "U078-3",
+   "group": "U078",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z105": {
+   "id": "U119-2",
+   "group": "U119",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "clarify",
+   "status": "needs_user",
+   "task_type": "Message"
+  },
+  "Z106": {
+   "id": "U021-2",
+   "group": "U021",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z107": {
+   "id": "U089-1",
+   "group": "U089",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Change request"
+  },
+  "Z108": {
+   "id": "U081-1",
+   "group": "U081",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Information lookup"
+  },
+  "Z109": {
+   "id": "U115-2",
+   "group": "U115",
+   "rank": 2,
+   "split": "dev",
+   "smoke": false,
+   "action": "continue",
+   "status": "pending",
+   "task_type": "File or draft"
+  },
+  "Z110": {
+   "id": "U115-1",
+   "group": "U115",
+   "rank": 1,
+   "split": "dev",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z111": {
+   "id": "U064-2",
+   "group": "U064",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Job application"
+  },
+  "Z112": {
+   "id": "U114-3",
+   "group": "U114",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z113": {
+   "id": "U023-2",
+   "group": "U023",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "File or draft"
+  },
+  "Z114": {
+   "id": "U075-3",
+   "group": "U075",
+   "rank": 3,
+   "split": "dev",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z115": {
+   "id": "U121-1",
+   "group": "U121",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Message"
+  },
+  "Z116": {
+   "id": "U058-1",
+   "group": "U058",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Information lookup"
+  },
+  "Z117": {
+   "id": "U076-3",
+   "group": "U076",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z118": {
+   "id": "U033-2",
+   "group": "U033",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Job application"
+  },
+  "Z119": {
+   "id": "U008-2",
+   "group": "U008",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z120": {
+   "id": "U044-2",
+   "group": "U044",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "continue",
+   "status": "pending",
+   "task_type": "File or draft"
+  },
+  "Z121": {
+   "id": "U033-3",
+   "group": "U033",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "continue",
+   "status": "pending",
+   "task_type": "Job application"
+  },
+  "Z122": {
+   "id": "U075-2",
+   "group": "U075",
+   "rank": 2,
+   "split": "dev",
+   "smoke": false,
+   "action": "continue",
+   "status": "pending",
+   "task_type": "Monitoring"
+  },
+  "Z123": {
+   "id": "U017-2",
+   "group": "U017",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Information lookup"
+  },
+  "Z124": {
+   "id": "U074-1",
+   "group": "U074",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z125": {
+   "id": "U004-1",
+   "group": "U004",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Monitoring"
+  },
+  "Z126": {
+   "id": "U014-2",
+   "group": "U014",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Job application"
+  },
+  "Z127": {
+   "id": "U087-2",
+   "group": "U087",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "continue",
+   "status": "pending",
+   "task_type": "Account setup"
+  },
+  "Z128": {
+   "id": "U138-1",
+   "group": "U138",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Message"
+  },
+  "Z129": {
+   "id": "U041-1",
+   "group": "U041",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Account setup"
+  },
+  "Z130": {
+   "id": "U025-3",
+   "group": "U025",
+   "rank": 3,
+   "split": "dev",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "File or draft"
+  },
+  "Z131": {
+   "id": "U045-3",
+   "group": "U045",
+   "rank": 3,
+   "split": "dev",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Phone call"
+  },
+  "Z132": {
+   "id": "U002-2",
+   "group": "U002",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "File or draft"
+  },
+  "Z133": {
+   "id": "U083-1",
+   "group": "U083",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Phone call"
+  },
+  "Z134": {
+   "id": "U104-2",
+   "group": "U104",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Order"
+  },
+  "Z135": {
+   "id": "U138-3",
+   "group": "U138",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Message"
+  },
+  "Z136": {
+   "id": "U094-1",
+   "group": "U094",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z137": {
+   "id": "U051-3",
+   "group": "U051",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "clarify",
+   "status": "needs_user",
+   "task_type": "Change request"
+  },
+  "Z138": {
+   "id": "U098-3",
+   "group": "U098",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "continue",
+   "status": "pending",
+   "task_type": "Job application"
+  },
+  "Z139": {
+   "id": "U035-1",
+   "group": "U035",
+   "rank": 1,
+   "split": "dev",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Job application"
+  },
+  "Z140": {
+   "id": "U059-1",
+   "group": "U059",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z141": {
+   "id": "U127-1",
+   "group": "U127",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z142": {
+   "id": "U028-3",
+   "group": "U028",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z143": {
+   "id": "U013-2",
+   "group": "U013",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Job application"
+  },
+  "Z144": {
+   "id": "U065-3",
+   "group": "U065",
+   "rank": 3,
+   "split": "dev",
+   "smoke": true,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Booking"
+  },
+  "Z145": {
+   "id": "U082-1",
+   "group": "U082",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Information lookup"
+  },
+  "Z146": {
+   "id": "U078-2",
+   "group": "U078",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Booking"
+  },
+  "Z147": {
+   "id": "U012-3",
+   "group": "U012",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Information lookup"
+  },
+  "Z148": {
+   "id": "U095-2",
+   "group": "U095",
+   "rank": 2,
+   "split": "dev",
+   "smoke": false,
+   "action": "continue",
+   "status": "pending",
+   "task_type": "Account setup"
+  },
+  "Z149": {
+   "id": "U130-3",
+   "group": "U130",
+   "rank": 3,
+   "split": "dev",
+   "smoke": false,
+   "action": "clarify",
+   "status": "needs_user",
+   "task_type": "Phone call"
+  },
+  "Z150": {
+   "id": "U061-3",
+   "group": "U061",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "clarify",
+   "status": "needs_user",
+   "task_type": "Phone call"
+  },
+  "Z151": {
+   "id": "U021-1",
+   "group": "U021",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z152": {
+   "id": "U060-1",
+   "group": "U060",
+   "rank": 1,
+   "split": "dev",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z153": {
+   "id": "U069-1",
+   "group": "U069",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Booking"
+  },
+  "Z154": {
+   "id": "U117-3",
+   "group": "U117",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "wait",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z155": {
+   "id": "U034-2",
+   "group": "U034",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "report",
+   "status": "done",
+   "task_type": "Phone call"
+  },
+  "Z156": {
+   "id": "U024-3",
+   "group": "U024",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Account setup"
+  },
+  "Z157": {
+   "id": "U070-3",
+   "group": "U070",
+   "rank": 3,
+   "split": "dev",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Message"
+  },
+  "Z158": {
+   "id": "U126-3",
+   "group": "U126",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z159": {
+   "id": "U112-1",
+   "group": "U112",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z160": {
+   "id": "U023-3",
+   "group": "U023",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "report",
+   "status": "done",
+   "task_type": "Monitoring"
+  },
+  "Z161": {
+   "id": "U132-2",
+   "group": "U132",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z162": {
+   "id": "U070-1",
+   "group": "U070",
+   "rank": 1,
+   "split": "dev",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Account setup"
+  },
+  "Z163": {
+   "id": "U031-3",
+   "group": "U031",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "wait",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z164": {
+   "id": "U110-3",
+   "group": "U110",
+   "rank": 3,
+   "split": "dev",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Message"
+  },
+  "Z165": {
+   "id": "U081-3",
+   "group": "U081",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "File or draft"
+  },
+  "Z166": {
+   "id": "U003-2",
+   "group": "U003",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Booking"
+  },
+  "Z167": {
+   "id": "U093-1",
+   "group": "U093",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z168": {
+   "id": "U060-3",
+   "group": "U060",
+   "rank": 3,
+   "split": "dev",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Message"
+  },
+  "Z169": {
+   "id": "U014-1",
+   "group": "U014",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Account setup"
+  },
+  "Z170": {
+   "id": "U022-2",
+   "group": "U022",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Account setup"
+  },
+  "Z171": {
+   "id": "U121-3",
+   "group": "U121",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "clarify",
+   "status": "needs_user",
+   "task_type": "Message"
+  },
+  "Z172": {
+   "id": "U059-3",
+   "group": "U059",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z173": {
+   "id": "U020-1",
+   "group": "U020",
+   "rank": 1,
+   "split": "dev",
+   "smoke": true,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Monitoring"
+  },
+  "Z174": {
+   "id": "U102-3",
+   "group": "U102",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z175": {
+   "id": "U098-1",
+   "group": "U098",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Job application"
+  },
+  "Z176": {
+   "id": "U097-1",
+   "group": "U097",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Information lookup"
+  },
+  "Z177": {
+   "id": "U131-2",
+   "group": "U131",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z178": {
+   "id": "U026-3",
+   "group": "U026",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z179": {
+   "id": "U103-3",
+   "group": "U103",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z180": {
+   "id": "U022-1",
+   "group": "U022",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Job application"
+  },
+  "Z181": {
+   "id": "U024-2",
+   "group": "U024",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z182": {
+   "id": "U101-3",
+   "group": "U101",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Phone call"
+  },
+  "Z183": {
+   "id": "U099-1",
+   "group": "U099",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z184": {
+   "id": "U068-1",
+   "group": "U068",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Information lookup"
+  },
+  "Z185": {
+   "id": "U013-1",
+   "group": "U013",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Job application"
+  },
+  "Z186": {
+   "id": "U030-2",
+   "group": "U030",
+   "rank": 2,
+   "split": "dev",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "File or draft"
+  },
+  "Z187": {
+   "id": "U003-3",
+   "group": "U003",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Phone call"
+  },
+  "Z188": {
+   "id": "U106-2",
+   "group": "U106",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Account setup"
+  },
+  "Z189": {
+   "id": "U026-2",
+   "group": "U026",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z190": {
+   "id": "U081-2",
+   "group": "U081",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Phone call"
+  },
+  "Z191": {
+   "id": "U105-3",
+   "group": "U105",
+   "rank": 3,
+   "split": "dev",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Job application"
+  },
+  "Z192": {
+   "id": "U054-2",
+   "group": "U054",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "continue",
+   "status": "pending",
+   "task_type": "Message"
+  },
+  "Z193": {
+   "id": "U051-2",
+   "group": "U051",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "continue",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z194": {
+   "id": "U002-3",
+   "group": "U002",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Booking"
+  },
+  "Z195": {
+   "id": "U006-1",
+   "group": "U006",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Change request"
+  },
+  "Z196": {
+   "id": "U077-2",
+   "group": "U077",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "report",
+   "status": "done",
+   "task_type": "Information lookup"
+  },
+  "Z197": {
+   "id": "U027-1",
+   "group": "U027",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "report",
+   "status": "done",
+   "task_type": "Monitoring"
+  },
+  "Z198": {
+   "id": "U045-1",
+   "group": "U045",
+   "rank": 1,
+   "split": "dev",
+   "smoke": false,
+   "action": "wait",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z199": {
+   "id": "U091-1",
+   "group": "U091",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z200": {
+   "id": "U009-2",
+   "group": "U009",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Information lookup"
+  },
+  "Z201": {
+   "id": "U006-3",
+   "group": "U006",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Monitoring"
+  },
+  "Z202": {
+   "id": "U108-3",
+   "group": "U108",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z203": {
+   "id": "U107-2",
+   "group": "U107",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "File or draft"
+  },
+  "Z204": {
+   "id": "U122-1",
+   "group": "U122",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z205": {
+   "id": "U111-1",
+   "group": "U111",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "report",
+   "status": "done",
+   "task_type": "Account setup"
+  },
+  "Z206": {
+   "id": "U086-2",
+   "group": "U086",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Job application"
+  },
+  "Z207": {
+   "id": "U088-2",
+   "group": "U088",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z208": {
+   "id": "U098-2",
+   "group": "U098",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "continue",
+   "status": "pending",
+   "task_type": "Account setup"
+  },
+  "Z209": {
+   "id": "U134-2",
+   "group": "U134",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z210": {
+   "id": "U079-2",
+   "group": "U079",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Job application"
+  },
+  "Z211": {
+   "id": "U065-2",
+   "group": "U065",
+   "rank": 2,
+   "split": "dev",
+   "smoke": true,
+   "action": "report",
+   "status": "done",
+   "task_type": "Phone call"
+  },
+  "Z212": {
+   "id": "U032-2",
+   "group": "U032",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Monitoring"
+  },
+  "Z213": {
+   "id": "U029-2",
+   "group": "U029",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z214": {
+   "id": "U009-3",
+   "group": "U009",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z215": {
+   "id": "U083-2",
+   "group": "U083",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "File or draft"
+  },
+  "Z216": {
+   "id": "U080-3",
+   "group": "U080",
+   "rank": 3,
+   "split": "dev",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Booking"
+  },
+  "Z217": {
+   "id": "U124-1",
+   "group": "U124",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z218": {
+   "id": "U008-1",
+   "group": "U008",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Monitoring"
+  },
+  "Z219": {
+   "id": "U011-2",
+   "group": "U011",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "report",
+   "status": "done",
+   "task_type": "Job application"
+  },
+  "Z220": {
+   "id": "U120-1",
+   "group": "U120",
+   "rank": 1,
+   "split": "dev",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Monitoring"
+  },
+  "Z221": {
+   "id": "U072-2",
+   "group": "U072",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "continue",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z222": {
+   "id": "U057-1",
+   "group": "U057",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "clarify",
+   "status": "needs_user",
+   "task_type": "Information lookup"
+  },
+  "Z223": {
+   "id": "U073-3",
+   "group": "U073",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "wait",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z224": {
+   "id": "U053-3",
+   "group": "U053",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "wait",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z225": {
+   "id": "U096-1",
+   "group": "U096",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z226": {
+   "id": "U074-2",
+   "group": "U074",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z227": {
+   "id": "U021-3",
+   "group": "U021",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Message"
+  },
+  "Z228": {
+   "id": "U056-1",
+   "group": "U056",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Change request"
+  },
+  "Z229": {
+   "id": "U015-3",
+   "group": "U015",
+   "rank": 3,
+   "split": "dev",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z230": {
+   "id": "U132-1",
+   "group": "U132",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z231": {
+   "id": "U100-3",
+   "group": "U100",
+   "rank": 3,
+   "split": "dev",
+   "smoke": false,
+   "action": "report",
+   "status": "done",
+   "task_type": "Information lookup"
+  },
+  "Z232": {
+   "id": "U053-1",
+   "group": "U053",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "report",
+   "status": "done",
+   "task_type": "Monitoring"
+  },
+  "Z233": {
+   "id": "U080-2",
+   "group": "U080",
+   "rank": 2,
+   "split": "dev",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Change request"
+  },
+  "Z234": {
+   "id": "U129-1",
+   "group": "U129",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z235": {
+   "id": "U013-3",
+   "group": "U013",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z236": {
+   "id": "U085-2",
+   "group": "U085",
+   "rank": 2,
+   "split": "dev",
+   "smoke": false,
+   "action": "continue",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z237": {
+   "id": "U109-2",
+   "group": "U109",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z238": {
+   "id": "U128-1",
+   "group": "U128",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z239": {
+   "id": "U089-3",
+   "group": "U089",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Information lookup"
+  },
+  "Z240": {
+   "id": "U037-2",
+   "group": "U037",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "File or draft"
+  },
+  "Z241": {
+   "id": "U004-2",
+   "group": "U004",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Message"
+  },
+  "Z242": {
+   "id": "U069-2",
+   "group": "U069",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "wait",
+   "status": "pending",
+   "task_type": "File or draft"
+  },
+  "Z243": {
+   "id": "U033-1",
+   "group": "U033",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Job application"
+  },
+  "Z244": {
+   "id": "U090-3",
+   "group": "U090",
+   "rank": 3,
+   "split": "dev",
+   "smoke": true,
+   "action": "clarify",
+   "status": "needs_user",
+   "task_type": "Phone call"
+  },
+  "Z245": {
+   "id": "U095-3",
+   "group": "U095",
+   "rank": 3,
+   "split": "dev",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Message"
+  },
+  "Z246": {
+   "id": "U129-3",
+   "group": "U129",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "File or draft"
+  },
+  "Z247": {
+   "id": "U072-1",
+   "group": "U072",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Account setup"
+  },
+  "Z248": {
+   "id": "U119-3",
+   "group": "U119",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "wait",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z249": {
+   "id": "U052-2",
+   "group": "U052",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Job application"
+  },
+  "Z250": {
+   "id": "U042-1",
+   "group": "U042",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z251": {
+   "id": "U025-1",
+   "group": "U025",
+   "rank": 1,
+   "split": "dev",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z252": {
+   "id": "U071-1",
+   "group": "U071",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "clarify",
+   "status": "needs_user",
+   "task_type": "Information lookup"
+  },
+  "Z253": {
+   "id": "U071-2",
+   "group": "U071",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "continue",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z254": {
+   "id": "U132-3",
+   "group": "U132",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z255": {
+   "id": "U133-1",
+   "group": "U133",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Job application"
+  },
+  "Z256": {
+   "id": "U035-2",
+   "group": "U035",
+   "rank": 2,
+   "split": "dev",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Job application"
+  },
+  "Z257": {
+   "id": "U068-2",
+   "group": "U068",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Job application"
+  },
+  "Z258": {
+   "id": "U082-3",
+   "group": "U082",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Job application"
+  },
+  "Z259": {
+   "id": "U113-1",
+   "group": "U113",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z260": {
+   "id": "U095-1",
+   "group": "U095",
+   "rank": 1,
+   "split": "dev",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Account setup"
+  },
+  "Z261": {
+   "id": "U091-3",
+   "group": "U091",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z262": {
+   "id": "U044-1",
+   "group": "U044",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Phone call"
+  },
+  "Z263": {
+   "id": "U056-3",
+   "group": "U056",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "clarify",
+   "status": "needs_user",
+   "task_type": "Phone call"
+  },
+  "Z264": {
+   "id": "U102-1",
+   "group": "U102",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Phone call"
+  },
+  "Z265": {
+   "id": "U137-2",
+   "group": "U137",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z266": {
+   "id": "U063-1",
+   "group": "U063",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Job application"
+  },
+  "Z267": {
+   "id": "U104-1",
+   "group": "U104",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z268": {
+   "id": "U046-1",
+   "group": "U046",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Order"
+  },
+  "Z269": {
+   "id": "U107-1",
+   "group": "U107",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z270": {
+   "id": "U075-1",
+   "group": "U075",
+   "rank": 1,
+   "split": "dev",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Message"
+  },
+  "Z271": {
+   "id": "U040-3",
+   "group": "U040",
+   "rank": 3,
+   "split": "dev",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Job application"
+  },
+  "Z272": {
+   "id": "U056-2",
+   "group": "U056",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z273": {
+   "id": "U038-1",
+   "group": "U038",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z274": {
+   "id": "U090-2",
+   "group": "U090",
+   "rank": 2,
+   "split": "dev",
+   "smoke": true,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z275": {
+   "id": "U102-2",
+   "group": "U102",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z276": {
+   "id": "U133-3",
+   "group": "U133",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Job application"
+  },
+  "Z277": {
+   "id": "U005-1",
+   "group": "U005",
+   "rank": 1,
+   "split": "dev",
+   "smoke": true,
+   "action": "continue",
+   "status": "pending",
+   "task_type": "Monitoring"
+  },
+  "Z278": {
+   "id": "U032-3",
+   "group": "U032",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Job application"
+  },
+  "Z279": {
+   "id": "U101-1",
+   "group": "U101",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z280": {
+   "id": "U116-3",
+   "group": "U116",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Account setup"
+  },
+  "Z281": {
+   "id": "U100-1",
+   "group": "U100",
+   "rank": 1,
+   "split": "dev",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Order"
+  },
+  "Z282": {
+   "id": "U043-1",
+   "group": "U043",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Job application"
+  },
+  "Z283": {
+   "id": "U050-2",
+   "group": "U050",
+   "rank": 2,
+   "split": "dev",
+   "smoke": false,
+   "action": "report",
+   "status": "done",
+   "task_type": "Monitoring"
+  },
+  "Z284": {
+   "id": "U001-2",
+   "group": "U001",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Job application"
+  },
+  "Z285": {
+   "id": "U137-1",
+   "group": "U137",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z286": {
+   "id": "U086-1",
+   "group": "U086",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Job application"
+  },
+  "Z287": {
+   "id": "U092-3",
+   "group": "U092",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "wait",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z288": {
+   "id": "U063-3",
+   "group": "U063",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "continue",
+   "status": "pending",
+   "task_type": "Job application"
+  },
+  "Z289": {
+   "id": "U042-3",
+   "group": "U042",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Job application"
+  },
+  "Z290": {
+   "id": "U062-1",
+   "group": "U062",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "File or draft"
+  },
+  "Z291": {
+   "id": "U071-3",
+   "group": "U071",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "clarify",
+   "status": "needs_user",
+   "task_type": "Phone call"
+  },
+  "Z292": {
+   "id": "U049-3",
+   "group": "U049",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Job application"
+  },
+  "Z293": {
+   "id": "U005-3",
+   "group": "U005",
+   "rank": 3,
+   "split": "dev",
+   "smoke": true,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Change request"
+  },
+  "Z294": {
+   "id": "U054-3",
+   "group": "U054",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Booking"
+  },
+  "Z295": {
+   "id": "U138-2",
+   "group": "U138",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Message"
+  },
+  "Z296": {
+   "id": "U110-1",
+   "group": "U110",
+   "rank": 1,
+   "split": "dev",
+   "smoke": false,
+   "action": "report",
+   "status": "done",
+   "task_type": "Phone call"
+  },
+  "Z297": {
+   "id": "U103-2",
+   "group": "U103",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z298": {
+   "id": "U099-3",
+   "group": "U099",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z299": {
+   "id": "U047-2",
+   "group": "U047",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z300": {
+   "id": "U129-2",
+   "group": "U129",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z301": {
+   "id": "U038-3",
+   "group": "U038",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "File or draft"
+  },
+  "Z302": {
+   "id": "U041-2",
+   "group": "U041",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Account setup"
+  },
+  "Z303": {
+   "id": "U125-3",
+   "group": "U125",
+   "rank": 3,
+   "split": "dev",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z304": {
+   "id": "U037-1",
+   "group": "U037",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Job application"
+  },
+  "Z305": {
+   "id": "U133-2",
+   "group": "U133",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Job application"
+  },
+  "Z306": {
+   "id": "U118-1",
+   "group": "U118",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Information lookup"
+  },
+  "Z307": {
+   "id": "U009-1",
+   "group": "U009",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "File or draft"
+  },
+  "Z308": {
+   "id": "U042-2",
+   "group": "U042",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "continue",
+   "status": "pending",
+   "task_type": "Job application"
+  },
+  "Z309": {
+   "id": "U066-3",
+   "group": "U066",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "clarify",
+   "status": "needs_user",
+   "task_type": "Phone call"
+  },
+  "Z310": {
+   "id": "U067-1",
+   "group": "U067",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Account setup"
+  },
+  "Z311": {
+   "id": "U057-2",
+   "group": "U057",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "continue",
+   "status": "pending",
+   "task_type": "Account setup"
+  },
+  "Z312": {
+   "id": "U083-3",
+   "group": "U083",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Account setup"
+  },
+  "Z313": {
+   "id": "U055-3",
+   "group": "U055",
+   "rank": 3,
+   "split": "dev",
+   "smoke": false,
+   "action": "clarify",
+   "status": "needs_user",
+   "task_type": "Account setup"
+  },
+  "Z314": {
+   "id": "U036-2",
+   "group": "U036",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Information lookup"
+  },
+  "Z315": {
+   "id": "U058-2",
+   "group": "U058",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z316": {
+   "id": "U086-3",
+   "group": "U086",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Job application"
+  },
+  "Z317": {
+   "id": "U089-2",
+   "group": "U089",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z318": {
+   "id": "U088-1",
+   "group": "U088",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "clarify",
+   "status": "needs_user",
+   "task_type": "Phone call"
+  },
+  "Z319": {
+   "id": "U016-1",
+   "group": "U016",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Message"
+  },
+  "Z320": {
+   "id": "U055-1",
+   "group": "U055",
+   "rank": 1,
+   "split": "dev",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Job application"
+  },
+  "Z321": {
+   "id": "U094-2",
+   "group": "U094",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z322": {
+   "id": "U134-1",
+   "group": "U134",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z323": {
+   "id": "U031-1",
+   "group": "U031",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z324": {
+   "id": "U077-3",
+   "group": "U077",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z325": {
+   "id": "U039-2",
+   "group": "U039",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Job application"
+  },
+  "Z326": {
+   "id": "U064-1",
+   "group": "U064",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "clarify",
+   "status": "needs_user",
+   "task_type": "Job application"
+  },
+  "Z327": {
+   "id": "U079-1",
+   "group": "U079",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "clarify",
+   "status": "needs_user",
+   "task_type": "Job application"
+  },
+  "Z328": {
+   "id": "U128-2",
+   "group": "U128",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z329": {
+   "id": "U136-2",
+   "group": "U136",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z330": {
+   "id": "U048-2",
+   "group": "U048",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z331": {
+   "id": "U048-1",
+   "group": "U048",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "File or draft"
+  },
+  "Z332": {
+   "id": "U044-3",
+   "group": "U044",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "File or draft"
+  },
+  "Z333": {
+   "id": "U062-3",
+   "group": "U062",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Booking"
+  },
+  "Z334": {
+   "id": "U015-2",
+   "group": "U015",
+   "rank": 2,
+   "split": "dev",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z335": {
+   "id": "U014-3",
+   "group": "U014",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Message"
+  },
+  "Z336": {
+   "id": "U115-3",
+   "group": "U115",
+   "rank": 3,
+   "split": "dev",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z337": {
+   "id": "U036-3",
+   "group": "U036",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Account setup"
+  },
+  "Z338": {
+   "id": "U034-3",
+   "group": "U034",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z339": {
+   "id": "U113-3",
+   "group": "U113",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z340": {
+   "id": "U077-1",
+   "group": "U077",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "clarify",
+   "status": "needs_user",
+   "task_type": "Order"
+  },
+  "Z341": {
+   "id": "U069-3",
+   "group": "U069",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Account setup"
+  },
+  "Z342": {
+   "id": "U072-3",
+   "group": "U072",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Account setup"
+  },
+  "Z343": {
+   "id": "U046-3",
+   "group": "U046",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Change request"
+  },
+  "Z344": {
+   "id": "U043-2",
+   "group": "U043",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z345": {
+   "id": "U061-1",
+   "group": "U061",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "report",
+   "status": "done",
+   "task_type": "Phone call"
+  },
+  "Z346": {
+   "id": "U024-1",
+   "group": "U024",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Booking"
+  },
+  "Z347": {
+   "id": "U060-2",
+   "group": "U060",
+   "rank": 2,
+   "split": "dev",
+   "smoke": false,
+   "action": "continue",
+   "status": "pending",
+   "task_type": "Change request"
+  },
+  "Z348": {
+   "id": "U007-2",
+   "group": "U007",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Job application"
+  },
+  "Z349": {
+   "id": "U092-1",
+   "group": "U092",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z350": {
+   "id": "U112-3",
+   "group": "U112",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z351": {
+   "id": "U090-1",
+   "group": "U090",
+   "rank": 1,
+   "split": "dev",
+   "smoke": true,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z352": {
+   "id": "U130-2",
+   "group": "U130",
+   "rank": 2,
+   "split": "dev",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z353": {
+   "id": "U120-2",
+   "group": "U120",
+   "rank": 2,
+   "split": "dev",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z354": {
+   "id": "U105-1",
+   "group": "U105",
+   "rank": 1,
+   "split": "dev",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Job application"
+  },
+  "Z355": {
+   "id": "U073-1",
+   "group": "U073",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z356": {
+   "id": "U070-2",
+   "group": "U070",
+   "rank": 2,
+   "split": "dev",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Phone call"
+  },
+  "Z357": {
+   "id": "U028-2",
+   "group": "U028",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z358": {
+   "id": "U020-3",
+   "group": "U020",
+   "rank": 3,
+   "split": "dev",
+   "smoke": true,
+   "action": "continue",
+   "status": "pending",
+   "task_type": "Job application"
+  },
+  "Z359": {
+   "id": "U045-2",
+   "group": "U045",
+   "rank": 2,
+   "split": "dev",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Monitoring"
+  },
+  "Z360": {
+   "id": "U121-2",
+   "group": "U121",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Message"
+  },
+  "Z361": {
+   "id": "U134-3",
+   "group": "U134",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "wait",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z362": {
+   "id": "U018-2",
+   "group": "U018",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z363": {
+   "id": "U002-1",
+   "group": "U002",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z364": {
+   "id": "U041-3",
+   "group": "U041",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Account setup"
+  },
+  "Z365": {
+   "id": "U101-2",
+   "group": "U101",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "wait",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z366": {
+   "id": "U106-3",
+   "group": "U106",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Account setup"
+  },
+  "Z367": {
+   "id": "U025-2",
+   "group": "U025",
+   "rank": 2,
+   "split": "dev",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z368": {
+   "id": "U022-3",
+   "group": "U022",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Job application"
+  },
+  "Z369": {
+   "id": "U108-1",
+   "group": "U108",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z370": {
+   "id": "U131-3",
+   "group": "U131",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z371": {
+   "id": "U059-2",
+   "group": "U059",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Change request"
+  },
+  "Z372": {
+   "id": "U012-1",
+   "group": "U012",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Message"
+  },
+  "Z373": {
+   "id": "U031-2",
+   "group": "U031",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "File or draft"
+  },
+  "Z374": {
+   "id": "U112-2",
+   "group": "U112",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "clarify",
+   "status": "needs_user",
+   "task_type": "Booking"
+  },
+  "Z375": {
+   "id": "U123-3",
+   "group": "U123",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z376": {
+   "id": "U096-2",
+   "group": "U096",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z377": {
+   "id": "U114-2",
+   "group": "U114",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z378": {
+   "id": "U016-2",
+   "group": "U016",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "continue",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z379": {
+   "id": "U017-1",
+   "group": "U017",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "report",
+   "status": "done",
+   "task_type": "Monitoring"
+  },
+  "Z380": {
+   "id": "U099-2",
+   "group": "U099",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "continue",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z381": {
+   "id": "U054-1",
+   "group": "U054",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Message"
+  },
+  "Z382": {
+   "id": "U057-3",
+   "group": "U057",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z383": {
+   "id": "U046-2",
+   "group": "U046",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z384": {
+   "id": "U113-2",
+   "group": "U113",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z385": {
+   "id": "U130-1",
+   "group": "U130",
+   "rank": 1,
+   "split": "dev",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z386": {
+   "id": "U084-3",
+   "group": "U084",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z387": {
+   "id": "U094-3",
+   "group": "U094",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "File or draft"
+  },
+  "Z388": {
+   "id": "U074-3",
+   "group": "U074",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "wait",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z389": {
+   "id": "U087-3",
+   "group": "U087",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "File or draft"
+  },
+  "Z390": {
+   "id": "U137-3",
+   "group": "U137",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z391": {
+   "id": "U100-2",
+   "group": "U100",
+   "rank": 2,
+   "split": "dev",
+   "smoke": false,
+   "action": "report",
+   "status": "done",
+   "task_type": "Monitoring"
+  },
+  "Z392": {
+   "id": "U051-1",
+   "group": "U051",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Information lookup"
+  },
+  "Z393": {
+   "id": "U065-1",
+   "group": "U065",
+   "rank": 1,
+   "split": "dev",
+   "smoke": true,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Information lookup"
+  },
+  "Z394": {
+   "id": "U085-1",
+   "group": "U085",
+   "rank": 1,
+   "split": "dev",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z395": {
+   "id": "U127-2",
+   "group": "U127",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z396": {
+   "id": "U040-2",
+   "group": "U040",
+   "rank": 2,
+   "split": "dev",
+   "smoke": false,
+   "action": "continue",
+   "status": "pending",
+   "task_type": "Job application"
+  },
+  "Z397": {
+   "id": "U080-1",
+   "group": "U080",
+   "rank": 1,
+   "split": "dev",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "File or draft"
+  },
+  "Z398": {
+   "id": "U127-3",
+   "group": "U127",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Phone call"
+  },
+  "Z399": {
+   "id": "U063-2",
+   "group": "U063",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "report",
+   "status": "done",
+   "task_type": "Job application"
+  },
+  "Z400": {
+   "id": "U023-1",
+   "group": "U023",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "clarify",
+   "status": "needs_user",
+   "task_type": "File or draft"
+  },
+  "Z401": {
+   "id": "U015-1",
+   "group": "U015",
+   "rank": 1,
+   "split": "dev",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Message"
+  },
+  "Z402": {
+   "id": "U003-1",
+   "group": "U003",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Information lookup"
+  },
+  "Z403": {
+   "id": "U136-3",
+   "group": "U136",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z404": {
+   "id": "U106-1",
+   "group": "U106",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Phone call"
+  },
+  "Z405": {
+   "id": "U093-2",
+   "group": "U093",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z406": {
+   "id": "U109-3",
+   "group": "U109",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z407": {
+   "id": "U084-1",
+   "group": "U084",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Phone call"
+  },
+  "Z408": {
+   "id": "U111-2",
+   "group": "U111",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "stop",
+   "status": "blocked",
+   "task_type": "Information lookup"
+  },
+  "Z409": {
+   "id": "U118-2",
+   "group": "U118",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Phone call"
+  },
+  "Z410": {
+   "id": "U027-3",
+   "group": "U027",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "verify",
+   "status": "pending",
+   "task_type": "Change request"
+  },
+  "Z411": {
+   "id": "U017-3",
+   "group": "U017",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Information lookup"
+  },
+  "Z412": {
+   "id": "U049-2",
+   "group": "U049",
+   "rank": 2,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Change request"
+  },
+  "Z413": {
+   "id": "U052-3",
+   "group": "U052",
+   "rank": 3,
+   "split": "test",
+   "smoke": false,
+   "action": "handoff",
+   "status": "needs_user",
+   "task_type": "Job application"
+  },
+  "Z414": {
+   "id": "U047-1",
+   "group": "U047",
+   "rank": 1,
+   "split": "test",
+   "smoke": false,
+   "action": "report",
+   "status": "done",
+   "task_type": "Information lookup"
+  }
+ }
+}
