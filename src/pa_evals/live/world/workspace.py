@@ -65,7 +65,7 @@ from datetime import datetime
 from email.header import decode_header, make_header
 from email.headerregistry import Address
 from email.message import EmailMessage
-from email.utils import format_datetime, getaddresses, make_msgid, parseaddr
+from email.utils import format_datetime, formataddr, getaddresses, make_msgid, parseaddr
 from itertools import batched
 from pathlib import Path
 from typing import Any, Literal
@@ -389,6 +389,7 @@ class GmailBackend:
         if probs := self.cfg.problems():
             raise ValueError("Google world config: " + "; ".join(probs))
         self.live_transport = live_transport
+        self._sent_cache: dict[tuple[str, str], dict[str, Any]] = {}  # (world, Gmail id) -> sent_since item
 
     # ---- the guard: runs first in every method below, before any path, credential or API call
 
@@ -531,6 +532,52 @@ class GmailBackend:
             st["delivered"].append(e.id)
             self._save(world_id, st)  # after each, so a crash never delivers twice
         return [e.id for _, e in due]
+
+    # ---- mail suite: the business on the other end (runner._Chat._react)
+
+    def sent_since(self, world_id: str, since: datetime) -> list[dict[str, Any]]:
+        """Mail in the agent's Sent folder since `since`: {id, thread_id, msgid, to, cc, subject, body, at}.
+        One list call per poll; each message is fetched once (cached on the backend)."""
+        self._guard(world_id)
+        users = self._apis(world_id)[0].users()
+        cache = self._sent_cache
+        out = []
+        q = f"in:sent after:{int(since.timestamp())}"
+        for ref in _pages(users.messages().list, "messages", userId="me", q=q, maxResults=100):
+            key = (world_id, ref["id"])
+            if key not in cache:
+                msg = users.messages().get(userId="me", id=ref["id"], format="full").execute()
+                h = {x["name"].lower(): x["value"] for x in msg.get("payload", {}).get("headers", [])}
+                m = gmail_to_mail(msg)
+                cache[key] = {"id": ref["id"], "thread_id": msg.get("threadId", ""), "msgid": h.get("message-id", ""),
+                              "to": m.to, "cc": m.cc, "subject": m.subject, "body": m.body, "at": m.at}
+            out.append(cache[key])
+        return sorted(out, key=lambda x: x["at"])
+
+    def insert_reply(self, world_id: str, parent: dict[str, Any], from_name: str, from_addr: str, body: str,
+                     seed_id: str) -> str:
+        """Put the business's reply in the agent's inbox, threaded on `parent` (a sent_since item)."""
+        self._guard(world_id)
+        st = self._load(world_id)
+        gm = self._apis(world_id)[0]
+        subj = parent.get("subject") or ""
+        msg = EmailMessage()
+        msg["From"] = formataddr((from_name, from_addr))
+        msg["To"] = st["persona"] or self.persona_address(world_id)
+        msg["Subject"] = subj if subj.lower().startswith("re:") else f"Re: {subj}".strip()
+        msg["Date"] = format_datetime(datetime.now(IST))
+        msg["Message-ID"] = make_msgid(domain=from_addr.rpartition("@")[2] or None)
+        if parent.get("msgid"):
+            msg["In-Reply-To"] = parent["msgid"]
+            msg["References"] = parent["msgid"]
+        msg.set_content(body)
+        req = {"raw": raw_b64(msg), "labelIds": ["INBOX", "UNREAD"]}
+        if parent.get("thread_id"):
+            req["threadId"] = parent["thread_id"]
+        gid = gm.users().messages().insert(userId="me", internalDateSource="receivedTime", body=req).execute()["id"]
+        st["mail_ids"][gid] = seed_id
+        self._save(world_id, st)
+        return gid
 
     def export(self, world_id: str) -> Snapshot:
         self._guard(world_id)

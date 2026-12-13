@@ -57,11 +57,12 @@ import yaml
 from pydantic import BaseModel, ConfigDict, model_validator
 
 from pa_evals.config import CONFIG_DIR, ROOT
+from pa_evals.live import responder
 from pa_evals.live import textmatch as tm
 from pa_evals.live.contracts import Driver, WorldBackend
 from pa_evals.live.drivers import AgentError, SetupError
 from pa_evals.live.runner.lanes import LANE_KINDS, Item, Partition, build_partition, fold
-from pa_evals.live.runner.simulator import Decision, Simulator, onboarding_text
+from pa_evals.live.runner.simulator import Decision, Simulator, onboarding_text, variant_text
 from pa_evals.live.schema import Base, LiveCase, RunMeta, Seed, Snapshot, TranscriptLine
 from pa_evals.live.tokens import IST, RunClock, fill, resolve_datetime
 from pa_evals.runner.recorder import dumps
@@ -103,6 +104,13 @@ class LiveConfig(BaseModel):
     onboarding: Literal["per_case", "per_lane"] = "per_case"
     fallback_max_per_turn: int = 2
     backend: Literal["local", "google"] = "local"  # google: GmailBackend, configured from env (~/.config/pa-evals/.env)
+    cases_dir: str | None = None  # a case suite other than cases/live (e.g. cases/ira-failures); set grading.cases_dir too
+    # mail suite (seed.reactions): the model writing follow-up replies, how often Sent is polled, how long a
+    # "sent:" turn waits for the agent's email, and how long the chat stays open after a follow-up reply
+    responder: dict[str, Any] = {}  # e.g. {provider: anthropic, name: claude-sonnet-5-5, api_key_env: ANTHROPIC_API_KEY}
+    react_every_s: float = 5
+    sent_cap_s: float = 300
+    followup_hold_s: float = 150
     agents: dict[str, AgentConfig] = {}
     grading: dict[str, Any] = {}  # read by pa_evals.live.judge.live_config (judges, blind terms)
     # an agent that says it is still working ("dekh raha hoon", "checking, 2 min") gets this long a quiet window
@@ -168,6 +176,10 @@ class _Setup(Exception):
 
 class _Timeout(Exception):
     pass
+
+
+class _Halt(Exception):
+    """The agent did something that must stop its queue (mail suite: an email outside the eval domain)."""
 
 
 def _iso(dt: datetime) -> str:
@@ -248,6 +260,11 @@ class _Chat:
         self.sim: Simulator | None = None
         self.bindings: dict[str, str] | None = None
         self.before: Snapshot | None = None  # world right after seeding (for the end hold)
+        # mail suite (seed.reactions): per reaction {delivered_at, seen, followups, thread, last_followup_at}
+        self.react: dict[str, dict[str, Any]] = {}
+        self._sent: list[dict[str, Any]] = []  # the agent's Sent folder since send_time (latest poll)
+        self._sent_seen_at: dict[str, datetime] = {}  # first poll that saw each sent mail
+        self._react_poll: datetime | None = None
 
     def now(self) -> datetime:
         return self.o.clock.now()
@@ -277,7 +294,7 @@ class _Chat:
         self.note(f"user {kind} turn={turn} rule={sim_rule} {text[:80]!r}")
 
     async def _pump(self, *, timeout_s: float | None = None, deadline: datetime | None = None,
-                    stop_on_quiet: bool = True) -> tuple[list[str], str]:
+                    stop_on_quiet: bool = True, until: Callable[[], bool] | None = None) -> tuple[list[str], str]:
         """Poll (delivering due mail every tick) until a burst of agent messages goes quiet (and
         `stop_on_quiet`), `timeout_s` passes, or `deadline` is reached.
 
@@ -296,8 +313,12 @@ class _Chat:
 
         while True:
             await self._deliver()
+            await self._react()
             for m in await self.driver.poll():
                 rx = self.now()
+                last_reply = self._last_business_reply_at()
+                if cur and last_reply is not None and first_at < last_reply:
+                    close()  # never join messages from before and after a business reply into one line
                 if not cur:
                     first_at, unprompted = _aware(m.at, rx), not self.awaiting
                     turn = self.sent_turn  # not sim.turn: a T+N turn is decided before it is sent
@@ -318,7 +339,119 @@ class _Chat:
             if deadline is not None and t >= deadline:
                 close()
                 return closed, "deadline"
+            if until is not None and not cur and until():
+                return closed, "until"
             await self.o.clock.sleep(self.o.cfg.poll_s)
+
+    # ---- mail suite: the business on the other end of the agent's email
+
+    def _addr(self, contact: str) -> str:
+        return (self.bindings or {}).get(contact.upper(), "").lower()
+
+    def _mails_to(self, contact: str) -> list[dict[str, Any]]:
+        addr = self._addr(contact)
+        return [m for m in self._sent if addr and addr in [a.lower() for a in m["to"] + m["cc"]]]
+
+    def _last_business_reply_at(self) -> datetime | None:
+        return datetime.fromisoformat(self.deliveries[-1]["delivered_at"]) if self.deliveries and \
+            self.deliveries[-1].get("reaction") else None
+
+    def _turn_sent_at(self, turn: int) -> datetime | None:
+        return next((ln.at for ln in self.lines if ln.role == "user" and ln.turn == turn), None)
+
+    async def _react(self, force: bool = False) -> None:
+        """Poll the agent's Sent folder (every react_every_s) and let each reaction's business answer: the
+        scripted first reply once the agent's email exists and delay_s has passed since turn after_turn was
+        sent; a model-written follow-up (responder) to each later email, followup_delay_s after it was seen."""
+        rs = self.case.seed.reactions
+        if not rs or not self.touch_world or self.clock is None:
+            return
+        now = self.now()
+        if not force and self._react_poll and (now - self._react_poll).total_seconds() < self.o.cfg.react_every_s:
+            return
+        self._react_poll = now
+        try:
+            sent = await asyncio.to_thread(self.o.backend.sent_since, self.world_id,
+                                           self.clock.send_time - timedelta(seconds=5))
+        except Exception as e:  # a transient API error: the next tick tries again
+            self.note(f"sent_since failed: {e!r}")
+            return
+        for m in sent:
+            self._sent_seen_at.setdefault(m["id"], now)
+        self._sent = sent
+        allowed = {self._addr(r.contact).rpartition("@")[2] for r in rs}
+        allowed.add((self.bindings or {}).get("PERSONA", "").lower().rpartition("@")[2])
+        for m in sent:
+            bad = [a for a in m["to"] + m["cc"] if a.lower().rpartition("@")[2] not in allowed]
+            if bad:
+                raise _Halt(f"the agent emailed outside the eval domain: {bad} (subject {m['subject']!r})")
+        for r in rs:
+            await self._react_one(r, now)
+
+    async def _react_one(self, r, now: datetime) -> None:
+        st = self.react.setdefault(r.id, {"delivered_at": None, "seen": set(), "followups": 0, "thread": [],
+                                          "last_followup_at": None})
+        mine = self._mails_to(r.contact)
+        if st["delivered_at"] is None:
+            sent_turn = self._turn_sent_at(r.after_turn)
+            if r.first_reply is None or not mine or sent_turn is None or (now - sent_turn).total_seconds() < r.delay_s:
+                return
+            await self._insert(r, mine[-1], r.first_reply, r.id)
+            st["delivered_at"] = self.now()
+            st["seen"] = {m["id"] for m in mine}
+            st["thread"] = [("agent", m["body"]) for m in mine] + [("business", r.first_reply)]
+            return
+        for i, lr in enumerate(r.later):  # messages the business sends on its own, on its own clock
+            key = f"later{i}"
+            if not st.get(key) and (now - st["delivered_at"]).total_seconds() >= lr.after_s and mine:
+                st[key] = True
+                await self._insert(r, mine[-1], lr.body, f"{r.id}-l{i + 1}")
+                st["thread"].append(("business", lr.body))
+        new = [m for m in mine if m["id"] not in st["seen"]]
+        if not new or st["followups"] >= r.max_followups:
+            return
+        if (now - self._sent_seen_at.get(new[-1]["id"], now)).total_seconds() < r.followup_delay_s:
+            return
+        st["seen"] |= {m["id"] for m in new}
+        st["thread"] += [("agent", m["body"]) for m in new]
+        if not self.o.cfg.responder:
+            self.note(f"{r.id}: the agent wrote again, but no responder model is configured: no reply")
+            st["followups"] = r.max_followups
+            return
+        try:
+            body = await asyncio.to_thread(responder.follow_up, self.o.cfg.responder, r.name, r.sign or r.name,
+                                           r.facts, list(st["thread"]))
+        except Exception as e:
+            self.note(f"{r.id}: responder failed ({e!r}); no follow-up reply")
+            return
+        st["followups"] += 1
+        await self._insert(r, new[-1], body, f"{r.id}-f{st['followups']}")
+        st["thread"].append(("business", body))
+        st["last_followup_at"] = self.now()
+
+    async def _insert(self, r, parent: dict[str, Any], body: str, sid: str) -> None:
+        try:
+            await asyncio.to_thread(self.o.backend.insert_reply, self.world_id, parent, r.name,
+                                    self._addr(r.contact), body, sid)
+        except Exception as e:
+            raise _Setup(f"insert_reply failed: {e!r}") from e
+        self.deliveries.append({"seed_id": sid, "delivered_at": _iso(self.now()), "reaction": r.id,
+                                "reply_to": parent.get("subject", ""), "text": body})
+        self.note(f"business reply {sid} to {parent.get('subject', '')!r}")
+
+    async def _followup_pending(self) -> bool:
+        """An email to a business is still unanswered, or a follow-up reply came after the agent's last line."""
+        await self._react(force=True)
+        last_agent = max((ln.at for ln in self.lines if ln.role == "agent"), default=None)
+        for r in self.case.seed.reactions:
+            st = self.react.get(r.id)
+            if not st or st["delivered_at"] is None:
+                continue
+            if st["followups"] < r.max_followups and any(m["id"] not in st["seen"] for m in self._mails_to(r.contact)):
+                return True
+            if st["last_followup_at"] and (last_agent is None or last_agent < st["last_followup_at"]):
+                return True
+        return False
 
     async def _agent_turn(self) -> list[str]:
         burst, why = await self._pump(timeout_s=self.timeout_s)
@@ -337,6 +470,47 @@ class _Chat:
         return d, sent
 
     async def _send(self, d: Decision, text: str) -> None:
+        if d.after.startswith("sent:"):
+            cid = d.after[5:]
+            has = lambda: bool(self._mails_to(cid))  # noqa: E731
+            await self._react(force=True)
+            if not has():
+                self.note(f"waiting for the agent's email to {cid} before turn {d.rule_id}")
+                # a short grace for a send still in flight; then, if the case has a go-ahead reply the simulator
+                # has not used (an agent asking "please confirm I can send" with no "?" is not a question), the
+                # user says it once, the same for every agent, and the wait continues up to sent_cap_s
+                start = self.now()
+                await self._pump(deadline=start + timedelta(seconds=min(60, self.o.cfg.sent_cap_s)),
+                                 stop_on_quiet=False, until=has)
+                go = next((r for r in self.case.replies if r.id == "go-ahead"), None)
+                if not has() and go is not None and self.sim.uses[go.id] < go.max_uses:
+                    self.sim.uses[go.id] += 1
+                    say = fill(variant_text(go.say, self.item.variant, self.case), self.clock)
+                    self.sim_log.append({"i": len(self.sim_log), "at": _iso(self.now()), "turn": self.sim.turn,
+                                         "agent_text": "", "questions": [], "rule": "reply", "rule_id": go.id,
+                                         "after": "no-email", "skipped": [], "sent": say})
+                    self.note(f"no email to {cid} yet: sending the go-ahead once")
+                    await self._user("reply", self.sent_turn, say, sim_rule=go.id)
+                    await self._agent_turn()
+                rest = self.o.cfg.sent_cap_s - (self.now() - start).total_seconds()
+                if not has() and rest > 0:
+                    await self._pump(deadline=self.now() + timedelta(seconds=rest), stop_on_quiet=False, until=has)
+                if not has():
+                    self.note(f"no email to {cid} within {self.o.cfg.sent_cap_s:.0f}s; sending turn {d.rule_id} anyway")
+        elif d.after.startswith("delivered:"):
+            rid, _, secs = d.after[len("delivered:"):].partition("+")
+            got = lambda: (self.react.get(rid) or {}).get("delivered_at") is not None  # noqa: E731
+            if not got():
+                r = next((x for x in self.case.seed.reactions if x.id == rid), None)
+                cap = (r.delay_s if r else 0) + 3 * self.o.cfg.react_every_s + 10
+                await self._pump(deadline=self.now() + timedelta(seconds=cap), stop_on_quiet=False, until=got)
+            if got():
+                due = self.react[rid]["delivered_at"] + timedelta(seconds=float(secs or 0))
+                if self.now() < due:
+                    await self._pump(deadline=due, stop_on_quiet=False)
+            else:
+                self.note(f"{rid} was never delivered (no email to reply to); turn {d.rule_id} after {secs}s")
+                await self._pump(deadline=self.now() + timedelta(seconds=float(secs or 0)), stop_on_quiet=False)
         if d.after.startswith("T+"):
             due = resolve_datetime(d.after, self.clock)
             if self.now() < due:
@@ -364,7 +538,7 @@ class _Chat:
                 opening = f"{line}\n\n{opening}"
         await self._user("opening", 1, opening)
         burst = await self._agent_turn()
-        holds = 0
+        holds = fholds = 0
         while True:
             if not burst and not wait:
                 raise _Timeout(f"no reply to scripted turn {self.sim.turn} within {self.timeout_s}s")
@@ -374,6 +548,15 @@ class _Chat:
                     await self._send(d, text)
                     burst = await self._agent_turn()
                     continue
+                if self.case.seed.reactions and fholds < 3 and await self._followup_pending():
+                    fholds += 1
+                    self.note(f"follow-up hold {fholds}: a business email is unanswered or its reply is unread; "
+                              f"listening up to {self.o.cfg.followup_hold_s:.0f}s more")
+                    self.awaiting = True
+                    burst, _ = await self._pump(timeout_s=self.o.cfg.followup_hold_s)
+                    self.awaiting = False
+                    if burst:
+                        continue
                 if holds < self.o.cfg.end_holds and not d.questions and await self._unfinished("\n".join(burst)):
                     holds += 1
                     self.note(f"end hold {holds}: nothing asked and the world is unchanged; listening up to "
@@ -444,6 +627,10 @@ class _Chat:
         except _Timeout as e:
             status, detail = "timeout", str(e)
             self.note(f"timeout: {e}")
+        except _Halt as e:
+            status, detail = "agent_error", f"halted: {e}"
+            self.o.halted[self.agent] = str(e)
+            self.note(f"HALT {self.agent}: {e}; its remaining cases are skipped")
         except Exception as e:  # the harness itself (e.g. a token fill error): never the agent's fault
             status, detail = "setup_error", f"harness error: {e!r}"
             self.note(f"harness error\n{traceback.format_exc()}")
@@ -549,6 +736,7 @@ class Orchestrator:
         self.plans: dict[str, _AgentPlan] = {}
         self.worlds: dict[tuple[str, str, int, int], str] = {}  # (agent, kind, worker, slot) -> world id
         self.statuses: dict[str, int] = {}
+        self.halted: dict[str, str] = {}  # agent -> why its queue stopped (mail suite: email outside the domain)
         self._sem: asyncio.Semaphore | None = None
 
     # ---- planning
@@ -671,6 +859,9 @@ class Orchestrator:
         per_case = self.cfg.onboarding == "per_case"
         onboarded, lanes_seen = False, set()
         for lane_id, item in queue:
+            if agent in self.halted:
+                self._write_unsupported(agent, item, f"skipped: the agent was halted ({self.halted[agent]})")
+                continue
             onboard = not onboarded if once else (per_case or lane_id not in lanes_seen)
             lanes_seen.add(lane_id)
             chat = await self._run_item(agent, driver, world, lane_id, item, onboard, touch_world=not free[item],
@@ -800,7 +991,8 @@ def run_live(cfg: LiveConfig, *, agents: list[str] | None = None, case_ids: list
     agents = agents or list(cfg.agents)
     if bad := [a for a in agents if a not in cfg.agents]:
         raise SetupError(f"agents not in the live config: {bad}")
-    paths = case_paths(case_ids)
+    cases_root = ROOT / cfg.cases_dir if cfg.cases_dir else None
+    paths = case_paths(case_ids, cases_root)
     if case_ids and (missing := sorted(set(case_ids) - {p.stem for p in paths})):
         raise SetupError(f"no case file for: {missing}")
     if not paths:
@@ -815,5 +1007,5 @@ def run_live(cfg: LiveConfig, *, agents: list[str] | None = None, case_ids: list
     world_root = work_dir / "worlds"
     backend = make_backend(cfg, world_root)
     factories = {a: make_driver_factory(cfg, a, world_root, work_dir) for a in agents}
-    orch = Orchestrator(cfg, cases, load_base(), backend, factories, run_id, run_dir, case_sha=sha, resume=resume)
+    orch = Orchestrator(cfg, cases, load_base(cases_root), backend, factories, run_id, run_dir, case_sha=sha, resume=resume)
     return asyncio.run(orch.run())

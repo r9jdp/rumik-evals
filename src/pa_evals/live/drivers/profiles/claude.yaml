@@ -29,5 +29,8 @@ extract:
   # the feed virtualises rows (old ones leave the DOM), so positions shift and a new reply can look old:
   # key each message by its stable position in the whole conversation instead (found in run 1, 12 Dec)
   message_id_attr: data-message-position
+  # a bubble holding only icon glyphs (private-use code points) is what an interrupted reply leaves behind: skip
+  # it, never take it as the reply (text run, 13 Dec 03:50)
+  ignore: ["[\\ue000-\\uf8ff\\s]*"]
 timing:
   stable_s: 8   # Duet can take a while to start and may post several bubbles

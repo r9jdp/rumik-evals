@@ -113,6 +113,8 @@ class Simulator:
         qs += [r for r in requests(agent_text) if r.rstrip(_TRAIL) not in qs]
         if qs:
             for r in self.case.replies:
+                if r.only_turn is not None and r.only_turn != self.turn:
+                    continue
                 if self.uses[r.id] < r.max_uses and matches(r.when_any, qs):
                     self.uses[r.id] += 1
                     return Decision("reply", r.id, variant_text(r.say, self.variant, self.case), self.turn,

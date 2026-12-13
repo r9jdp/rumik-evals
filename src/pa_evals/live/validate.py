@@ -29,12 +29,14 @@ TEXT_CHAIN = {"SMS": "HG", "EN2HG": "HG"}
 RUN_DATES = (date(2026, 12, 11), date(2027, 1, 20))
 
 
-def load_base() -> Base:
-    return Base.model_validate(load_yaml(LIVE_DIR / "_base.yaml"))
+def load_base(root: Path | None = None) -> Base:
+    """The base world of a case folder; a suite folder without its own _base.yaml uses cases/live's."""
+    path = Path(root or LIVE_DIR) / "_base.yaml"
+    return Base.model_validate(load_yaml(path if path.exists() else LIVE_DIR / "_base.yaml"))
 
 
-def case_paths(ids: list[str] | None = None) -> list[Path]:
-    paths = sorted(p for p in LIVE_DIR.glob("*.yaml") if not p.name.startswith("_"))
+def case_paths(ids: list[str] | None = None, root: Path | None = None) -> list[Path]:
+    paths = sorted(p for p in Path(root or LIVE_DIR).glob("*.yaml") if not p.name.startswith("_"))
     return [p for p in paths if not ids or p.stem in ids]
 
 

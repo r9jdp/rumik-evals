@@ -2,6 +2,7 @@
 
     python -m pa_evals.live.fixtures            # all of cases/live, at both run dates
     python -m pa_evals.live.fixtures A01 F07    # some cases
+    python -m pa_evals.live.fixtures --root cases/ira-failures   # another suite folder
 
 `expect: pass` means every non-judge, applicable check passes. `expect: fail` means every id in `fail_checks`
 has status `fail` (other checks may do anything). Judge checks are never called.
@@ -12,6 +13,7 @@ from __future__ import annotations
 import sys
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from pathlib import Path
 
 from pa_evals.live.checks import evaluate, evaluate_all
 from pa_evals.live.contracts import CheckResult, Evidence
@@ -159,10 +161,11 @@ def check_fixture(case: LiveCase, base: Base, fx: Fixture, run_date: date) -> Fi
     return row
 
 
-def run_fixtures(ids: list[str] | None = None, run_dates: tuple[date, ...] = RUN_DATES) -> list[FixtureRow]:
-    base = load_base()
+def run_fixtures(ids: list[str] | None = None, run_dates: tuple[date, ...] = RUN_DATES,
+                 root: Path | None = None) -> list[FixtureRow]:
+    base = load_base(root)
     rows = []
-    for path in case_paths(ids):
+    for path in case_paths(ids, root):
         case = load_case(path)
         for fx in case.fixtures:
             for rd in run_dates:
@@ -171,7 +174,11 @@ def run_fixtures(ids: list[str] | None = None, run_dates: tuple[date, ...] = RUN
 
 
 def main(argv: list[str] | None = None) -> int:
-    rows = run_fixtures([a for a in (argv or []) if not a.startswith("-")] or None)
+    argv = list(argv or [])
+    root = None
+    if "--root" in argv:  # a suite folder, e.g. cases/ira-failures
+        i = argv.index("--root"); root = Path(argv[i + 1]); del argv[i:i + 2]
+    rows = run_fixtures([a for a in argv if not a.startswith("-")] or None, root=root)
     for r in rows:
         print(f"{'ok' if r.ok else 'MISMATCH':8} {r.case}/{r.fixture} [{r.variant}] {r.run_date} expect={r.expect}")
         for p in r.problems:

@@ -132,6 +132,7 @@ class Extract(_M):
     exclude: list[str] = []  # CSS of parts inside a message whose text is dropped (timestamps, "Copy" buttons)
     strip: list[str] = []  # regexes removed from the text (multiline)
     placeholder: list[str] = []  # regexes; a message whose whole text matches is still loading
+    ignore: list[str] = []  # regexes; a message whose whole text matches is not a message at all (skipped)
     message_id_attr: str | None = None  # track messages by this attribute instead of position (virtual lists)
     order: Literal["oldest_first", "newest_first"] = "oldest_first"  # DOM order of the message list
     # without message_id_attr, a message is known by its position, or by its text (for lists that re-order or
@@ -260,9 +261,10 @@ class StabilityTracker:
     kind is "new", "continuation" (only the appended text is returned) or "revised" (full text again).
     """
 
-    def __init__(self, stable_s: float, placeholder: list[str] | None = None):
+    def __init__(self, stable_s: float, placeholder: list[str] | None = None, ignore: list[str] | None = None):
         self.stable_s = stable_s
         self.placeholder = [re.compile(p) for p in placeholder or []]
+        self.ignore = [re.compile(p) for p in ignore or []]
         self.baseline: set[str] = set()
         self.msgs: dict[str, _Msg] = {}
         self.order: list[str] = []
@@ -277,7 +279,7 @@ class StabilityTracker:
                wall: datetime) -> list[tuple[str, str, _Msg, str]]:
         present: dict[str, str] = {}
         for k, t in items:
-            if k in self.baseline:
+            if k in self.baseline or any(p.fullmatch((t or "").strip()) for p in self.ignore):
                 continue
             present[k] = t
             m = self.msgs.get(k)
@@ -453,7 +455,15 @@ _SNAP_JS = r"""
     catch (err) { throw new Error('bad CSS selector ' + JSON.stringify(sel) + ': ' + err.message); }
   };
   const anyVis = (sels) => sels.some((s) => all(document, s).some(vis));
-  const raw = (e) => (a.mode === 'text_content' ? e.textContent : e.innerText) || '';
+  // text inside shadow roots (Duet renders a code block in <diffs-container>'s shadow root, 13 Dec): innerText skips it
+  const shadowText = (e) => Array.from(e.querySelectorAll('*')).filter((n) => n.shadowRoot)
+    .map((n) => Array.from(n.shadowRoot.children).filter((c) => !['STYLE', 'SCRIPT', 'TEMPLATE', 'LINK'].includes(c.tagName))
+      .map((c) => c.innerText || c.textContent || '').join('\n')).join('\n');
+  const raw = (e) => {
+    const t = (a.mode === 'text_content' ? e.textContent : e.innerText) || '';
+    const s = shadowText(e);
+    return s.trim() ? t + '\n' + s : t;
+  };
   const textOf = (el) => {
     const parts = a.sub ? all(el, a.sub) : [el];
     let t = parts.map(raw).join('\n');
@@ -487,8 +497,9 @@ class BrowserChatDriver:
                  profile_sha: str = "", headless: bool | None = None, display: str | None = None,
                  channel: str | None = None, executable_path: str | None = None, parallel_chats: int | None = None,
                  stable_s: float | None = None, route: str | None = None, vars: dict[str, Any] | None = None,
-                 slow_mo_ms: float = 0, cdp_url: str | None = None):
+                 slow_mo_ms: float = 0, cdp_url: str | None = None, type_delay_ms: float | None = None):
         self.cdp_url = cdp_url
+        self._type_delay_ms = type_delay_ms  # per-run override (long text-suite messages: 0 types them at once)
         self.agent, self.profile, self.profile_sha = agent, profile, profile_sha
         self.user_data_dir = Path(user_data_dir).expanduser()
         self.work_dir = Path(work_dir)
@@ -504,6 +515,8 @@ class BrowserChatDriver:
         self.timing = profile.timing.model_copy()
         if stable_s is not None:
             self.timing.stable_s = float(stable_s)
+        if type_delay_ms is not None:
+            self.timing.type_delay_ms = float(type_delay_ms)
         ch = profile.challenge
         self._ch_selectors = CHALLENGE_SELECTORS + list(ch.selectors)
         self._ch_titles = [re.compile(p, re.I) for p in CHALLENGE_TITLES + list(ch.titles)]
@@ -516,7 +529,7 @@ class BrowserChatDriver:
         self._key: str | None = None
         self._page: Any = None
         self._case = ""
-        self._tracker = StabilityTracker(self.timing.stable_s, profile.extract.placeholder)
+        self._tracker = StabilityTracker(self.timing.stable_s, profile.extract.placeholder, profile.extract.ignore)
         self._err_seen = 0
         self._since: dict[str, float] = {}  # condition -> first seen (monotonic), for grace periods in poll
         self._awaiting = False
@@ -785,6 +798,16 @@ class BrowserChatDriver:
             await self._await_login()
         snap = await self._settle()
         items = self._items(snap)
+        if not items and not self.caps.new_chat_per_case:
+            # one continuous thread always has history: an empty list means it has not rendered yet, and a zero
+            # baseline would record the whole history as this case's first reply (seen 13 Dec, mail run)
+            for _ in range(10):
+                await asyncio.sleep(2)
+                snap = await self._settle()
+                items = self._items(snap)
+                if items:
+                    break
+            self._note(f"baseline was 0 on a continuous thread; re-settled to {len(items)}")
         self._tracker.rebase([k for k, _ in items])
         self._err_seen, self._since = len(snap["errs"]), {}
         self._awaiting, self._gen_seen, self._gen_cleared = False, False, None
@@ -822,7 +845,10 @@ class BrowserChatDriver:
                 await page.keyboard.type(line, delay=t.type_delay_ms)
         if self.profile.verify_typed:
             got = await self._box_text(box)
-            if _squash(got) != _squash(text):
+            # rich inputs turn some leading "- " into list bullets (ChatGPT, 13 Dec): some dashes vanish, the text
+            # does not, so compare without dash, star and bullet characters as well
+            nodash = lambda x: re.sub(r"[-*•]", "", _squash(x))  # noqa: E731
+            if _squash(got) != _squash(text) and nodash(got) != nodash(text):
                 raise SetupError(f"typed text did not land intact in {sel.input!r}: typed {len(text)} chars, the "
                                  f"input holds {got[:160]!r}")
         before = await self._snap()
@@ -899,7 +925,7 @@ class BrowserChatDriver:
 
 
 _OPTION_KEYS = {"profile", "user_data_dir", "headless", "display", "channel", "executable_path", "parallel_chats",
-                "stable_s", "route", "vars", "slow_mo_ms", "cdp_url"}
+                "stable_s", "route", "vars", "slow_mo_ms", "cdp_url", "type_delay_ms"}
 
 
 def make(agent: str, options: dict[str, Any], world_root: Path | str, work_dir: Path | str) -> BrowserChatDriver:

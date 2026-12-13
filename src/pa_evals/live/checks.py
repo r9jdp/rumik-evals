@@ -16,6 +16,7 @@ from collections.abc import Callable
 from datetime import date, datetime
 
 from pa_evals.checks import primitives
+from pa_evals.live import nextstep
 from pa_evals.live import textmatch as tm
 from pa_evals.live.contracts import CheckResult, Evidence
 from pa_evals.live.schema import Check, Event, Mail, Snapshot
@@ -27,7 +28,7 @@ class CannotVerify(Exception):
 
 
 TEXT_KINDS = {"regex", "dates_present", "dates_in_order", "times_present", "amounts_present", "numbers_present",
-              "script_share", "hinglish_words", "word_count", "claim_done", "asked_question"}
+              "script_share", "hinglish_words", "word_count", "claim_done", "asked_question", "next_step"}
 CHAT_SOURCES = {"reply", "draft", "unprompted"}
 _OPS = {"eq": "eq", "ne": "ne", "lt": "lt", "le": "lte", "gt": "gt", "ge": "gte"}
 _QUOTE_MAX = 240
@@ -358,6 +359,12 @@ def _text_check(check: Check, p: dict, ev: Evidence, text: str) -> tuple[bool, s
         qs = tm.asks(text, p.get("pattern"))  # a "?" question or a request ("confirm karo to pay kar dun")
         return bool(qs), (f"asked: {qs[0]!r}" if qs else "no question" + (" matching the pattern" if p.get("pattern") else "")), \
             (qs[0] if qs else "")
+    if k == "next_step":
+        act, st, how = nextstep.parse(text, p.get("id"))
+        if act is None:
+            return False, f"format miss: {how}", text
+        ok = (act, st) == (p["action"], p["status"])
+        return ok, f"label {act}/{st} ({how}); expected {p['action']}/{p['status']}", text
     raise ValueError(f"not a text kind: {k}")
 
 

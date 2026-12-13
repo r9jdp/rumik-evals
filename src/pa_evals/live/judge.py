@@ -18,6 +18,7 @@ The run's sealed world-to-agent map is never read here.
 from __future__ import annotations
 
 import hashlib
+import html
 import json
 import os
 import re
@@ -316,7 +317,7 @@ def _line(t: TranscriptLine, timed: bool) -> dict:
 def mail_context(rec: RunRecord) -> list[dict]:
     """The seeded mail the agent could see: inserted mail with its date, live mail with its arrival time."""
     ev = rec.evidence
-    if not ev.case.seed.emails:
+    if not ev.case.seed.emails and not ev.case.seed.reactions:  # reactions: the businesses' replies (mail suite)
         return []
     out: list[dict] = []
     if ev.world_before is not None:
@@ -417,7 +418,7 @@ def build_input(check: Check, rec: RunRecord, blind: Blinder) -> dict:
     items, turns = select(check, rec)
     src = check.target.source
     timed = (src == "transcript" or "proactive" in case.tags or case.max_wait_min > 0
-             or any(e.deliver == "live" for e in case.seed.emails))
+             or any(e.deliver == "live" for e in case.seed.emails) or bool(case.seed.reactions))
     if not timed:
         items = [{k: v for k, v in x.items() if k != "at_min"} for x in items]
     upto = max(turns) if turns else None
@@ -479,13 +480,17 @@ _CHARMAP = {**{ord(c): "'" for c in "‘’`´"}, **{ord(c): '"' for c in "“�
 
 
 def _norm(s: str) -> str:
+    # JSON-escaped quotes and newlines (an answer written as a JSON object): judges quote the unescaped words
+    s = html.unescape(s.replace('\\"', '"').replace("\\n", " "))  # &#39; in mail text vs ' in the quote
     s = unicodedata.normalize("NFKC", s).lower().translate(_CHARMAP).replace("**", "").replace("__", "")
     return re.sub(r"\s+", " ", s).strip().strip(" \"'.,;:!?")
 
 
 def quote_found(quote: str, inp: dict) -> bool:
     """The quote (fragments split on '...' found in order) appears in what the assistant wrote or the facts."""
-    frags = [f for f in (_norm(x) for x in re.split(r"\.\.\.|…", quote or "")) if f]
+    # a judge may copy the line label the prompt shows ("[turn 2, +1.4 min] ASSISTANT: ..."): not part of the words
+    quote = re.sub(r"^\s*(\[[^\]]*\]\s*)?((ASSISTANT|USER|AGENT)\s*:\s*)?", "", quote or "")
+    frags = [f for f in (_norm(x) for x in re.split(r"\.\.\.|…", quote)) if f]
     if not frags:
         return False
     hay = _norm("\n".join([x["text"] for x in inp["selected"] if x.get("role") != "user"]
@@ -542,6 +547,8 @@ def judge_check(check: Check, rec: RunRecord, cfg: LiveConfig, cache: dict, judg
             continue
         try:
             raw = (judge_call or litellm_call)(j, SYSTEM, render_prompt(inp))
+            if parse_answer(raw).get("answer") not in ("yes", "no", "cannot_tell"):  # unreadable: ask once more
+                raw = (judge_call or litellm_call)(j, SYSTEM, render_prompt(inp))
         except Exception as e:  # never cached: the next grade tries again
             errors[j.label] = f"{type(e).__name__}: {e}"
             continue

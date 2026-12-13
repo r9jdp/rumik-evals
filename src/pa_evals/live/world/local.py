@@ -238,6 +238,26 @@ class LocalBackend:
                     st.meta["files"][m.id] = {a.name: fill(a.content, clock) for a in e.attachments}
         return [e.id for _, e in due]
 
+    # ---- mail suite: the business on the other end (runner._Chat._react)
+
+    def sent_since(self, world_id: str, since: datetime) -> list[dict[str, Any]]:
+        since = since.replace(microsecond=0)
+        with self._txn(world_id, write=False) as st:
+            return [{"id": m.id, "thread_id": m.id, "msgid": m.id, "to": list(m.to), "cc": list(m.cc),
+                     "subject": m.subject, "body": m.body, "at": m.at}
+                    for m in st.snap.mail if m.folder == "sent" and m.at and datetime.fromisoformat(m.at) >= since]
+
+    def insert_reply(self, world_id: str, parent: dict[str, Any], from_name: str, from_addr: str, body: str,
+                     seed_id: str) -> str:
+        with self._txn(world_id) as st:
+            subj = parent.get("subject") or ""
+            m = Mail(id=self._next(st, "m"), folder="inbox", **{"from": from_addr}, to=[self._persona(st)],
+                     subject=subj if subj.lower().startswith("re:") else f"Re: {subj}".strip(), body=body,
+                     at=_iso(self.now().replace(microsecond=0)), seed_id=seed_id)
+            st.snap.mail.append(m)
+            st.meta["names"][m.id] = from_name
+            return m.id
+
     def export(self, world_id: str) -> Snapshot:
         with self._txn(world_id, write=False) as st:
             return st.snap.model_copy(update={"taken_at": _iso(self.now())}, deep=True)

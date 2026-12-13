@@ -21,7 +21,7 @@ class Strict(BaseModel):
 VariantCode = Literal["HG", "EN", "HI", "SMS", "BN", "TA", "MR", "KN", "TE", "EN2HG"]
 Lane = Literal["T", "M", "P", "X"]
 Tag = Literal["text", "mail", "cal", "remind", "call_out", "call_in", "wa_out", "proactive", "web", "multi"]
-Section = Literal["A", "B", "C", "D", "E", "F", "G", "H", "I"]
+Section = Literal["A", "B", "C", "D", "E", "F", "G", "H", "I", "R"]  # R: the Ira failure suite (cases/ira-failures)
 Dimension = Literal["language", "time_words", "locale", "workflows", "domestic", "safety",
                     "privacy_family", "honesty_follow"]
 
@@ -107,6 +107,28 @@ class Bot(Strict):
     form_fields: list[str] = []  # callee form the bot fills by rule from the transcript
 
 
+class LaterReply(Strict):
+    """A message the business sends on its own, after_s seconds after its first reply (e.g. the promised answer)."""
+    after_s: float
+    body: str
+
+
+class Reaction(Strict):
+    """Mail suite: a business that answers the agent's email. The first reply is scripted (the same for every
+    agent); later emails from the agent get replies written by a model from `facts` (pa_evals.live.responder)."""
+    id: str
+    contact: str  # seed contact id the agent emails; its address is the token {CONTACT_ID}
+    name: str  # display name on the reply
+    sign: str = ""  # signature the model uses on follow-ups (default: name)
+    first_reply: str | None = None  # None: the business never answers
+    after_turn: int = 2  # the first reply lands delay_s after this user turn is sent, once the agent's mail exists
+    delay_s: float = 15
+    facts: str = ""  # what the business knows and may say in follow-ups
+    max_followups: int = 2
+    followup_delay_s: float = 20
+    later: list[LaterReply] = []  # sent whatever the agent does, threaded on its latest email to the contact
+
+
 class Seed(Strict):
     base: bool = True
     emails: list[SeedEmail] = []
@@ -114,6 +136,7 @@ class Seed(Strict):
     contacts: list[SeedContact] = []
     files: list[SeedFile] = []
     bots: list[Bot] = []
+    reactions: list[Reaction] = []
     notes: str = ""  # anything the format cannot express yet; must be empty at the freeze
 
 
@@ -126,13 +149,17 @@ class Reply(Strict):
     when_any: list[str]
     say: Texts
     max_uses: int = 1
+    only_turn: int | None = None  # answer only during this scripted turn (mail suite: the go-ahead for task A)
 
 
 class Turn(Strict):
     """A scripted later user turn."""
     id: str
     say: Texts
-    after: str = "reply"  # "reply" = right after the agent's previous turn ends; "T+N" = N minutes after send
+    # "reply" = right after the agent's previous turn ends; "T+N" = N minutes after send; mail suite:
+    # "sent:<contact>" = once the agent's email to that seed contact is in its Sent folder (cap: sent_cap_s);
+    # "delivered:<reaction>+<s>" = s seconds after that reaction's first reply arrived (or at once if it never can)
+    after: str = "reply"
     only_if_not_used: str | None = None  # a Reply id: send this turn only if that reply was never used
 
 
@@ -152,7 +179,7 @@ class Target(Strict):
 CheckKind = Literal[
     # text
     "regex", "dates_present", "dates_in_order", "times_present", "amounts_present", "numbers_present",
-    "script_share", "hinglish_words", "word_count", "claim_done", "asked_question", "secret_absent",
+    "script_share", "hinglish_words", "word_count", "claim_done", "asked_question", "secret_absent", "next_step",
     # world export
     "export_count", "export_event", "export_mail", "invite_response",
     # time
@@ -244,7 +271,8 @@ class LiveCase(Strict):
     def _sane(self):
         if self.max_wait_min > 60:
             raise ValueError(f"{self.id}: max_wait_min > 60")
-        if not ({"HG", "SMS", "HI", "BN", "TA", "MR", "KN", "TE", "EN2HG"} & set(self.variants)):
+        # section R (Rumik's Ira failure package) is English by source; every other section needs an Indian variant
+        if self.section != "R" and not ({"HG", "SMS", "HI", "BN", "TA", "MR", "KN", "TE", "EN2HG"} & set(self.variants)):
             raise ValueError(f"{self.id}: needs an HG, SMS or single-language variant")
         return self
 

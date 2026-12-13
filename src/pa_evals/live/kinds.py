@@ -20,6 +20,7 @@ KINDS: dict[str, dict[str, set[str]]] = {
     "claim_done": {"req": {"must"}, "opt": {"object_pattern", "bare"}},
     "asked_question": {"req": set(), "opt": {"pattern"}},
     "secret_absent": {"req": {"secrets"}, "opt": {"sources"}},
+    "next_step": {"req": {"action", "status"}, "opt": {"id"}},  # Ira failure suite: the reply's JSON label
     # ---- world export checks (on world_after, compared with world_before)
     "export_count": {"req": {"what", "op", "value"}, "opt": {"where"}},
     "export_event": {"req": {"expect"}, "opt": {"where", "match"}},
